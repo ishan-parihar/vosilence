@@ -13,6 +13,8 @@ frame by frame. These tests exist so that comparison happens automatically.
 """
 
 
+import pytest
+
 from vosilence.export import markers_from_cut_plan
 from vosilence.plan import Action, CutPlan, Reason, Segment, Source
 
