@@ -2,7 +2,12 @@
 
 Silence clipping for DaVinci Resolve — automatic editing for long-form videos.
 
-Detects silent gaps in your recordings and cuts them automatically, producing a rendered file and a DaVinci Resolve timeline for review.
+Detects silent gaps in your recordings and cuts them automatically, in place on the DaVinci Resolve timeline you are looking at. Rendering to a file is also available when a file is what you need.
+
+Requires media that Resolve can read: PCM audio in a MOV. `~/.local/bin/dr-import`
+produces exactly that (video stream-copied, audio re-wrapped to PCM), and it is
+why working recordings here carry a `_dr.mov` suffix. Resolve on this host will
+not read AAC audio.
 
 Built on [unsilence](https://github.com/lagmoellertim/unsilence)'s `ffmpeg silencedetect`-based interval detection with custom refinement rules for speech content. The architecture is ready for interview-mode profiles (prayer, meditation, Q&A protection) but ships speech-only.
 
@@ -21,27 +26,36 @@ On Arch the system Python may need `pip install -e . --break-system-packages`.
 
 ## Usage
 
-### Render the cut
+### Cut the timeline you are looking at
 
 ```bash
-vosilence plan "recording.mov"          # write the cut plan
-vosilence render                        # render it, and verify it
+vosilence plan "recording_dr.mov"       # write the cut plan
+vosilence cut                          # cut the active timeline, in place
 ```
 
-`render` reports `verified: true` only after it checks the output against the
-plan: the rendered duration must match the plan's kept total within tolerance,
-and a full decode must pass with no errors. ffmpeg returns 0 for a short or
-corrupt file, so without this the tool would report success on a broken render.
+`cut` rebuilds the active timeline from the plan's kept segments and places a
+marker at every join. It edits the timeline Resolve is showing: no render, no
+second timeline, no intermediate file. It runs in about a second.
 
 ### Review in DaVinci Resolve
 
 ```bash
-vosilence resolve "recording.mov"
+vosilence resolve "recording_dr.mov"
 ```
 
-Resolve cannot cut: `TimelineItem` has no delete method, and no split or blade
-API exists. This builds a review timeline from the same plan the renderer uses,
-so what you scrub is exactly what gets rendered. See AD-004.
+Same plan, markers on the source timeline, so you can see the spans before
+anything is cut.
+
+### Render a file (when a file is the deliverable)
+
+```bash
+vosilence plan "recording_dr.mov" --json
+vosilence render                        # render it, and verify it
+```
+
+`render` reports `verified: true` only after checking the output against the
+plan: duration within tolerance, plus a clean full decode. ffmpeg returns 0 for
+a short or corrupt file, so without this a broken render would report success.
 
 ### Detect and inspect
 
@@ -94,21 +108,29 @@ timecode, so a marker reading `CUT 5.1s-8.5s` is a 3.4s removal.
 
 ```mermaid
 flowchart LR
-  A[recording] -->|silencedetect| B[detect.py]
+  A[recording_dr.mov] -->|silencedetect| B[detect.py]
   B -->|silence intervals| C[refine.py]
   C --> D[plan.py]
-  D -->|Segment + CutPlan| E[render.py]
+  D -->|Segment + CutPlan| E[incut.py]
   D -->|same plan| F[resolve.py]
-  E -->|verified file| G[render.mp4]
-  F -->|review timeline| H[Resolve]
+  D -->|same plan| G[render.py]
+  E -->|cut timeline| H[Resolve]
+  F -->|review markers| H
+  G -->|verified file| I[render.mp4]
 ```
 
 1. **Detect** -- `ffmpeg silencedetect` finds silent regions at a dB threshold
 2. **Refine** -- merge micro-silences, pad speech boundaries, drop degenerate
    regions. This is the only place a cut boundary is decided.
 3. **Plan** -- intervals become `Segment`s carrying `source`, `action`, and
-   `reason`. A plan with a gap or overlap is refused rather than rendered short.
-4. **Render or review** -- both backends consume the same plan.
+   `reason`. A plan with a gap or overlap is refused rather than acted on.
+4. **Cut, review, or render** -- three backends, one plan.
+
+`incut.py` places the kept segments on the active timeline with
+`MediaPool.AppendToTimeline`, which is how Resolve edits when no split API
+exists: you do not delete the silence, you place what survives. See
+[`docs/RESOLVE_API.md`](docs/RESOLVE_API.md) for the measured surface, including
+what does not work.
 
 ## Session profiles
 
