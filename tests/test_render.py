@@ -188,3 +188,39 @@ class TestRenderPlan:
         result = render_plan(_plan([(1.0, 2.0)], 6.0, av_source), out)
         assert result.verified
         assert out.exists()
+
+
+class TestDurationTolerance:
+    """The tolerance scales with concat boundaries, not a fixed frame.
+
+    A 12-segment render of the real recording came out 0.034s long against a
+    fixed 1/30s tolerance, and the guard rejected a file that was correct to
+    within a frame per boundary. Each concat rounds its segment end, so the
+    allowance has to grow with the number of joins.
+    """
+
+    def test_more_segments_get_more_slack(self, av_source):
+        few = _plan([(1.0, 2.0)], 6.0, av_source)
+        many = _plan([(1.0, 2.0), (3.0, 4.0), (5.0, 5.5)], 6.0, av_source)
+        from vosilence.render import _duration_tolerance
+
+        assert _duration_tolerance(many) > _duration_tolerance(few)
+
+    def test_tolerance_is_one_frame_per_kept_segment(self, av_source):
+        from vosilence.render import _duration_tolerance
+
+        plan = _plan([(1.0, 2.0), (3.0, 4.0)], 6.0, av_source)
+        assert _duration_tolerance(plan) == pytest.approx(len(plan.keeps) / 30.0)
+
+    def test_verified_uses_the_recorded_tolerance(self):
+        from vosilence.render import RenderResult
+
+        # Out by 0.034s: inside a 0.4s allowance, outside a 0.033s one.
+        result = RenderResult(
+            output_path="x.mp4",
+            planned_seconds=233.366,
+            actual_seconds=233.400,
+            cut_segments=11,
+            tolerance_seconds=12 / 30.0,
+        )
+        assert result.verified

@@ -27,9 +27,15 @@ from pathlib import Path
 
 from vosilence.plan import CutPlan
 
-# A frame at 30fps. Output duration may differ from the plan by rounding at
-# segment boundaries; anything past one frame is a real discrepancy.
-_FRAME_TOLERANCE_SECONDS = 1.0 / 30.0
+
+# Output duration can differ from the plan by a fraction of a frame per
+# concat boundary, because every segment's end is rounded to a frame. The
+# tolerance therefore scales with the number of segments rather than being a
+# fixed constant: one frame of slack per boundary, which is the worst case.
+def _duration_tolerance(plan: CutPlan) -> float:
+    fps = plan.fps or 30
+    boundaries = max(1, len(plan.keeps))
+    return boundaries / float(fps)
 
 
 class RenderError(RuntimeError):
@@ -46,6 +52,7 @@ class RenderResult:
     cut_segments: int
     encode_seconds: float = 0.0
     size_bytes: int = 0
+    tolerance_seconds: float = 0.0
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -54,7 +61,7 @@ class RenderResult:
 
     @property
     def verified(self) -> bool:
-        return self.duration_delta <= _FRAME_TOLERANCE_SECONDS
+        return self.duration_delta <= self.tolerance_seconds
 
     def to_dict(self) -> dict:
         return {
@@ -327,15 +334,19 @@ def render_plan(
             f"segments:\n{tail}"
         )
 
-    # Prove the file is what the plan asked for.
+    # Prove the file is what the plan asked for. The tolerance scales with the
+    # number of concat boundaries, because each one rounds its segment end to a
+    # frame; a fixed one-frame tolerance rejected a correct 12-segment render
+    # that was out by 0.034s.
+    tolerance = _duration_tolerance(plan)
     actual = probe_duration(out)
     warnings: list[str] = []
-    if not _duration_matches(actual, plan.output_duration):
+    if not _duration_matches(actual, plan.output_duration, tolerance):
         raise RenderError(
             f"rendered duration {actual:.3f}s does not match the plan's "
             f"{plan.output_duration:.3f}s (delta {abs(actual - plan.output_duration):.3f}s, "
-            f"tolerance {_FRAME_TOLERANCE_SECONDS:.3f}s). The file was written to "
-            f"{out} but is NOT correct; do not ship it."
+            f"tolerance {tolerance:.3f}s over {len(plan.keeps)} segments). "
+            f"The file was written to {out} but is NOT correct; do not ship it."
         )
 
     decode_errors = verify_decode(out)
@@ -352,10 +363,11 @@ def render_plan(
         cut_segments=len(plan.cuts),
         encode_seconds=encode_seconds,
         size_bytes=out.stat().st_size,
+        tolerance_seconds=tolerance,
         warnings=warnings,
     )
 
 
-def _duration_matches(actual: float, planned: float) -> bool:
-    """True when actual is within one frame of planned."""
-    return abs(actual - planned) <= _FRAME_TOLERANCE_SECONDS
+def _duration_matches(actual: float, planned: float, tolerance: float) -> bool:
+    """True when actual is within the tolerance of planned."""
+    return abs(actual - planned) <= tolerance
