@@ -330,17 +330,21 @@ class CutPlan:
         These are the joins: the instant in the output where two kept spans
         meet. A cut range in the output is degenerate by definition (the cut
         is gone), so what a reviewer needs marked is the boundary, not a span.
+
+        The running position accumulates **rounded frame counts**, not float
+        seconds. Accumulating floats and rounding only when a cut is emitted
+        drifts against what was actually placed: on the real plan the last
+        boundary came out at 118670 while the timeline ends at 118667, so the
+        final marker fell outside the range and was dropped, leaving a cut that
+        reported 104 of 105 markers with no visible cause.
         """
         frames: list[tuple[int, int]] = []
-        output_t = 0.0
+        position = 0
         for seg in self.segments:
             if seg.is_cut:
-                frames.append((
-                    round(output_t * self.fps),
-                    round(output_t * self.fps),
-                ))
+                frames.append((position, position))
             else:
-                output_t += seg.duration
+                position += round(seg.end * self.fps) - round(seg.start * self.fps)
         return frames
 
     def output_boundary_frames(self) -> list[int]:

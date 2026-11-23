@@ -283,6 +283,64 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0 if available else 1
 
 
+def cmd_cut(args: argparse.Namespace) -> int:
+    """Cut the active Resolve timeline in place from a plan.
+
+    This is the AD-005 path: the timeline the operator is looking at is rebuilt
+    from the plan's kept segments. No render, no new timeline.
+    """
+    from vosilence.incut import CutError, cut_active_timeline
+    from vosilence.plan import CutPlan
+
+    try:
+        with open(args.plan_file, encoding="utf-8") as fh:
+            cut_plan = CutPlan.from_dict(json.load(fh))
+    except FileNotFoundError:
+        print(f"Error: plan file not found: {args.plan_file}", file=sys.stderr)
+        return 1
+    except (json.JSONDecodeError, KeyError, ValueError) as e:
+        print(
+            f"Error: {args.plan_file} is not a readable plan: {e}",
+            file=sys.stderr,
+        )
+        return 1
+
+    markers = None
+    if not args.no_markers:
+        from vosilence.export import markers_from_output_plan
+
+        # The timeline now holds the edited content, so a position on it is an
+        # output position. Marking it with source frames would drift by the
+        # cumulative length of every earlier cut: on this recording the last
+        # marker would land 388 seconds out.
+        markers = markers_from_output_plan(cut_plan, fps=cut_plan.fps)
+
+    try:
+        result = cut_active_timeline(cut_plan, markers=markers)
+    except CutError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps(result.to_dict(), indent=2))
+    else:
+        print(
+            f"Cut {result.timeline_name}\n"
+            f"  {result.segments_placed} segment(s) placed, "
+            f"{result.video_clips} video + {result.audio_clips} audio clip(s)\n"
+            f"  timeline {result.span_frames} frames "
+            f"({result.span_frames / cut_plan.fps:.3f}s), "
+            f"plan kept {result.expected_frames}\n"
+            f"  markers {result.markers_added}/{result.markers_expected}\n"
+            f"  verified: {result.verified}"
+        )
+        for warning in result.warnings:
+            print(f"  Warning: {warning}", file=sys.stderr)
+
+    # A cut that did not verify is a failure, not a warning.
+    return 0 if result.verified else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI and return a process exit code.
 
@@ -398,6 +456,28 @@ def main(argv: list[str] | None = None) -> int:
         help="Output the render result as JSON",
     )
 
+    cut_parser = subparsers.add_parser(
+        "cut",
+        help="Cut the active Resolve timeline in place (no render)",
+    )
+    cut_parser.add_argument(
+        "plan_file",
+        nargs="?",
+        default="cutplan.json",
+        metavar="PLAN",
+        help="Plan JSON written by 'vosilence plan' (default: cutplan.json)",
+    )
+    cut_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output the cut result as JSON",
+    )
+    cut_parser.add_argument(
+        "--no-markers",
+        action="store_true",
+        help="Cut without placing join markers on the result",
+    )
+
     args = parser.parse_args(argv)
 
     try:
@@ -409,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_plan(args)
         elif args.command == "render":
             return cmd_render(args)
+        elif args.command == "cut":
+            return cmd_cut(args)
         elif args.command == "check":
             return cmd_check(args)
         else:
