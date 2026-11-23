@@ -94,7 +94,7 @@ def cmd_detect(args: argparse.Namespace) -> int:
     if args.resolve:
         print("\nSending to DaVinci Resolve...", file=sys.stderr)
         from vosilence.resolve import apply_cut_plan_to_resolve
-        result = apply_cut_plan_to_resolve(args.file, intervals)
+        result = apply_cut_plan_to_resolve(args.file, intervals, fps=args.fps)
         if result["success"]:
             print(
                 f"  Timeline: {result['timeline_name']}, "

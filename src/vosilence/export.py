@@ -77,7 +77,7 @@ def _format_time(seconds: float) -> str:
         return f"{s:06.3f}s"
 
 
-def to_resolve_markers(intervals: Intervals) -> List[dict]:
+def to_resolve_markers(intervals: Intervals, fps: int = 30) -> List[dict]:
     """Convert intervals to DaVinci Resolve marker data.
 
     Each marker has:
@@ -93,7 +93,7 @@ def to_resolve_markers(intervals: Intervals) -> List[dict]:
         if iv.is_silent:
             # Red marker at silence start = cut point
             markers.append({
-                "frame_id": int(iv.start * 30),  # 30fps
+                "frame_id": int(iv.start * fps),  # frame rate configurable
                 "color": "Red",
                 "name": f"CUT {iv.start:.1f}s-{iv.end:.1f}s",
                 "note": f"Silence: {iv.duration:.1f}s (cut)",
@@ -101,7 +101,7 @@ def to_resolve_markers(intervals: Intervals) -> List[dict]:
         else:
             # Green marker at audible start = keep point
             markers.append({
-                "frame_id": int(iv.start * 30),
+                "frame_id": int(iv.start * fps),
                 "color": "Green",
                 "name": f"KEEP {iv.start:.1f}s-{iv.end:.1f}s",
                 "note": f"Audible: {iv.duration:.1f}s (keep)",

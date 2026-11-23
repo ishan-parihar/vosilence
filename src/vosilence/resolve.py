@@ -205,6 +205,7 @@ def add_markers_to_timeline(
         Number of markers successfully added.
     """
     added = 0
+    skipped = 0
     for marker in markers:
         try:
             timeline.AddMarker(
@@ -218,8 +219,11 @@ def add_markers_to_timeline(
             )
             added += 1
         except Exception:
-            # Marker might be out of range or invalid; skip it
-            pass
+            # Marker might be out of range or invalid; count but skip
+            skipped += 1
+    if skipped > 0:
+        import sys
+        print(f"  Warning: {skipped} markers skipped (out of range or invalid)", file=sys.stderr)
     return added
 
 
@@ -227,6 +231,7 @@ def apply_cut_plan_to_resolve(
     file_path: str,
     intervals,
     timeline_name: Optional[str] = None,
+    fps: int = 30,
 ) -> dict:
     """Full pipeline: import media, create timeline, add markers.
 
@@ -265,8 +270,8 @@ def apply_cut_plan_to_resolve(
 
     # Add markers to the new timeline
     from vosilence.export import to_resolve_markers
-    markers = to_resolve_markers(intervals)
-    result["markers_added"] = add_markers_to_timeline(timeline, markers)
+    markers = to_resolve_markers(intervals, fps=fps)
+    result["markers_added"] = add_markers_to_timeline(timeline, markers, fps=fps)
 
     result["success"] = True
     return result
