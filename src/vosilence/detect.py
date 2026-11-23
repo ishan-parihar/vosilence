@@ -66,6 +66,13 @@ class Intervals:
           their neighbors so we don't get flickering cut points.
         - Expands audible intervals by *stretch_time* seconds on each side
           (shrink silence), so speech gets a natural breath around it.
+
+        Note on the stretch magnitude: unsilence (the upstream engine whose
+        detection this ports) stretches by ``stretch_time / 2`` on each side.
+        We use the full ``stretch_time`` per side. This is deliberate: it
+        gives roughly twice the breathing room, which reads as less clipped
+        on multi-speaker recordings. Do not "fix" this to match unsilence
+        without re-listening to the result.
         """
         if not self.intervals:
             return self
@@ -197,9 +204,12 @@ def detect_silence(
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_file}")
 
-    # Run ffmpeg silencedetect
+    # Stream ffmpeg stderr line by line. For a 72-minute file this keeps
+    # memory flat instead of buffering hundreds of KB of silence markers.
+    # unsilence does the same, for the same reason.
     command = [
         "ffmpeg",
+        "-nostats",
         "-i", str(input_path),
         "-vn",
         "-af", f"silencedetect=noise={silence_level}dB:d={min_duration}",
@@ -207,16 +217,22 @@ def detect_silence(
         "-",
     ]
 
-    result = subprocess.run(
+    process = subprocess.Popen(
         command,
-        capture_output=True,
-        text=True,
-        timeout=600,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        universal_newlines=True,
     )
+    if process.stdout is None:  # pragma: no cover - defensive
+        raise RuntimeError("ffmpeg produced no output stream")
+    stderr_lines = process.stdout.readlines()
+    process.wait(timeout=600)
+    if process.returncode != 0:
+        raise RuntimeError(
+            f"ffmpeg failed with exit code {process.returncode} on {input_path}"
+        )
 
-    # Parse ffmpeg stderr for silence markers and duration
-    stderr = result.stderr
-    intervals = _parse_silencedetect_output(stderr)
+    intervals = _parse_silencedetect_output("".join(stderr_lines))
     intervals.optimize(
         short_interval_threshold=min_duration,
         stretch_time=min(0.3, min_duration * 0.5),
@@ -231,8 +247,9 @@ def _parse_silencedetect_output(stderr: str) -> Intervals:
     duration: float = 0.0
 
     for line in stderr.splitlines():
-        # Match duration line: "Duration: 01:12:23.67"
-        dur_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", line)
+        # Match duration line: "Duration: 01:12:23.67" or "Duration: 00:00:10"
+        # The fractional part is optional: some containers report whole seconds.
+        dur_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.?\d*)", line)
         if dur_match:
             h, m, s = dur_match.groups()
             duration = int(h) * 3600 + int(m) * 60 + float(s)

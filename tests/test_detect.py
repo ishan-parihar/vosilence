@@ -86,6 +86,23 @@ class TestParseSilencedetectOutput:
         intervals = _parse_silencedetect_output(SAMPLE_OUTPUT_SINGLE_SILENCE)
         assert intervals.duration == 20.0
 
+    def test_duration_without_milliseconds(self):
+        """A Duration line with whole seconds (no fraction) must still parse.
+
+        Some containers report `Duration: 00:00:10` rather than
+        `00:00:10.000`. The old regex required the fractional part and
+        silently left duration at 0.0, which zeroed every cut plan.
+        """
+        stderr = """
+ffmpeg version n9.0.2
+  Duration: 00:01:40, start: 0.000000, bitrate: 128 kb/s
+[silencedetect @ 0x561f2360d2c0] silence_start: 10
+[silencedetect @ 0x561f2360d2c0] silence_end: 20 | silence_duration: 10.0
+"""
+        intervals = _parse_silencedetect_output(stderr)
+        assert intervals.duration == 100.0
+        assert intervals.intervals[-1].end == 100.0
+
     def test_merged_adjacent_type(self):
         """Adjacent intervals of the same type are merged."""
         intervals = _parse_silencedetect_output(SAMPLE_OUTPUT_SINGLE_SILENCE)

@@ -170,12 +170,19 @@ def import_media(resolve, file_path: str) -> Optional[object]:
     return None
 
 
-def create_timeline(resolve, name: str) -> Optional[object]:
-    """Create a new empty timeline in Resolve.
+def create_timeline(resolve, name: str, media_items=None) -> Optional[object]:
+    """Create a timeline in Resolve.
+
+    With ``media_items`` given, the timeline is built *from those clips*, so it
+    has real duration and markers can be placed against it. Without them an
+    empty timeline is created, which is degenerate: measured on Studio 21.0.4.5,
+    a freshly created empty timeline reports start frame 108000 and end frame
+    108000, i.e. a single-frame range that rejects every marker.
 
     Args:
         resolve: The DaVinciResolveScript resolve object
         name: Name for the new timeline
+        media_items: Optional list of MediaPoolItems to build the timeline from
 
     Returns:
         Timeline object, or None on failure.
@@ -184,9 +191,14 @@ def create_timeline(resolve, name: str) -> Optional[object]:
     if not media_pool:
         return None
 
-    # CreateEmptyTimeline(name) is the correct API (verified against 21.0.4.5)
-    timeline = media_pool.CreateEmptyTimeline(name)
-    return timeline
+    if media_items:
+        # CreateTimelineFromClips(name, clips) gives a timeline spanning the clips.
+        timeline = media_pool.CreateTimelineFromClips(name, media_items)
+        if timeline:
+            return timeline
+        # Fall through to empty if the clip-based call was refused.
+
+    return media_pool.CreateEmptyTimeline(name)
 
 
 def add_markers_to_timeline(
@@ -196,20 +208,48 @@ def add_markers_to_timeline(
 ) -> int:
     """Add markers to a Resolve timeline.
 
+    Resolve's AddMarker does NOT validate the frame id: measured on Studio
+    21.0.4.5, a marker at frame 0 on a timeline whose start frame is 108000
+    is accepted and persisted, with no error. So markers computed from
+    media-relative time 0 would land 108000 frames before the timeline.
+
+    This function therefore anchors media-relative frame ids onto the
+    timeline's own start frame and refuses anything that falls outside
+    [start, end]. When the timeline has no usable range (start == end, as on
+    a freshly created empty timeline) the range check is skipped rather than
+    silently rejecting every marker.
+
     Args:
         timeline: The Resolve timeline object
         markers: List of marker dicts from export.to_resolve_markers()
-        fps: Frame rate for frame_id conversion
+        fps: Frame rate the frame_ids were computed at
 
     Returns:
         Number of markers successfully added.
     """
+    tl_start = 0
+    tl_end = None
+    try:
+        tl_start = int(timeline.GetStartFrame())
+        candidate_end = int(timeline.GetEndFrame())
+        # An empty timeline reports start == end; that is not a usable range.
+        if candidate_end > tl_start:
+            tl_end = candidate_end
+    except Exception:
+        pass
+
     added = 0
     skipped = 0
     for marker in markers:
+        frame_id = int(marker["frame_id"]) + tl_start
+
+        if tl_end is not None and not (tl_start <= frame_id <= tl_end):
+            skipped += 1
+            continue
+
         try:
             timeline.AddMarker(
-                marker["frame_id"],
+                frame_id,
                 marker["color"],
                 marker["name"],
                 marker["note"],
@@ -219,11 +259,14 @@ def add_markers_to_timeline(
             )
             added += 1
         except Exception:
-            # Marker might be out of range or invalid; count but skip
             skipped += 1
+
     if skipped > 0:
-        import sys
-        print(f"  Warning: {skipped} markers skipped (out of range or invalid)", file=sys.stderr)
+        print(
+            f"  Warning: {skipped} marker(s) skipped "
+            f"(outside timeline range {tl_start}-{tl_end})",
+            file=sys.stderr,
+        )
     return added
 
 
@@ -262,8 +305,11 @@ def apply_cut_plan_to_resolve(
         result["error"] = f"Failed to import media: {file_path}"
         return result
 
-    # Create a new empty timeline
-    timeline = create_timeline(resolve, result["timeline_name"])
+    # Build the timeline FROM the imported clip, so it has real duration.
+    # An empty timeline has a degenerate one-frame range and rejects markers.
+    timeline = create_timeline(
+        resolve, result["timeline_name"], media_items=[media_item]
+    )
     if not timeline:
         result["error"] = "Failed to create timeline"
         return result
