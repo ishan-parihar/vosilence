@@ -81,6 +81,32 @@ is a schema the next layer has to replace.
   duplicate timeline name reuses the existing one rather than hitting a modal
   dialog and returning None.
 
+## Two API facts found while verifying
+
+Both were found by measurement, not documentation, and both were silent.
+
+**Resolve 21.0.4.5's Python surface has no way to delete or enumerate a
+ timeline.** `Project` exposes `GetCurrentTimeline`, `GetTimelineByIndex`,
+ `GetTimelineCount`, `SetCurrentTimeline` and nothing else. There is no
+ `GetTimelineList` and no `DeleteTimeline` on `Project` or `MediaPool`, and
+ `GetTimelineByIndex(0)` returns `None` for every index queried. A stale or
+ doubled review timeline therefore cannot be cleaned up by script, only by
+ hand in the Resolve UI. This does not block rendering, which is why the
+ render target is ffmpeg, but it makes the review timeline a write-mostly
+ surface.
+
+**`CreateTimelineFromClips` honours the clip's in/out marks.** A
+ `MediaPoolItem` left marked 800-900 produced a 101-frame timeline for a
+ 72-minute recording. `GetEndFrame` reported 3603.367s against a plan of
+ 3955.661s, the create call returned a valid object, and every marker fell
+ outside the timeline range where Resolve drops them without comment. The
+ only visible symptom was a wrong duration. `create_timeline` now clears
+ marks first (`_clear_stale_marks`).
+
+Both share a shape: Resolve reports success for work it did not do as asked.
+That is the same reason the render target is ffmpeg, where success can be
+checked against the file.
+
 ## Alternatives rejected
 
 - **Cut inside Resolve with re-imported clips.** No split API exists, so this
