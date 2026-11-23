@@ -342,6 +342,12 @@ def add_markers_to_timeline(
     Returns:
         Number of markers successfully added.
     """
+    # Resolve timelines anchor their first frame at a nonzero absolute frame
+    # (108000 for an hour-start timeline at 30fps), and both AddMarker and the
+    # timeline view use ABSOLUTE frames: the clip occupies [GetStartFrame,
+    # GetEndFrame]. A marker for media time 0 therefore belongs at GetStartFrame,
+    # not at frame 0. Verified against the TimelineItem for the clip, whose
+    # GetStart/GetEnd match the timeline's own start/end exactly.
     tl_start = 0
     tl_end = None
     try:
@@ -356,8 +362,14 @@ def add_markers_to_timeline(
     added = 0
     skipped = 0
     for marker in markers:
+        # marker["frame_id"] is media-relative (0 = first frame of the clip),
+        # so lift it onto the timeline's absolute frame space.
         frame_id = int(marker["frame_id"]) + tl_start
 
+        # Range-check in absolute space: the marker must land where the viewer
+        # can see it. Skipping is deliberate: Resolve accepts any frame id
+        # without complaint, so a silent write off the end would look like
+        # success while putting every marker out of view.
         if tl_end is not None and not (tl_start <= frame_id <= tl_end):
             skipped += 1
             continue
@@ -390,6 +402,7 @@ def apply_cut_plan_to_resolve(
     intervals,
     timeline_name: str | None = None,
     fps: int = 30,
+    use_active: bool = False,
 ) -> dict:
     """Full pipeline: import media, create timeline, add markers.
 
@@ -397,6 +410,10 @@ def apply_cut_plan_to_resolve(
         file_path: Path to the media file
         intervals: Intervals object from detection
         timeline_name: Optional timeline name (default: "vosilence_auto")
+        fps: Frame rate used to place marker frames
+        use_active: When True, write markers onto the timeline Resolve is
+            currently showing instead of creating one. This is the "mark the
+            timeline I am looking at" workflow, and it needs no timeline name.
 
     Returns:
         Dict with status info: {success, timeline_name, markers_added, error}
@@ -414,22 +431,40 @@ def apply_cut_plan_to_resolve(
         result["error"] = str(e)
         return result
 
-    # Import the media
-    media_item = import_media(resolve, file_path)
-    if not media_item:
-        result["error"] = f"Failed to import media: {file_path}"
-        return result
+    if use_active:
+        # Mark whatever the user is looking at. Markers are frame numbers
+        # relative to the timeline start, and Resolve anchors every timeline at
+        # frame 108000 by default, so frame 0 of the cut plan maps onto the
+        # active timeline's own start frame.
+        timeline = get_current_timeline(resolve)
+        if not timeline:
+            result["error"] = (
+                "No active timeline. Open the timeline you want marked, "
+                "or drop --active and pass --timeline-name."
+            )
+            return result
+        result["timeline_name"] = timeline.GetName()
+        result["start_frame"] = timeline.GetStartFrame()
+    else:
+        # Import the media
+        media_item = import_media(resolve, file_path)
+        if not media_item:
+            result["error"] = f"Failed to import media: {file_path}"
+            return result
 
-    # Build the timeline FROM the imported clip, so it has real duration.
-    # An empty timeline has a degenerate one-frame range and rejects markers.
-    timeline = create_timeline(
-        resolve, result["timeline_name"], media_items=[media_item]
-    )
-    if not timeline:
-        result["error"] = "Failed to create timeline"
-        return result
+        # Build the timeline FROM the imported clip, so it has real duration.
+        # An empty timeline has a degenerate one-frame range and rejects markers.
+        timeline = create_timeline(
+            resolve, result["timeline_name"], media_items=[media_item]
+        )
+        if not timeline:
+            result["error"] = "Failed to create timeline"
+            return result
 
-    # Add markers to the new timeline
+    # Start clean, so re-running never stacks a second set of markers.
+    clear_markers(timeline)
+
+    # Add markers to the timeline
     from vosilence.export import to_resolve_markers
     markers = to_resolve_markers(intervals, fps=fps)
     result["markers_added"] = add_markers_to_timeline(timeline, markers, fps=fps)

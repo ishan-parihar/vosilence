@@ -267,8 +267,11 @@ class TestTimelineNameWiring:
         """The name handed to the CLI must be the name passed to Resolve."""
         seen = {}
 
-        def fake_apply(file_path, intervals, timeline_name=None, fps=30):
+        def fake_apply(
+            file_path, intervals, timeline_name=None, fps=30, use_active=False
+        ):
             seen["timeline_name"] = timeline_name
+            seen["use_active"] = use_active
             return {
                 "success": True,
                 "timeline_name": timeline_name,
@@ -292,8 +295,11 @@ class TestTimelineNameWiring:
         """Omitting the flag must not invent a name; the layer owns the default."""
         seen = {}
 
-        def fake_apply(file_path, intervals, timeline_name=None, fps=30):
+        def fake_apply(
+            file_path, intervals, timeline_name=None, fps=30, use_active=False
+        ):
             seen["timeline_name"] = timeline_name
+            seen["use_active"] = use_active
             return {
                 "success": True,
                 "timeline_name": timeline_name,

@@ -129,6 +129,7 @@ def cmd_detect(args: argparse.Namespace) -> int:
         result = apply_cut_plan_to_resolve(
             args.file, intervals, fps=args.fps,
             timeline_name=getattr(args, "timeline_name", None),
+            use_active=getattr(args, "active", False),
         )
         if result["success"]:
             print(
@@ -176,6 +177,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Timeline name in Resolve (default: vosilence_auto). "
         "Name variants to compare profiles side by side.",
     )
+    detect_parser.add_argument(
+        "--active",
+        action="store_true",
+        help="Mark the timeline currently open in Resolve instead of "
+        "creating one. Use this on the timeline you are reviewing.",
+    )
 
     resolve_parser = subparsers.add_parser(
         "resolve", help="Detect silence and send to DaVinci Resolve"
@@ -188,6 +195,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         metavar="NAME",
         help="Timeline name in Resolve (default: vosilence_auto)",
+    )
+    resolve_parser.add_argument(
+        "--active",
+        action="store_true",
+        help="Mark the timeline currently open in Resolve instead of "
+        "creating one.",
     )
 
     subparsers.add_parser("check", help="Check if DaVinci Resolve is available")

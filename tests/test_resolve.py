@@ -443,3 +443,73 @@ class TestTimelineReuse:
                     project.GetMediaPool().DeleteTimelines([existing])
                 except Exception:
                     pass
+
+
+class TestMarkerSpread:
+    """Markers must distribute across the timeline, not clump at one end.
+
+    This is the regression for the double-offset bug. Resolve's AddMarker
+    takes ABSOLUTE timeline frames, and a timeline's first frame is not 0
+    (108000 for an hour-start timeline at 30fps). Adding GetStartFrame() to a
+    frame that is already absolute pushes everything one timeline-length too
+    far right; dropping it entirely places everything before the visible
+    range. Both look like success and both put markers out of view, which is
+    why this asserts on position rather than on the return count.
+    """
+
+    def test_markers_span_the_visible_timeline(self):
+        resolve = _resolve_or_skip()
+        media_item = import_media(resolve, _TEST_MEDIA)
+        if media_item is None:
+            pytest.skip(f"Test media not importable: {_TEST_MEDIA}")
+
+        timeline = create_timeline(
+            resolve, "vosilence_spread_test", media_items=[media_item]
+        )
+        if timeline is None:
+            pytest.skip("Could not create a test timeline")
+
+        project = resolve.GetProjectManager().GetCurrentProject()
+        try:
+            # Enough intervals to describe the whole media, so a correct
+            # placement has to reach both ends of the timeline. Derive the
+            # span from the timeline itself rather than guessing: the test
+            # asserts on DISTRIBUTION, so the intervals must cover the range.
+            start = timeline.GetStartFrame()
+            end = timeline.GetEndFrame()
+            timeline_seconds = (end - start) / 30.0
+            step = max(1.0, timeline_seconds / 20.0)
+            intervals = Intervals(
+                [
+                    Interval(i * step, (i + 1) * step, is_silent=bool(i % 2))
+                    for i in range(20)
+                ]
+            )
+            markers = to_resolve_markers(intervals, fps=30)
+            add_markers_to_timeline(timeline, markers, fps=30)
+
+            placed = sorted(timeline.GetMarkers().keys())
+            assert placed, "no markers landed"
+
+            # Every marker is inside the range the viewer can actually see.
+            outside = [f for f in placed if not (start <= f <= end)]
+            assert not outside, (
+                f"{len(outside)} of {len(placed)} markers landed outside the "
+                f"visible range {start}-{end}: {outside[:5]}"
+            )
+
+            # The first marker sits at the timeline start, not before it.
+            assert placed[0] == start, (
+                f"first marker at {placed[0]}, expected the timeline start {start}"
+            )
+
+            # Markers reach into the last third of the timeline. A uniform
+            # offset error compresses them all into the first few percent.
+            span = end - start
+            assert placed[-1] - start > span * 0.6, (
+                f"markers stop at {placed[-1]}, only "
+                f"{(placed[-1]-start)/span:.0%} into a {span}-frame timeline; "
+                "they are clumped at the start"
+            )
+        finally:
+            project.GetMediaPool().DeleteTimelines([timeline])
