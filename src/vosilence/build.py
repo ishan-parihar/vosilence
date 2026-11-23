@@ -165,3 +165,47 @@ def plan_from_cuts(
     return CutPlan.from_segments(
         segments, source_duration=source_duration, **meta
     )
+
+
+def merge_cut_ranges(*cut_sets) -> list[tuple[float, float]]:
+    """Union any number of cut ranges, merging overlaps and touching spans.
+
+    This is the join between the silence layer and any later layer. The STT
+    layer produces word-level cuts; the silence layer produces silence cuts;
+    the plan needs one set of non-overlapping spans covering both. Doing that
+    merge anywhere but here would let two layers disagree about a boundary.
+
+    Args:
+        *cut_sets: Iterables of (start, end) second pairs. Need not be sorted
+            within a set, and the sets may overlap each other.
+
+    Returns:
+        Sorted, disjoint (start, end) pairs. Touching spans are merged, so
+        (1, 2) and (2, 3) become (1, 3): a zero-length keep between two cuts
+        would produce a degenerate segment that ffmpeg cannot trim.
+
+    Raises:
+        ValueError: If a range is inverted or empty.
+    """
+    flat: list[tuple[float, float]] = []
+    for cut_set in cut_sets:
+        for start, end in cut_set:
+            start, end = float(start), float(end)
+            if end <= start:
+                raise ValueError(
+                    f"cut {start:.3f}-{end:.3f} is empty or inverted"
+                )
+            flat.append((start, end))
+
+    if not flat:
+        return []
+
+    flat.sort()
+    merged: list[tuple[float, float]] = [flat[0]]
+    for start, end in flat[1:]:
+        last_start, last_end = merged[-1]
+        if start <= last_end:
+            merged[-1] = (last_start, max(last_end, end))
+        else:
+            merged.append((start, end))
+    return merged

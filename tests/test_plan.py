@@ -7,7 +7,7 @@ the contiguity rules are tested directly rather than trusted.
 
 import pytest
 
-from vosilence.build import build_plan, plan_from_cuts
+from vosilence.build import build_plan, merge_cut_ranges, plan_from_cuts
 from vosilence.detect import Interval, Intervals
 from vosilence.plan import (
     Action,
@@ -275,3 +275,53 @@ class TestOutputTimeMapping:
         assert plan.output_boundary_frames() != [
             f for f, _ in plan.cut_frames()
         ]
+
+
+class TestMergeCutRanges:
+    """The join between the silence layer and the STT layer.
+
+    Two layers produce cuts independently. The plan needs one set of
+    non-overlapping spans covering both, and if the merge happens anywhere but
+    here the two layers can disagree about a boundary.
+    """
+
+    def test_disjoint_ranges_are_kept_apart(self):
+        assert merge_cut_ranges([(1, 2), (5, 6)]) == [(1.0, 2.0), (5.0, 6.0)]
+
+    def test_overlapping_ranges_merge(self):
+        assert merge_cut_ranges([(1, 4), (3, 6)]) == [(1.0, 6.0)]
+
+    def test_touching_ranges_merge(self):
+        """A zero-length keep between two cuts would produce a segment ffmpeg
+        cannot trim, so touching spans must collapse."""
+        assert merge_cut_ranges([(1, 2), (2, 3)]) == [(1.0, 3.0)]
+
+    def test_containment_is_absorbed(self):
+        assert merge_cut_ranges([(1, 10), (3, 4)]) == [(1.0, 10.0)]
+
+    def test_two_layers_combine(self):
+        assert merge_cut_ranges([(1, 2), (10, 11)], [(1.5, 3)]) == [
+            (1.0, 3.0), (10.0, 11.0)
+        ]
+
+    def test_unsorted_input_is_sorted(self):
+        assert merge_cut_ranges([(9, 10), (1, 2)]) == [(1.0, 2.0), (9.0, 10.0)]
+
+    def test_no_cuts_is_empty(self):
+        assert merge_cut_ranges() == []
+        assert merge_cut_ranges([], []) == []
+
+    def test_inverted_range_raises(self):
+        with pytest.raises(ValueError, match="empty or inverted"):
+            merge_cut_ranges([(5, 1)])
+
+    def test_merged_cuts_feed_a_valid_plan(self):
+        """The point of the merge: its output must be accepted by the plan."""
+        base = [(100.0, 106.0), (200.0, 204.0)]
+        filler = [(103.0, 104.0), (300.0, 300.9)]
+        merged = merge_cut_ranges(base, filler)
+        plan = plan_from_cuts(merged, source_duration=400.0, fps=30)
+        assert len(plan.cuts) == len(merged)
+        # 100-106 absorbs 103-104, so the filler inside a silence adds no cut.
+        assert (100.0, 106.0) in [(s.start, s.end) for s in plan.cuts]
+        assert len(plan.cuts) == 3
