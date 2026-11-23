@@ -43,25 +43,30 @@ document or the code, and say which in the worklog.
 
 | Claim | Invariant | Check | Evidence path |
 |---|---|---|---|
-| AC-1 | Detection is ffmpeg-only | `vosilence detect <file>` produces cut ranges matching `ffmpeg silencedetect` output | `tests/test_detect.py` |
-| AC-2 | Resolve integration is optional | `--resolve` flag is opt-in; without it, JSON/table output works | `tests/test_export.py` |
-| AC-3 | Cut plans are declarative | JSON output contains `kept` and `silences` arrays with start/end floats | `tests/test_export.py` |
-| AC-4 | Profile system is pluggable | Speech profile loads from config; interview profile is defined but not active | `tests/test_config.py` |
-| AC-5 | Works with actual recording | Detection on the 72-min Google Meet .mov produces a valid plan | `tests/test_integration.py` |
-| AC-6 | Interview profile protection | Config loads with protection rules; rules apply to segment filtering | `tests/test_refine.py` |
+| AC-1 | Detection is ffmpeg-only | `vosilence detect <file>` produces cut ranges matching `ffmpeg silencedetect` output | `tests/test_integration.py` |
+| AC-2 | Resolve integration is optional | `--resolve` is opt-in; without it, JSON/table output works | `tests/test_cli.py` |
+| AC-3 | Cut plans are declarative | JSON output has `kept` and `silences` arrays with start/end floats | `tests/test_export.py` |
+| AC-4 | Profile system is pluggable | Speech loads from config; interview is defined but inactive | `tests/test_config.py`, `tests/test_refine.py` |
+| AC-5 | Works with the real recording | `vosilence detect <72-min .mov>` reports 105 regions, 8.9% cut | `tests/test_resolve.py` (live) |
+| AC-6 | Interview profile protection | Protection rules apply to segment filtering | `tests/test_refine.py` |
 
 | Surface | Declaration | Proof |
 |---|---|---|
-| CLI | `vosilence detect <file>` / `vosilence resolve <file>` | `genome init --surface cli` |
+| CLI | `vosilence detect <file>` / `vosilence resolve <file>` / `vosilence check` | `tests/test_cli.py` |
 | Library | `from vosilence import detect, refine, export` | Python import test |
 
 ## Command surface
 
-The CLI exposes two subcommands:
+The CLI exposes three subcommands:
 
 - `vosilence detect <file>` — detect silence and print a cut plan (table or `--json`)
 - `vosilence resolve <file>` — detect silence and place markers on the DaVinci Resolve timeline
+- `vosilence check` — report whether Resolve is reachable, exit 0/1
 
-Global flags: `--threshold` (dB, default -35), `--min-silence` (seconds, default 0.5),
-`--padding` (seconds, default 0.3), `--profile` (speech|interview, default speech),
-`--json` (output JSON), `--resolve` (send to Resolve, implies detect).
+Shared flags on detect and resolve: `--threshold` (dB, default -35), `--min-silence`
+(seconds, default 0.5), `--padding` (seconds, default 0.3), `--profile`
+(speech|interview, default speech), `--json`, `--config`, `--fps` (default 30).
+`detect` additionally takes `--resolve` to send to Resolve in the same run.
+
+Installed as a console script (`pip install -e .`), so it runs as `vosilence` on
+PATH and as `python -m vosilence.cli` from a checkout.

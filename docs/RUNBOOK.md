@@ -2,15 +2,35 @@
 
 | task | command | traps |
 |---|---|---|
-| refresh the generated zones (counts, indexes, views) | `./scripts/genome emit` | stale until re-run: a generated zone shows old counts after entity writes, and hand-editing one is E006 |
+| install the tool | `pip install -e .` | system Python may need `--break-system-packages` on Arch |
+| refresh generated zones | `./scripts/genome emit` | stale until re-run: a zone shows old counts after entity writes, and hand-editing one is E006 |
 | run the linter | `./scripts/genome lint` | must be green before `genome close` |
 | check project state | `./scripts/genome wake` | shows current state, resume point, operator asks |
-| run tests | `python3 -m pytest tests/ -v` | requires pytest; install with `pip install pytest` |
-| detect silence in a file | `vosilence detect "input.mov"` | ffmpeg must be on PATH; output is a table of silence ranges |
-| detect and output JSON | `vosilence detect "input.mov" --json` | stdout is valid JSON for piping |
-| detect with custom threshold | `vosilence detect "input.mov" --threshold -40 --min-silence 1.0` | lower threshold = more sensitive (catches quieter speech as sound) |
-| send cuts to Resolve | `vosilence detect "input.mov" --resolve` | Resolve must be running with scripting enabled |
-| use interview profile | `vosilence detect "input.mov" --profile interview` | interview profile is reserved; protection rules are defined but not yet active |
+| run the full test suite | `python3 -m pytest tests/ -q` | 83 tests; live Resolve tests skip themselves if Resolve is down |
+| is Resolve reachable? | `vosilence check` | exit 0 = connected, 1 = not; Resolve must be running with scripting on Local |
+| detect silence, print plan | `vosilence detect "<file>" --min-silence 1.0` | ffmpeg must be on PATH; ~2.3s on a 72-min file |
+| detect and emit JSON | `vosilence detect "<file>" --json` | stdout is JSON; the progress lines go to stderr |
+| send cuts to Resolve | `vosilence resolve "<file>" --min-silence 1.0 --fps 30` | Resolve must be running; creates a `vosilence_auto` timeline with 2 markers per region |
+| tune the threshold | `vosilence detect "<file>" --threshold -40 --min-silence 1.0` | lower dB = more sensitive; quiet speech below the threshold is cut as silence |
+| use the interview profile | `vosilence detect "<file>" --profile interview` | reserved and inactive: refuses with exit 1 by design |
+
+## Verified run (2026-11-23, Resolve Studio 21.0.4.5)
+
+```
+$ vosilence check
+OK  DaVinci Resolve 21.0.4 connected.
+
+$ vosilence detect "Impromptu Google Meet Meeting - Nov 22 2026_dr.mov" --min-silence 1.0
+Cut plan: 105 silence region(s)
+Duration: 01:12:23.670 -> 01:05:55.661 (cut 06:28.009, 8.9%)
+
+$ vosilence resolve "Impromptu Google Meet Meeting - Nov 22 2026_dr.mov" --min-silence 1.0 --fps 30
+  Timeline: vosilence_auto, Markers added: 210
+```
+
+The resulting `vosilence_auto` timeline spans frames 108000-238311 (130311 frames =
+4343.7s at 30fps), holds 210 markers (105 Red CUT + 105 Green KEEP), and its earliest
+marker sits exactly at the timeline start frame.
 
 ## Capabilities and tools
 

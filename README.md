@@ -16,6 +16,8 @@ pip install -e .
 
 Requires: Python 3.11+, ffmpeg on PATH, DaVinci Resolve Studio (for `--resolve` flag).
 
+On Arch the system Python may need `pip install -e . --break-system-packages`.
+
 ## Usage
 
 ### Detect silence and print a cut plan
@@ -54,6 +56,27 @@ vosilence detect "my-recording.mov" \
 vosilence check
 ```
 
+### Verified on a real recording
+
+DaVinci Resolve Studio 21.0.4.5, a 72-minute Google Meet study session:
+
+```
+$ vosilence check
+OK  DaVinci Resolve 21.0.4 connected.
+
+$ vosilence detect "Impromptu Google Meet Meeting - Nov 22 2026_dr.mov" --min-silence 1.0
+Cut plan: 105 silence region(s)
+Duration: 01:12:23.670 -> 01:05:55.661 (cut 06:28.009, 8.9%)
+
+$ vosilence resolve "Impromptu Google Meet Meeting - Nov 22 2026_dr.mov" --min-silence 1.0 --fps 30
+  Timeline: vosilence_auto, Markers added: 210
+```
+
+That creates a `vosilence_auto` timeline spanning 130311 frames (4343.7s at
+30fps) with 210 markers: 105 red at each silence start (CUT) and 105 green at
+each kept segment start (KEEP). Each marker's label carries the original source
+timecode, so a marker reading `CUT 5.1s-8.5s` is a 3.4s removal.
+
 ## How it works
 
 1. **Detect** — `ffmpeg silencedetect` finds silent regions at a configurable dB threshold
@@ -84,8 +107,15 @@ profiles:
 
 ```bash
 pip install -e ".[dev]"
-python3 -m pytest tests/ -v
+python3 -m pytest tests/ -q
 ```
+
+83 tests. The suite includes 13 live DaVinci Resolve tests that drive a real
+Resolve Studio instance; they skip themselves when Resolve is not reachable, so
+the suite stays green on a machine without it. Run them on a machine with
+Resolve before trusting a change to `vosilence/resolve.py` — a mocked Resolve
+cannot catch a wrong API path, because a mock defines whatever method you ask
+for.
 
 ## License
 
