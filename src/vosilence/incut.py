@@ -1,0 +1,333 @@
+"""Cut a timeline in place by placing the kept segments.
+
+This is the backend AD-005 describes. It does not render anything and it does
+not create a parallel timeline: it rebuilds the *active* timeline from the
+plan's kept segments, so the timeline the operator is looking at becomes the
+edit.
+
+How it works, and why this shape:
+
+`MediaPool.AppendToTimeline` takes a list of clipInfo dicts, each naming a
+source in/out and a record frame. Passing the kept segments instead of the whole
+clip produces an edit with no holes. This is the mechanism; `Timeline` has no
+split and `TimelineItem` has no delete, so "delete the silence" is not
+expressible, but "place what survives" is.
+
+Measured on Studio 21.0.4.5: kept spans of 150 and 210 frames appended as video
+and audio produced a 360-frame timeline with both streams present and paired.
+
+Two failure modes this module is built around, both silent in Resolve:
+
+- `mediaType` 1 is video only. A clipInfo list carrying only type 1 yields a
+  timeline with picture and no sound, and nothing reports a problem.
+- `AddMarker` accepts any frame id, including ones outside the timeline. A
+  marker in the wrong frame space is accepted and stored out of view.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+VIDEO_MEDIA_TYPE = 1
+AUDIO_MEDIA_TYPE = 2
+
+
+class CutError(RuntimeError):
+    """The cut could not be performed, or could not be verified."""
+
+
+@dataclass
+class CutResult:
+    """What happened, and the evidence that it happened."""
+
+    timeline_name: str
+    segments_placed: int
+    video_clips: int
+    audio_clips: int
+    span_frames: int
+    expected_frames: int
+    markers_added: int = 0
+    markers_expected: int = 0
+    previous_timeline: str | None = None
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def verified(self) -> bool:
+        """True only if the timeline matches the plan and every marker landed.
+
+        Span equality is the check that matters: `DeleteClips` leaves the span
+        unchanged when it removes a clip, so a span that still matches the
+        source would mean the cut did nothing while reporting success.
+        """
+        return (
+            self.span_frames == self.expected_frames
+            and self.video_clips > 0
+            and self.audio_clips > 0
+            and self.markers_added == self.markers_expected
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "timeline": self.timeline_name,
+            "previous_timeline": self.previous_timeline,
+            "segments_placed": self.segments_placed,
+            "video_clips": self.video_clips,
+            "audio_clips": self.audio_clips,
+            "span_frames": self.span_frames,
+            "expected_frames": self.expected_frames,
+            "markers_added": self.markers_added,
+            "markers_expected": self.markers_expected,
+            "verified": self.verified,
+            "warnings": list(self.warnings),
+        }
+
+
+def kept_frame_ranges(cut_plan) -> list[tuple[int, int]]:
+    """The plan's kept segments as (source_start_frame, source_end_frame).
+
+    Frames are relative to the media start, which is the space `AppendToTimeline`
+    wants for `startFrame`/`endFrame`. The timeline's own start frame is added
+    only to `recordFrame`, because that is timeline space.
+
+    Boundaries are rounded once, from absolute seconds, rather than rounding
+    each segment's duration. Rounding durations independently does not sum to
+    the rounded total: on the real 105-segment plan it lost 3 frames against
+    the plan's own output duration, and a 3-frame shortfall is a cut that does
+    not match the plan with nothing to show why.
+    """
+    fps = cut_plan.fps
+    return [
+        (round(seg.start * fps), round(seg.end * fps))
+        for seg in cut_plan.keeps
+    ]
+
+
+def build_clip_infos(
+    cut_plan,
+    media_pool_item,
+    track_index: int = 1,
+    timeline_start_frame: int = 0,
+) -> list[dict]:
+    """Build the `AppendToTimeline` clipInfo list for a plan.
+
+    Each kept segment is emitted twice: once as video, once as audio. Emitting
+    only the video entry is the silent failure this guards, so the audio entry
+    is not optional.
+
+    `recordFrame` accumulates the placed durations, which is what makes the kept
+    segments land back to back rather than at their original source positions.
+
+    `recordFrame` is in **absolute timeline frames**, not relative to the
+    timeline start. Passing 0 for a timeline whose start frame is 108000 puts
+    every clip 108000 frames before the timeline begins: all 105 clips report
+    present, the span comes out 108000 short, and nothing errors. So the
+    timeline's own start frame is the base here.
+    """
+    if timeline_start_frame <= 0:
+        raise CutError(
+            f"timeline_start_frame must be positive, got "
+            f"{timeline_start_frame}; Resolve anchors timelines at a nonzero "
+            "absolute frame and placing at 0 puts every clip before the start"
+        )
+
+    infos: list[dict] = []
+    record = timeline_start_frame
+    for start, end in kept_frame_ranges(cut_plan):
+        duration = end - start
+        if duration <= 0:
+            raise CutError(
+                f"kept segment {start}-{end} is empty; refusing to place it"
+            )
+        for media_type in (VIDEO_MEDIA_TYPE, AUDIO_MEDIA_TYPE):
+            infos.append({
+                "mediaPoolItem": media_pool_item,
+                "startFrame": start,
+                "endFrame": end,
+                "recordFrame": record,
+                "trackIndex": track_index,
+                "mediaType": media_type,
+            })
+        record += duration
+    if not infos:
+        raise CutError("the plan keeps nothing, so there is nothing to place")
+    return infos
+
+
+def expected_span_frames(cut_plan) -> int:
+    """Frames the timeline should span after the cut.
+
+    This sums the *rounded boundaries*, so it is the frame count the timeline
+    will actually get, not the plan's float output duration re-rounded.
+    """
+    return sum(end - start for start, end in kept_frame_ranges(cut_plan))
+
+
+def span_tolerance_frames(cut_plan) -> int:
+    """How far the timeline span may differ from `expected_span_frames`.
+
+    Zero, because `expected_span_frames` is computed from the same rounded
+    boundaries the placement uses. A nonzero tolerance here would hide a
+    placement that dropped or duplicated a segment.
+    """
+    return 0
+
+
+def _timeline_span(timeline) -> int:
+    return int(timeline.GetEndFrame()) - int(timeline.GetStartFrame())
+
+
+def _count_track(timeline, kind: str, track: int) -> int:
+    items = timeline.GetItemListInTrack(kind, track)
+    return len(items) if items else 0
+
+
+def _clear_timeline(timeline) -> None:
+    """Remove every clip from every track, video and audio.
+
+    `DeleteClips` does not ripple and does not care about the video/audio link,
+    so both kinds are collected and removed together. Passing only the video
+    items leaves the audio behind on its track.
+    """
+    doomed: list = []
+    for kind in ("video", "audio"):
+        for track in range(1, 9):
+            for item in (timeline.GetItemListInTrack(kind, track) or []):
+                doomed.append(item)
+    if doomed:
+        timeline.DeleteClips(doomed)
+
+
+def cut_active_timeline(
+    cut_plan,
+    resolve=None,
+    media_pool_item=None,
+    markers: list[dict] | None = None,
+    track_index: int = 1,
+) -> CutResult:
+    """Rebuild the active timeline from the plan's kept segments.
+
+    This edits the timeline Resolve is currently showing. It does not create a
+    new one, and it does not touch the source media.
+
+    Args:
+        cut_plan: The validated plan. Its kept segments become the timeline.
+        resolve: Resolve object. Defaults to a fresh connection.
+        media_pool_item: The pool item to place. Defaults to the one backing
+            the active timeline's existing clip, so the common case needs no
+            arguments.
+        markers: Markers to place afterwards, in timeline-relative frames.
+        track_index: Track to place on.
+
+    Returns:
+        A `CutResult` whose `verified` is True only if the span matches the
+        plan and every marker landed.
+
+    Raises:
+        CutError: If Resolve is unreachable, the active timeline has no media,
+            the append fails, or the resulting span does not match the plan.
+    """
+    from vosilence.resolve import (
+        add_markers_to_timeline,
+        get_current_timeline,
+        get_media_pool,
+        get_resolve,
+    )
+
+    if resolve is None:
+        try:
+            resolve = get_resolve()
+        except (RuntimeError, ConnectionError) as exc:
+            raise CutError(f"Resolve is not reachable: {exc}") from exc
+
+    timeline = get_current_timeline(resolve)
+    if not timeline:
+        raise CutError(
+            "no active timeline: open the timeline to cut before running this"
+        )
+
+    pool = get_media_pool(resolve)
+    if not pool:
+        raise CutError("no media pool")
+
+    if media_pool_item is None:
+        media_pool_item = _media_item_of(timeline)
+    if media_pool_item is None:
+        raise CutError(
+            "the active timeline has no clip to take media from; pass "
+            "media_pool_item explicitly"
+        )
+
+    # A marked clip would make the placement honour the mark rather than the
+    # plan's ranges.
+    try:
+        if any((media_pool_item.GetMarkInOut() or {}).get(k)
+               for k in ("video", "audio")):
+            media_pool_item.ClearMarkInOut()
+    except Exception:
+        pass
+
+    name = timeline.GetName()
+    expected = expected_span_frames(cut_plan)
+
+    infos = build_clip_infos(
+        cut_plan,
+        media_pool_item,
+        track_index,
+        timeline_start_frame=int(timeline.GetStartFrame()),
+    )
+    segments = len(infos) // 2  # video + audio per segment
+
+    _clear_timeline(timeline)
+    placed = pool.AppendToTimeline(infos)
+    if not placed:
+        raise CutError(
+            f"AppendToTimeline placed nothing on {name!r}; the timeline is now "
+            "empty and the cut did not happen"
+        )
+
+    span = _timeline_span(timeline)
+    video_clips = _count_track(timeline, "video", track_index)
+    audio_clips = _count_track(timeline, "audio", track_index)
+
+    result = CutResult(
+        timeline_name=name,
+        segments_placed=segments,
+        video_clips=video_clips,
+        audio_clips=audio_clips,
+        span_frames=span,
+        expected_frames=expected,
+    )
+
+    if audio_clips == 0:
+        result.warnings.append(
+            "no audio on the timeline: mediaType 2 entries were not placed, "
+            "so the edit has picture and no sound"
+        )
+
+    if span != expected:
+        raise CutError(
+            f"timeline {name!r} spans {span} frames but the plan keeps "
+            f"{expected}; the cut did not produce what the plan says. "
+            f"video clips={video_clips}, audio clips={audio_clips}"
+        )
+
+    if markers:
+        result.markers_expected = len(markers)
+        result.markers_added = add_markers_to_timeline(
+            timeline, markers, fps=cut_plan.fps
+        )
+
+    return result
+
+
+def _media_item_of(timeline):
+    """The media pool item behind the timeline's first video clip."""
+    for track in range(1, 9):
+        for item in (timeline.GetItemListInTrack("video", track) or []):
+            try:
+                pool_item = item.GetMediaPoolItem()
+                if pool_item:
+                    return pool_item
+            except Exception:
+                continue
+    return None
