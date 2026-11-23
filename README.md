@@ -2,7 +2,7 @@
 
 Silence clipping for DaVinci Resolve — automatic editing for long-form videos.
 
-Detects silent gaps in your recordings and places cut markers on a DaVinci Resolve timeline, so you review and render in Resolve instead of scrubbing frame by frame.
+Detects silent gaps in your recordings and cuts them automatically, producing a rendered file and a DaVinci Resolve timeline for review.
 
 Built on [unsilence](https://github.com/lagmoellertim/unsilence)'s `ffmpeg silencedetect`-based interval detection with custom refinement rules for speech content. The architecture is ready for interview-mode profiles (prayer, meditation, Q&A protection) but ships speech-only.
 
@@ -14,28 +14,41 @@ cd vosilence
 pip install -e .
 ```
 
-Requires: Python 3.11+, ffmpeg on PATH, DaVinci Resolve Studio (for `--resolve` flag).
+Requires: Python 3.11+, ffmpeg on PATH. DaVinci Resolve Studio is only needed
+for the `resolve` command, which builds a review timeline.
 
 On Arch the system Python may need `pip install -e . --break-system-packages`.
 
 ## Usage
 
-### Detect silence and print a cut plan
+### Render the cut
 
 ```bash
-vosilence detect "my-recording.mov"
+vosilence plan "recording.mov"          # write the cut plan
+vosilence render                        # render it, and verify it
 ```
 
-### Output JSON for pipelines
+`render` reports `verified: true` only after it checks the output against the
+plan: the rendered duration must match the plan's kept total within tolerance,
+and a full decode must pass with no errors. ffmpeg returns 0 for a short or
+corrupt file, so without this the tool would report success on a broken render.
+
+### Review in DaVinci Resolve
 
 ```bash
-vosilence detect "my-recording.mov" --json
+vosilence resolve "recording.mov"
 ```
 
-### Send cuts to DaVinci Resolve
+Resolve cannot cut: `TimelineItem` has no delete method, and no split or blade
+API exists. This builds a review timeline from the same plan the renderer uses,
+so what you scrub is exactly what gets rendered. See AD-004.
+
+### Detect and inspect
 
 ```bash
-vosilence resolve "my-recording.mov"
+vosilence detect "recording.mov"      # table of cut regions
+vosilence detect "recording.mov" --json
+vosilence plan "recording.mov" --json
 ```
 
 Resolve must be running with scripting enabled. Vosilence imports the media, creates a timeline, and adds color-coded markers (red = cut, green = keep) at every cut boundary.
@@ -79,11 +92,23 @@ timecode, so a marker reading `CUT 5.1s-8.5s` is a 3.4s removal.
 
 ## How it works
 
-1. **Detect** — `ffmpeg silencedetect` finds silent regions at a configurable dB threshold
-2. **Refine** — Custom rules merge micro-silences, pad speech boundaries, and protect segments (interview mode)
-3. **Export** — Cut plan as JSON, table, or DaVinci Resolve timeline markers
+```mermaid
+flowchart LR
+  A[recording] -->|silencedetect| B[detect.py]
+  B -->|silence intervals| C[refine.py]
+  C --> D[plan.py]
+  D -->|Segment + CutPlan| E[render.py]
+  D -->|same plan| F[resolve.py]
+  E -->|verified file| G[render.mp4]
+  F -->|review timeline| H[Resolve]
+```
 
-Vosilence never re-encodes video. The final render is DaVinci Resolve's job.
+1. **Detect** -- `ffmpeg silencedetect` finds silent regions at a dB threshold
+2. **Refine** -- merge micro-silences, pad speech boundaries, drop degenerate
+   regions. This is the only place a cut boundary is decided.
+3. **Plan** -- intervals become `Segment`s carrying `source`, `action`, and
+   `reason`. A plan with a gap or overlap is refused rather than rendered short.
+4. **Render or review** -- both backends consume the same plan.
 
 ## Session profiles
 
