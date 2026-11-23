@@ -7,7 +7,6 @@ Supported formats:
 """
 
 import json
-from typing import List
 
 from vosilence.detect import Intervals
 
@@ -77,7 +76,7 @@ def _format_time(seconds: float) -> str:
         return f"{s:06.3f}s"
 
 
-def to_resolve_markers(intervals: Intervals, fps: int = 30) -> List[dict]:
+def to_resolve_markers(intervals: Intervals, fps: int = 30) -> list[dict]:
     """Convert intervals to DaVinci Resolve marker data.
 
     Each marker has:

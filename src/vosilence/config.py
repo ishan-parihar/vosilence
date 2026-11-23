@@ -8,11 +8,9 @@ Profiles are loaded from a YAML/JSON config file. The system is designed so
 new session types can be added as config, not code changes.
 """
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
-
-import json
 
 # Try to import yaml, fall back gracefully
 try:
@@ -34,15 +32,15 @@ class Profile:
     padding_sec: float = 0.3
     # Protection: time ranges (in seconds) where silence should NOT be cut.
     # Each entry is (start, end). Used for prayers, meditations, etc.
-    protected_ranges: List[tuple] = field(default_factory=list)
+    protected_ranges: list[tuple] = field(default_factory=list)
     # Protection: keyword-based (for future ASR integration)
-    protected_keywords: List[str] = field(default_factory=list)
+    protected_keywords: list[str] = field(default_factory=list)
     # Whether this profile is active or reserved for future use
     active: bool = True
 
 
 # Built-in profiles
-BUILTIN_PROFILES: Dict[str, Profile] = {
+BUILTIN_PROFILES: dict[str, Profile] = {
     "speech": Profile(
         name="speech",
         threshold_db=-35.0,
@@ -64,7 +62,7 @@ BUILTIN_PROFILES: Dict[str, Profile] = {
 }
 
 
-def load_profiles(config_path: Optional[str | Path] = None) -> Dict[str, Profile]:
+def load_profiles(config_path: str | Path | None = None) -> dict[str, Profile]:
     """Load profiles from a config file, falling back to builtins.
 
     Config file format (YAML or JSON):
@@ -111,7 +109,7 @@ def load_profiles(config_path: Optional[str | Path] = None) -> Dict[str, Profile
     return profiles
 
 
-def _load_config_file(path: Path) -> Dict:
+def _load_config_file(path: Path) -> dict:
     """Load a YAML or JSON config file."""
     path = Path(path)
     text = path.read_text()
@@ -134,7 +132,7 @@ def _load_config_file(path: Path) -> Dict:
 
 def get_profile(
     name: str = "speech",
-    config_path: Optional[str | Path] = None,
+    config_path: str | Path | None = None,
 ) -> Profile:
     """Get a profile by name."""
     profiles = load_profiles(config_path)

@@ -1,6 +1,5 @@
 """Tests for vosilence.refine — session-type-aware refinement rules."""
 
-import pytest
 
 from vosilence.config import Profile
 from vosilence.detect import Interval, Intervals

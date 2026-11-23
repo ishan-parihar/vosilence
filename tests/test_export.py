@@ -2,8 +2,6 @@
 
 import json
 
-import pytest
-
 from vosilence.detect import Interval, Intervals
 from vosilence.export import to_json, to_resolve_markers, to_table
 

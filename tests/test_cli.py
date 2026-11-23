@@ -85,9 +85,10 @@ class TestCheckSubcommand:
         refactor that deletes cmd_check fails here instead of quietly
         dropping the only status command in the tool.
         """
+        import argparse
+
         from vosilence.cli import cmd_check
         from vosilence.resolve import check_resolve_available
-        import argparse
 
         available, _ = check_resolve_available()
         code = cmd_check(argparse.Namespace(command="check"))
@@ -97,8 +98,9 @@ class TestCheckSubcommand:
         assert out.startswith("OK" if available else "ERR"), out
 
     def test_check_output_is_one_line(self, capsys):
-        from vosilence.cli import cmd_check
         import argparse
+
+        from vosilence.cli import cmd_check
 
         cmd_check(argparse.Namespace(command="check"))
         out = capsys.readouterr().out
@@ -245,3 +247,66 @@ class TestSubprocessEntryPoint:
             assert data["duration"] > 11.0
         finally:
             os.unlink(path)
+
+
+class TestTimelineNameWiring:
+    """`--timeline-name` must reach the Resolve layer, not just parse.
+
+    A flag that parses but is dropped on the way to the API is the exact bug
+    that hid `--fps` for a full release, so these assert on behaviour.
+    """
+
+    def test_flag_is_documented_by_both_subcommands(self, capsys):
+        for command in ("detect", "resolve"):
+            with pytest.raises(SystemExit) as excinfo:
+                main([command, "--help"])
+            assert excinfo.value.code == 0
+            assert "--timeline-name" in capsys.readouterr().out
+
+    def test_flag_reaches_the_resolve_layer(self, monkeypatch, capsys):
+        """The name handed to the CLI must be the name passed to Resolve."""
+        seen = {}
+
+        def fake_apply(file_path, intervals, timeline_name=None, fps=30):
+            seen["timeline_name"] = timeline_name
+            return {
+                "success": True,
+                "timeline_name": timeline_name,
+                "markers_added": 0,
+            }
+
+        import vosilence.resolve as resolve_mod
+
+        monkeypatch.setattr(resolve_mod, "apply_cut_plan_to_resolve", fake_apply)
+        path = _make_wav(3.0, 7.0)
+        try:
+            main(["resolve", path, "--json", "--timeline-name", "my_named_timeline"])
+        finally:
+            os.unlink(path)
+
+        assert seen["timeline_name"] == "my_named_timeline", (
+            "--timeline-name did not reach apply_cut_plan_to_resolve"
+        )
+
+    def test_default_name_is_left_to_the_resolve_layer(self, monkeypatch, capsys):
+        """Omitting the flag must not invent a name; the layer owns the default."""
+        seen = {}
+
+        def fake_apply(file_path, intervals, timeline_name=None, fps=30):
+            seen["timeline_name"] = timeline_name
+            return {
+                "success": True,
+                "timeline_name": timeline_name,
+                "markers_added": 0,
+            }
+
+        import vosilence.resolve as resolve_mod
+
+        monkeypatch.setattr(resolve_mod, "apply_cut_plan_to_resolve", fake_apply)
+        path = _make_wav(3.0, 7.0)
+        try:
+            main(["resolve", path, "--json"])
+        finally:
+            os.unlink(path)
+
+        assert seen["timeline_name"] is None

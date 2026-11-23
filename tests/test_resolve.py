@@ -16,6 +16,7 @@ object can prove the API path is the right one. That is why the live tests
 are not optional once Resolve is present.
 """
 
+import os
 import sys
 
 import pytest
@@ -29,12 +30,15 @@ from vosilence.resolve import (
     add_markers_to_timeline,
     apply_cut_plan_to_resolve,
     check_resolve_available,
+    clear_markers,
     create_timeline,
+    find_timeline,
     get_current_timeline,
     get_media_pool,
     get_resolve,
     import_media,
 )
+
 
 # A Resolve instance is available on this host; live tests opt in by presence.
 def _resolve_or_skip():
@@ -223,7 +227,8 @@ class TestApplyCutPlan:
     """The full pipeline against live Resolve."""
 
     def test_apply_reports_success_and_marker_count(self):
-        resolve = _resolve_or_skip()
+        # Guard only: this case must skip when Resolve is not running.
+        _resolve_or_skip()
         intervals = Intervals(
             [
                 Interval(0, 5, is_silent=False),
@@ -237,11 +242,7 @@ class TestApplyCutPlan:
         # The import fails (file does not exist), and it must say so rather
         # than claiming success with zero markers.
         if result["success"]:
-            # If a previous run left the media resolvable, clean up the timeline
-            resolve2 = get_resolve()
-            project = resolve2.GetProjectManager().GetCurrentProject()
-            for item in project.GetMediaPool().GetRootFolder().GetClipList() or []:
-                pass
+            # If a previous run left the media resolvable, skip rather than fail.
             pytest.skip("Unexpected import success on a nonexistent path")
         assert result["error"], "Failure reported without an error message"
         assert result["markers_added"] == 0
@@ -323,3 +324,122 @@ class TestGetCurrentTimeline:
                 return FakeProjectManager()
 
         assert get_current_timeline(FakeResolve()) is None
+
+
+class _FakeTimeline:
+    """Minimal stand-in for a Resolve Timeline, for the null-slot test only."""
+
+    def __init__(self, name):
+        self._name = name
+
+    def GetName(self):
+        return self._name
+
+
+def _media_or_skip(resolve):
+    """Return a MediaPoolItem to build a timeline from, or None."""
+    pool = get_media_pool(resolve)
+    if not pool:
+        pytest.skip("no media pool")
+    root = pool.GetRootFolder()
+    if not root:
+        return None
+    clips = root.GetClipList() or []
+    if not clips:
+        return None
+    return clips[0]
+
+
+class TestTimelineReuse:
+    """Re-running must be idempotent, not additive.
+
+    Resolve silently returns None when asked to create a timeline whose name
+    already exists, so without reuse the tool reported 'Failed to create
+    timeline' on every re-run, and without marker clearing it would have piled
+    a second set of markers onto the first.
+    """
+
+    def test_find_timeline_returns_the_named_timeline(self):
+        resolve = _resolve_or_skip()
+        timeline = find_timeline(resolve, "vosilence_auto")
+        if timeline is None:
+            pytest.skip("vosilence_auto timeline not present in this project")
+        assert timeline.GetName() == "vosilence_auto"
+
+    def test_find_timeline_returns_none_for_a_missing_name(self):
+        resolve = _resolve_or_skip()
+        assert find_timeline(resolve, "vosilence_no_such_timeline_xyz") is None
+
+    def test_find_timeline_skips_null_slots(self):
+        """Resolve returns None for stale slots; find_timeline must not raise."""
+
+        class FakeProject:
+            def GetTimelineCount(self):
+                return 3
+
+            def GetTimelineByIndex(self, i):
+                if i == 0:
+                    return None  # the stale slot Resolve is known to return
+                if i == 1:
+                    return _FakeTimeline("wanted")
+                return _FakeTimeline("other")
+
+        class FakePM:
+            def GetCurrentProject(self):
+                return FakeProject()
+
+        class FakeResolve:
+            def GetProjectManager(self):
+                return FakePM()
+
+        assert find_timeline(FakeResolve(), "wanted") is not None
+        assert find_timeline(FakeResolve(), "absent") is None
+
+    def test_clear_markers_empties_a_timeline(self):
+        resolve = _resolve_or_skip()
+        project = resolve.GetProjectManager().GetCurrentProject()
+        # A unique name each run: Resolve shows a modal dialog when the name is
+        # taken, and CreateEmptyTimeline returns None rather than reporting it.
+        name = f"vosilence_clear_test_{os.getpid()}"
+        tl = None
+        try:
+            tl = project.GetMediaPool().CreateEmptyTimeline(name)
+            assert tl is not None, "could not create a timeline to test clearing"
+            tl.AddMarker(108000, "Red", "probe", "", 1, "")
+            tl.AddMarker(108100, "Green", "probe2", "", 1, "")
+            assert clear_markers(tl) >= 1, "clear_markers reported nothing removed"
+            # GetMarkerCount does not exist on a Resolve 21 Timeline; GetMarkers()
+            # returns the {frame: {...}} dict and is the real accessor.
+            assert not tl.GetMarkers(), "clear_markers left markers behind"
+        finally:
+            if tl is not None:
+                try:
+                    project.GetMediaPool().DeleteTimelines([tl])
+                except Exception:
+                    pass
+
+    def test_reuse_is_idempotent_end_to_end(self):
+        """Running the same plan twice must not double the marker count."""
+        resolve = _resolve_or_skip()
+        media = _media_or_skip(resolve)
+        if media is None:
+            pytest.skip("no media to build a timeline from")
+        name = f"vosilence_idem_test_{os.getpid()}"
+        project = resolve.GetProjectManager().GetCurrentProject()
+        try:
+            first = create_timeline(resolve, name, media_items=[media])
+            assert first is not None, "first create_timeline returned None"
+            count_after_first = project.GetTimelineCount()
+            second = create_timeline(resolve, name, media_items=[media])
+            assert second is not None, "second create_timeline returned None"
+            assert second.GetName() == name
+            assert project.GetTimelineCount() == count_after_first, (
+                "re-running created a second timeline instead of reusing the first"
+            )
+        finally:
+            existing = find_timeline(resolve, name)
+            if existing is not None:
+                try:
+                    project.GetMediaPool().DeleteTimelines([existing])
+                except Exception:
+                    pass

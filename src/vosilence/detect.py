@@ -9,7 +9,6 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List
 
 
 @dataclass
@@ -37,7 +36,7 @@ class Interval:
 class Intervals:
     """A collection of Interval objects covering a media file's full duration."""
 
-    intervals: List[Interval] = field(default_factory=list)
+    intervals: list[Interval] = field(default_factory=list)
 
     @property
     def duration(self) -> float:
@@ -46,12 +45,12 @@ class Intervals:
         return self.intervals[-1].end
 
     @property
-    def audible_intervals(self) -> List[Interval]:
+    def audible_intervals(self) -> list[Interval]:
         """Return only the non-silent (audible) intervals."""
         return [iv for iv in self.intervals if not iv.is_silent]
 
     @property
-    def silent_intervals(self) -> List[Interval]:
+    def silent_intervals(self) -> list[Interval]:
         """Return only the silent intervals (cut candidates)."""
         return [iv for iv in self.intervals if iv.is_silent]
 
@@ -78,7 +77,7 @@ class Intervals:
             return self
 
         # Phase 1: combine short intervals
-        combined: List[Interval] = []
+        combined: list[Interval] = []
         current = Interval(start=0, end=0, is_silent=False)
 
         for interval in self.intervals:
@@ -101,7 +100,7 @@ class Intervals:
         if not combined:
             return self
 
-        stretched: List[Interval] = []
+        stretched: list[Interval] = []
         for i, interval in enumerate(combined):
             if not interval.is_silent:
                 # Audible: expand by stretch_time on each side
@@ -242,7 +241,7 @@ def detect_silence(
 
 def _parse_silencedetect_output(stderr: str) -> Intervals:
     """Parse ffmpeg silencedetect stderr output into Intervals."""
-    intervals: List[Interval] = []
+    intervals: list[Interval] = []
     current_silence_start: float | None = None
     duration: float = 0.0
 

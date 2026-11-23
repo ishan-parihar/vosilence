@@ -8,7 +8,6 @@ Takes the raw Intervals from detection and applies profile-specific rules:
 The output is always a refined Intervals object that can be converted to a cut plan.
 """
 
-from typing import List
 
 from vosilence.config import Profile
 from vosilence.detect import Interval, Intervals
@@ -56,7 +55,7 @@ def _filter_short_silences(
     if not intervals.intervals or min_silence_sec <= 0:
         return intervals
 
-    new_intervals: List[Interval] = []
+    new_intervals: list[Interval] = []
     for iv in intervals.intervals:
         if iv.is_silent and iv.duration < min_silence_sec:
             # Too short to cut: merge into previous audible (or next if first)
@@ -93,7 +92,7 @@ def _apply_padding(intervals: Intervals, padding_sec: float) -> Intervals:
     if not intervals.intervals or padding_sec <= 0:
         return intervals
 
-    new_intervals: List[Interval] = []
+    new_intervals: list[Interval] = []
     for i, iv in enumerate(intervals.intervals):
         if not iv.is_silent:
             # Audible: expand by padding_sec on each side
@@ -141,7 +140,7 @@ def _apply_padding(intervals: Intervals, padding_sec: float) -> Intervals:
 
 def _apply_protection(
     intervals: Intervals,
-    protected_ranges: List[tuple],
+    protected_ranges: list[tuple],
 ) -> Intervals:
     """Merge silent intervals that overlap with protected ranges into audible.
 
@@ -151,7 +150,7 @@ def _apply_protection(
     if not protected_ranges or not intervals.intervals:
         return intervals
 
-    new_intervals: List[Interval] = []
+    new_intervals: list[Interval] = []
     for iv in intervals.intervals:
         is_protected = False
         for p_start, p_end in protected_ranges:

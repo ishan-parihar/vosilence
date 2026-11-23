@@ -9,14 +9,12 @@ These tests use synthetic ffmpeg output (no actual ffmpeg call) for
 deterministic, fast unit tests.
 """
 
-import pytest
 
 from vosilence.detect import (
     Interval,
     Intervals,
     _parse_silencedetect_output,
 )
-
 
 # Synthetic ffmpeg silencedetect output fixtures
 SAMPLE_OUTPUT_SINGLE_SILENCE = """

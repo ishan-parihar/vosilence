@@ -10,8 +10,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import pytest
-
 from vosilence.config import get_profile
 from vosilence.detect import detect_silence
 from vosilence.export import to_json, to_table
