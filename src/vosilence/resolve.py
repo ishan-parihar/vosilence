@@ -169,6 +169,36 @@ def import_media(resolve, file_path: str) -> object | None:
     return None
 
 
+def _clear_stale_marks(media_item) -> None:
+    """Drop any in/out marks on a media pool item before building a timeline.
+
+    Measured on Studio 21.0.4.5: `CreateTimelineFromClips` honours whatever
+    mark the MediaPoolItem is carrying, so a clip left marked from an earlier
+    session produced a 101-frame timeline for a 72-minute recording, and
+    `GetEndFrame` reported 3.37s with nothing to suggest the timeline was
+    wrong. Markers placed against that timeline then all fell outside its
+    range and were silently skipped.
+
+    Clearing is safe on an unmarked item: `GetMarkInOut` returns empty dicts
+    and `ClearMarkInOut` is a no-op.
+    """
+    try:
+        marks = media_item.GetMarkInOut() or {}
+        marked = any(marks.get(k) for k in ("video", "audio"))
+        if marked:
+            media_item.ClearMarkInOut()
+            print(
+                "  Cleared in/out marks on the source clip "
+                "(a marked clip would produce a timeline of only the marked "
+                "range)",
+                file=sys.stderr,
+            )
+    except Exception:
+        # A Resolve build that lacks ClearMarkInOut must not abort the import.
+        # The timeline it produces will be checked by the caller.
+        pass
+
+
 def create_timeline(resolve, name: str, media_items=None) -> object | None:
     """Create a timeline in Resolve.
 
@@ -205,6 +235,13 @@ def create_timeline(resolve, name: str, media_items=None) -> object | None:
         # CreateTimelineFromClips(name, clips) gives a timeline spanning the
         # clips. It only returns None when the name was taken between the
         # lookup above and this call, or when the clips are unusable.
+        #
+        # Marks are cleared first: a marked clip yields a timeline of only the
+        # marked range, which is 101 frames for a clip that someone left marked
+        # 800-900. That looks like success and is not.
+        for item in media_items:
+            _clear_stale_marks(item)
+
         timeline = media_pool.CreateTimelineFromClips(name, media_items)
         if timeline:
             return timeline

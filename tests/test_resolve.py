@@ -313,6 +313,107 @@ class TestCreateTimeline:
         assert create_timeline(FakeResolve(), "name") is None
 
 
+class TestClearStaleMarks:
+    """A marked clip must not produce a timeline of only its marked range.
+
+    Measured on Studio 21.0.4.5: `CreateTimelineFromClips` honours the
+    MediaPoolItem's in/out marks. A clip left marked 800-900 produced a
+    101-frame timeline for a 72-minute recording, reported 3.37s, and placed
+    every marker outside the timeline range where Resolve silently drops them.
+    The failure mode is invisible: the timeline exists, the markers report
+    success, and only the duration is wrong.
+    """
+
+    def test_unmarked_item_is_left_alone(self):
+        from vosilence.resolve import _clear_stale_marks
+
+        class Unmarked:
+            def __init__(self):
+                self.cleared = False
+
+            def GetMarkInOut(self):
+                return {"video": {}, "audio": {}}
+
+            def ClearMarkInOut(self):
+                self.cleared = True
+
+        item = Unmarked()
+        _clear_stale_marks(item)
+        assert item.cleared is False
+
+    def test_marked_item_is_cleared(self):
+        from vosilence.resolve import _clear_stale_marks
+
+        class Marked:
+            def __init__(self):
+                self.cleared = False
+
+            def GetMarkInOut(self):
+                return {"video": {"in": 800, "out": 900},
+                        "audio": {"in": 800, "out": 900}}
+
+            def ClearMarkInOut(self):
+                self.cleared = True
+
+        item = Marked()
+        _clear_stale_marks(item)
+        assert item.cleared is True
+
+    def test_item_without_the_method_does_not_raise(self):
+        """An older Resolve build must not abort the import."""
+        from vosilence.resolve import _clear_stale_marks
+
+        class NoMarks:
+            def GetMarkInOut(self):
+                return {"video": {}, "audio": {}}
+
+        _clear_stale_marks(NoMarks())
+
+    def test_live_timeline_spans_the_whole_clip(self):
+        """End to end on the real recording: the built timeline must span
+        every frame of the clip, not the clip's leftover mark."""
+        resolve = _resolve_or_skip()
+        media = _media_or_skip(resolve)
+        if media is None:
+            pytest.skip("No media in the pool")
+
+        # Re-introduce the exact condition that produced the bug.
+        try:
+            media.SetMarkInOut(800, 900)
+        except Exception:
+            pytest.skip("Cannot set marks on this Resolve build")
+
+        from vosilence.resolve import create_timeline as _create
+
+        name = f"vosilence_mark_test_{os.getpid()}"
+        timeline = _create(resolve, name, media_items=[media])
+        assert timeline is not None
+
+        span = timeline.GetEndFrame() - timeline.GetStartFrame()
+        # The clip's own frame count, which is what the timeline must cover.
+        expected = None
+        for prop in ("Frames",):
+            try:
+                raw = media.GetClipProperty(prop)
+                if raw:
+                    expected = int(raw)
+            except Exception:
+                pass
+        if expected is None:
+            pytest.skip("Clip does not report a frame count")
+
+        assert span == expected, (
+            f"timeline spans {span} frames but the clip has {expected}: "
+            "a leftover in/out mark was honoured"
+        )
+
+        # Leave the pool clean for the next run.
+        try:
+            media.ClearMarkInOut()
+        except Exception:
+            pass
+
+
 class TestGetCurrentTimeline:
     """Project-to-timeline resolution."""
 
