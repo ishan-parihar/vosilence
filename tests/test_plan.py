@@ -203,3 +203,75 @@ class TestPlanFromCuts:
         # A cut shorter than the old padding would have been erased by
         # _apply_padding; the plan carries it untouched.
         assert cut.duration == pytest.approx(0.3)
+
+
+class TestOutputTimeMapping:
+    """Markers on the rendered file live in output time, not source time.
+
+    The render removes the cuts, so every source instant after the first cut
+    sits earlier in the output by the length of the cuts before it. Marking
+    the edited file with source times would drift further out of place the
+    longer the recording runs: on the real recording the final cut would be
+    388 seconds, six and a half minutes, away from where it belongs.
+    """
+
+    def _plan(self):
+        intervals = Intervals(
+            [
+                Interval(start=0.0, end=10.0, is_silent=False),
+                Interval(start=10.0, end=15.0, is_silent=True),
+                Interval(start=15.0, end=20.0, is_silent=False),
+                Interval(start=20.0, end=30.0, is_silent=False),
+                Interval(start=30.0, end=36.0, is_silent=True),
+                Interval(start=36.0, end=50.0, is_silent=False),
+            ]
+        )
+        return build_plan(intervals, source_path="a.mov", fps=30)
+
+    def test_start_maps_to_itself(self):
+        plan = self._plan()
+        assert plan.output_offset(0.0) == 0.0
+
+    def test_a_time_inside_a_cut_maps_to_the_cut_start(self):
+        """The cut is gone, so the instant collapses onto the join."""
+        plan = self._plan()
+        assert plan.output_offset(12.0) == pytest.approx(10.0)
+
+    def test_a_time_after_a_cut_shifts_earlier(self):
+        plan = self._plan()
+        # 30.0 is 20s in, minus the 5s cut before it.
+        assert plan.output_offset(30.0) == pytest.approx(25.0)
+
+    def test_the_end_maps_to_the_output_duration(self):
+        plan = self._plan()
+        assert plan.output_offset(50.0) == pytest.approx(plan.output_duration)
+
+    def test_the_mapping_is_monotonic(self):
+        """Two source instants must never swap order in the output."""
+        plan = self._plan()
+        times = [i * 0.25 for i in range(201)]
+        mapped = [plan.output_offset(t) for t in times]
+        assert all(b >= a - 1e-9 for a, b in zip(mapped, mapped[1:], strict=False))
+
+    def test_boundary_frames_count_the_cuts(self):
+        plan = self._plan()
+        assert len(plan.output_boundary_frames()) == len(plan.cuts)
+
+    def test_boundary_frames_are_strictly_increasing(self):
+        """Two joins on the same frame would stack two markers in one place."""
+        plan = self._plan()
+        frames = plan.output_boundary_frames()
+        assert all(b > a for a, b in zip(frames, frames[1:], strict=False))
+
+    def test_boundary_frames_fit_inside_the_output(self):
+        plan = self._plan()
+        last = plan.output_boundary_frames()[-1]
+        assert last <= round(plan.output_duration * plan.fps)
+
+    def test_boundaries_differ_from_source_frames(self):
+        """A plan whose source and output frames coincide cannot detect the
+        mapping being skipped, so assert they actually differ here."""
+        plan = self._plan()
+        assert plan.output_boundary_frames() != [
+            f for f, _ in plan.cut_frames()
+        ]

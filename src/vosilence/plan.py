@@ -296,3 +296,57 @@ class CutPlan:
     def marker_frame_ids(self) -> list[int]:
         """Frame ids for the cut markers, relative to the media start."""
         return [start for start, _ in self.cut_frames()]
+
+    def output_offset(self, source_time: float) -> float:
+        """Map a time in the source to the same instant in the rendered output.
+
+        A marker placed on the source media uses source time. A marker placed
+        on the *rendered file* cannot: the render has already removed the cuts,
+        so every source instant after the first cut sits earlier in the output
+        by the total length of the cuts before it. This is that shift.
+
+        Marks the review timeline built on the edited file, where a marker at
+        the source time would drift further out of place the longer the
+        recording runs. On the real recording the last cut would be off by
+        388 seconds, which is to say pointing at a completely different part
+        of the talk.
+        """
+        removed = 0.0
+        for seg in self.segments:
+            if seg.end <= source_time:
+                if seg.is_cut:
+                    removed += seg.duration
+            elif seg.start < source_time < seg.end:
+                if seg.is_cut:
+                    removed += source_time - seg.start
+                break
+            else:
+                break
+        return source_time - removed
+
+    def output_cut_frames(self) -> list[tuple[int, int]]:
+        """Cut ranges in the rendered output's frame space.
+
+        These are the joins: the instant in the output where two kept spans
+        meet. A cut range in the output is degenerate by definition (the cut
+        is gone), so what a reviewer needs marked is the boundary, not a span.
+        """
+        frames: list[tuple[int, int]] = []
+        output_t = 0.0
+        for seg in self.segments:
+            if seg.is_cut:
+                frames.append((
+                    round(output_t * self.fps),
+                    round(output_t * self.fps),
+                ))
+            else:
+                output_t += seg.duration
+        return frames
+
+    def output_boundary_frames(self) -> list[int]:
+        """Frame ids in the rendered output where a cut used to be.
+
+        This is what the review timeline on the edited file is marked with:
+        one marker per join, in output time.
+        """
+        return [start for start, _ in self.output_cut_frames()]
