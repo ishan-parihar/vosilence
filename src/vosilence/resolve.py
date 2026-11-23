@@ -375,7 +375,9 @@ def add_markers_to_timeline(
             continue
 
         try:
-            timeline.AddMarker(
+            # AddMarker returns bool. Ignoring it let a silent failure read as
+            # a success, so count it: a False is a marker that did not land.
+            if timeline.AddMarker(
                 frame_id,
                 marker["color"],
                 marker["name"],
@@ -383,8 +385,10 @@ def add_markers_to_timeline(
                 fps,
                 "",
                 False,  # not a duration marker
-            )
-            added += 1
+            ):
+                added += 1
+            else:
+                skipped += 1
         except Exception:
             skipped += 1
 
@@ -462,12 +466,29 @@ def apply_cut_plan_to_resolve(
             return result
 
     # Start clean, so re-running never stacks a second set of markers.
-    clear_markers(timeline)
+    # create_timeline already cleared a reused timeline, so only clear here on
+    # the --active path, where nothing else has touched it. Clearing twice cost
+    # a full pass over every marker for no effect.
+    if use_active:
+        clear_markers(timeline)
 
     # Add markers to the timeline
     from vosilence.export import to_resolve_markers
     markers = to_resolve_markers(intervals, fps=fps)
     result["markers_added"] = add_markers_to_timeline(timeline, markers, fps=fps)
+    result["markers_expected"] = len(markers)
+
+    # A run that placed no markers did not do the job, whatever else succeeded.
+    # Reporting success here is the silent failure the whole module is supposed
+    # to prevent: Resolve accepts bad frame ids and returns None from create
+    # calls, so every prior step can look fine while nothing lands.
+    if result["markers_added"] != len(markers):
+        result["success"] = False
+        result["error"] = (
+            f"Only {result['markers_added']} of {len(markers)} markers landed. "
+            "Check that the timeline has the media on it and spans the plan."
+        )
+        return result
 
     result["success"] = True
     return result

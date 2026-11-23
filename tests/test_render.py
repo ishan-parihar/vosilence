@@ -1,0 +1,190 @@
+"""Tests for the ffmpeg render backend.
+
+The render is the deliverable, so the tests that matter are the ones proving a
+bad plan cannot produce a file. ffmpeg returns 0 for a short or corrupt output,
+so `render_plan` verifies duration and decodability itself; these tests check
+both that it verifies and that it refuses before writing when the plan is wrong.
+"""
+
+import subprocess
+
+import pytest
+
+from vosilence.plan import Action, CutPlan, Reason, Segment, Source
+from vosilence.render import (
+    RenderError,
+    _stream_kinds,
+    build_filter_graph,
+    probe_duration,
+    render_plan,
+    verify_decode,
+)
+
+
+def _plan(cuts, duration, source_path):
+    segs = []
+    cursor = 0.0
+    for a, b in cuts:
+        if a > cursor:
+            segs.append(Segment(cursor, a, Action.KEEP, Source.SPEECH, Reason.SILENCE))
+        segs.append(Segment(a, b, Action.CUT, Source.SILENCE, Reason.SILENCE))
+        cursor = b
+    if cursor < duration:
+        segs.append(Segment(cursor, duration, Action.KEEP, Source.SPEECH, Reason.SILENCE))
+    return CutPlan.from_segments(segs, source_duration=duration, source_path=source_path)
+
+
+@pytest.fixture(scope="module")
+def av_source(tmp_path_factory):
+    """A short source with both video and audio, built once."""
+    out = tmp_path_factory.mktemp("media") / "src.mp4"
+    proc = subprocess.run(
+        [
+            "ffmpeg", "-y", "-v", "error",
+            "-f", "lavfi", "-i", "testsrc=size=160x120:rate=30:duration=6",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=6",
+            "-c:v", "libx264", "-preset", "ultrafast",
+            "-c:a", "aac", "-shortest",
+            str(out),
+        ],
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0:
+        pytest.skip(f"ffmpeg could not build the test source: {proc.stderr[:200]}")
+    return str(out)
+
+
+@pytest.fixture(scope="module")
+def video_only_source(tmp_path_factory):
+    """A short source with no audio, to prove the graph adapts."""
+    out = tmp_path_factory.mktemp("media") / "vonly.mp4"
+    proc = subprocess.run(
+        [
+            "ffmpeg", "-y", "-v", "error",
+            "-f", "lavfi", "-i", "testsrc=size=160x120:rate=30:duration=6",
+            "-c:v", "libx264", "-preset", "ultrafast", "-an",
+            str(out),
+        ],
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0:
+        pytest.skip(f"ffmpeg could not build the test source: {proc.stderr[:200]}")
+    return str(out)
+
+
+class TestStreamKinds:
+    def test_reports_video_and_audio(self, av_source):
+        assert _stream_kinds(av_source) == {"video", "audio"}
+
+    def test_reports_video_only(self, video_only_source):
+        assert _stream_kinds(video_only_source) == {"video"}
+
+
+class TestFilterGraph:
+    def test_graph_references_audio_when_present(self, av_source):
+        plan = _plan([(2.0, 3.0)], 6.0, av_source)
+        graph, labels = build_filter_graph(plan)
+        assert labels == ["[vout]", "[aout]"]
+        assert "[0:a]atrim" in graph
+        assert "concat=n=2:v=1:a=1" in graph
+
+    def test_graph_omits_audio_when_absent(self, video_only_source):
+        """A video-only source must not get an audio filter, or ffmpeg rejects
+        the whole graph with 'matches no streams'."""
+        plan = _plan([(2.0, 3.0)], 6.0, video_only_source)
+        graph, labels = build_filter_graph(plan)
+        assert labels == ["[vout]"]
+        assert "[0:a]" not in graph
+        assert "concat=n=2:v=1:a=0" in graph
+
+    def test_every_kept_segment_gets_a_trim_pair(self, av_source):
+        plan = _plan([(2.0, 3.0)], 6.0, av_source)
+        graph, _ = build_filter_graph(plan)
+        assert graph.count("[0:v]trim") == len(plan.keeps)
+        assert graph.count("[0:a]atrim") == len(plan.keeps)
+
+    def test_refuses_a_plan_that_keeps_nothing(self, av_source):
+        plan = _plan([(0.0, 6.0)], 6.0, av_source)
+        with pytest.raises(RenderError, match="keeps no segments"):
+            build_filter_graph(plan)
+
+    def test_refuses_a_plan_with_no_source_path(self):
+        plan = CutPlan.from_segments(
+            [Segment(0.0, 5.0, Action.KEEP, Source.SPEECH, Reason.SILENCE)], 5.0
+        )
+        with pytest.raises(RenderError, match="no source_path"):
+            build_filter_graph(plan)
+
+
+class TestProbeDuration:
+    def test_reads_a_real_duration(self, av_source):
+        assert probe_duration(av_source) == pytest.approx(6.0, abs=0.2)
+
+
+class TestVerifyDecode:
+    def test_clean_file_has_no_errors(self, av_source):
+        assert verify_decode(av_source) == []
+
+    def test_missing_file_reports_an_error(self, tmp_path):
+        errors = verify_decode(tmp_path / "nope.mp4")
+        assert errors, "a missing file must not decode cleanly"
+
+
+class TestRenderPlan:
+    def test_renders_and_verifies_a_cut(self, av_source, tmp_path):
+        out = tmp_path / "cut.mp4"
+        plan = _plan([(2.0, 4.0)], 6.0, av_source)
+        assert plan.output_duration == pytest.approx(4.0)
+
+        result = render_plan(plan, out)
+
+        assert result.verified
+        assert result.duration_delta < 1 / 30
+        assert result.actual_seconds == pytest.approx(4.0, abs=0.2)
+        assert out.exists()
+        assert result.size_bytes > 0
+        assert result.cut_segments == 1
+
+    def test_result_reports_what_it_did(self, av_source, tmp_path):
+        result = render_plan(_plan([(1.0, 2.0)], 6.0, av_source), tmp_path / "c.mp4")
+        d = result.to_dict()
+        for key in ("output_path", "planned_seconds", "actual_seconds",
+                    "duration_delta", "cut_segments", "encode_seconds",
+                    "size_bytes", "verified"):
+            assert key in d, f"missing {key}"
+        assert d["verified"] is True
+
+    def test_refuses_an_invalid_plan_before_writing(self, av_source, tmp_path):
+        """A plan with a hole would render short and look successful, so the
+        render must refuse rather than emit the file."""
+        bad = CutPlan(
+            segments=[
+                Segment(0.0, 2.0, Action.KEEP, Source.SPEECH, Reason.SILENCE),
+                Segment(3.0, 6.0, Action.KEEP, Source.SPEECH, Reason.SILENCE),
+            ],
+            source_duration=6.0,
+            source_path=av_source,
+        )
+        out = tmp_path / "bad.mp4"
+        with pytest.raises(RenderError, match="invalid plan"):
+            render_plan(bad, out)
+        assert not out.exists(), "a refused plan must not leave a file behind"
+
+    def test_refuses_when_the_source_is_missing(self, tmp_path):
+        plan = _plan([(1.0, 2.0)], 6.0, str(tmp_path / "absent.mp4"))
+        with pytest.raises(RenderError, match="source media not found"):
+            render_plan(plan, tmp_path / "o.mp4")
+
+    def test_refuses_to_overwrite_when_told_not_to(self, av_source, tmp_path):
+        out = tmp_path / "exists.mp4"
+        out.write_bytes(b"existing")
+        plan = _plan([(1.0, 2.0)], 6.0, av_source)
+        with pytest.raises(RenderError, match="already exists"):
+            render_plan(plan, out, overwrite=False)
+        assert out.read_bytes() == b"existing", "the existing file was touched"
+
+    def test_creates_parent_directories(self, av_source, tmp_path):
+        out = tmp_path / "nested" / "deep" / "cut.mp4"
+        result = render_plan(_plan([(1.0, 2.0)], 6.0, av_source), out)
+        assert result.verified
+        assert out.exists()

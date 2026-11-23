@@ -56,18 +56,30 @@ def _filter_short_silences(
         return intervals
 
     new_intervals: list[Interval] = []
+    # A short silence with no audible before it is held here until the next
+    # audible arrives to absorb it. Without this the interval was dropped and
+    # the span became a hole in the timeline.
+    pending_silence_end: float | None = None
     for iv in intervals.intervals:
         if iv.is_silent and iv.duration < min_silence_sec:
-            # Too short to cut: merge into previous audible (or next if first)
+            # Too short to cut: fold it into the neighbouring audible range so
+            # no audio is ever unaccounted for.
             if new_intervals and not new_intervals[-1].is_silent:
+                # Previous audible absorbs it forward.
                 new_intervals[-1].end = iv.end
-            elif len(intervals.intervals) > 0:
-                # Will be handled when the next audible interval is processed
-                # For now, just extend this silence's end to meet the next
-                pass  # Skip: the next audible will absorb it
             else:
-                new_intervals.append(iv)
+                # No audible before it (leading silence, or two silences in a
+                # row): hold it and let the next audible absorb it backward.
+                # The old code did `pass` here, which dropped the interval and
+                # left a hole that only sometimes got closed by the merge pass.
+                pending_silence_end = iv.end
+                continue
         else:
+            if not iv.is_silent and pending_silence_end is not None:
+                # This audible starts after a dropped short silence: pull it
+                # back so the dropped span stays inside the kept range.
+                iv.start = min(iv.start, pending_silence_end)
+                pending_silence_end = None
             new_intervals.append(iv)
 
     # Merge adjacent same-type intervals

@@ -16,12 +16,13 @@ Options:
 """
 
 import argparse
+import json
 import sys
 from dataclasses import replace
 
 from vosilence.config import get_profile
 from vosilence.detect import detect_silence
-from vosilence.export import to_json, to_table
+from vosilence.export import to_table
 from vosilence.refine import refine_intervals
 from vosilence.resolve import check_resolve_available
 
@@ -65,29 +66,51 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def cmd_detect(args: argparse.Namespace) -> int:
-    """Detect silence in a file and print the cut plan."""
-    # Load profile
+def _build(args, *, verbose: bool = True):
+    """Run detection and refinement, returning (plan, profile, intervals).
+
+    The single path every subcommand goes through, so detect, resolve, plan and
+    render cannot drift into computing different boundaries. Before this, two
+    code paths produced different cut counts for the same file and the CLI
+    reported whichever one it happened to call.
+    """
+    from vosilence.build import build_plan
+
     try:
         profile = get_profile(args.profile, config_path=args.config)
     except ValueError as e:
-        print(f"Error: {e}", file=sys.stderr)
-        return 1
+        raise SystemExit(f"Error: {e}") from e
 
     if not profile.active:
-        print(
+        raise SystemExit(
             f"Error: Profile '{args.profile}' is reserved and not yet active. "
-            f"Use 'speech' or check the profile config.",
-            file=sys.stderr,
+            f"Use 'speech' or check the profile config."
         )
-        return 1
 
-    # Override profile settings with CLI args where given
-    threshold = args.threshold if args.threshold is not None else profile.threshold_db
+    # CLI flags override the profile. min_silence is applied ONCE, here: the
+    # profile carries it into refine, and nothing downstream re-filters.
+    threshold = (
+        args.threshold if args.threshold is not None else profile.threshold_db
+    )
     min_silence = (
-        args.min_silence if args.min_silence is not None else profile.min_silence_sec
+        args.min_silence
+        if args.min_silence is not None
+        else profile.min_silence_sec
     )
     padding = args.padding if args.padding is not None else profile.padding_sec
+
+    # A cut shorter than the padding on both sides would be erased by the
+    # padding pass. Warn rather than refuse: refusing broke legitimate low
+    # threshold runs, and a warning still tells the operator the plan will be
+    # smaller than they asked for.
+    if min_silence <= 2 * padding:
+        print(
+            f"  Warning: --min-silence {min_silence}s is not above "
+            f"2 x --padding {padding}s = {2 * padding}s, so cuts near that "
+            f"length will be erased by the padding pass. Lower --padding to "
+            f"keep them.",
+            file=sys.stderr,
+        )
 
     profile = replace(
         profile,
@@ -96,11 +119,13 @@ def cmd_detect(args: argparse.Namespace) -> int:
         padding_sec=padding,
     )
 
-    print(f"Detecting silence in: {args.file}", file=sys.stderr)
-    print(
-        f"  threshold={threshold}dB, min_silence={min_silence}s, padding={padding}s",
-        file=sys.stderr,
-    )
+    if verbose:
+        print(f"Detecting silence in: {args.file}", file=sys.stderr)
+        print(
+            f"  threshold={threshold}dB, min_silence={min_silence}s, "
+            f"padding={padding}s",
+            file=sys.stderr,
+        )
 
     try:
         intervals = detect_silence(
@@ -109,18 +134,45 @@ def cmd_detect(args: argparse.Namespace) -> int:
             min_duration=min_silence,
         )
     except FileNotFoundError as e:
-        print(f"Error: {e}", file=sys.stderr)
-        return 1
+        raise SystemExit(f"Error: {e}") from e
     except RuntimeError as e:
-        print(f"Error: {e}", file=sys.stderr)
-        return 1
+        raise SystemExit(f"Error: {e}") from e
 
     intervals = refine_intervals(intervals, profile)
 
+    plan = build_plan(
+        intervals,
+        source_path=args.file,
+        fps=args.fps,
+        profile=args.profile,
+        params={
+            "threshold_db": threshold,
+            "min_silence_sec": min_silence,
+            "padding_sec": padding,
+        },
+    )
+    return plan, profile, intervals
+
+
+def _plan_summary(plan, stream=sys.stderr) -> None:
+    """Print the one-line summary every subcommand agrees on."""
+    print(
+        f"  {len(plan.cuts)} cut(s), {plan.cut_seconds:.1f}s removed, "
+        f"{plan.output_duration:.1f}s kept "
+        f"({plan.kept_fraction * 100:.1f}% of {plan.source_duration:.1f}s)",
+        file=stream,
+    )
+
+
+def cmd_detect(args: argparse.Namespace) -> int:
+    """Detect silence and print the cut plan."""
+    plan, _profile, intervals = _build(args)
+
     if args.json:
-        print(to_json(intervals))
+        print(json.dumps(plan.to_dict(), indent=2))
     else:
         print(to_table(intervals))
+        _plan_summary(plan)
 
     if getattr(args, "resolve", False):
         print("\nSending to DaVinci Resolve...", file=sys.stderr)
@@ -144,6 +196,81 @@ def cmd_detect(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_plan(args: argparse.Namespace) -> int:
+    """Write the cut plan to a file without touching Resolve or rendering.
+
+    The plan is the artefact every other command reads. Writing it explicitly
+    makes the cut decision inspectable and reproducible before anything acts
+    on it.
+    """
+    plan, _profile, _intervals = _build(args)
+    with open(args.output, "w", encoding="utf-8") as fh:
+        json.dump(plan.to_dict(), fh, indent=2)
+        fh.write("\n")
+    _plan_summary(plan)
+    print(f"  plan written to {args.output}", file=sys.stderr)
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    """Render a cut plan to a media file, then verify the result."""
+    from vosilence.plan import CutPlan
+    from vosilence.render import RenderError, render_plan
+
+    try:
+        with open(args.plan_file, encoding="utf-8") as fh:
+            plan = CutPlan.from_dict(json.load(fh))
+    except FileNotFoundError:
+        print(f"Error: plan file not found: {args.plan_file}", file=sys.stderr)
+        return 1
+    except (json.JSONDecodeError, KeyError, ValueError) as e:
+        print(f"Error: {args.plan_file} is not a readable plan: {e}", file=sys.stderr)
+        return 1
+
+    if args.file:
+        plan.source_path = args.file
+
+    if args.dry_run:
+        from vosilence.render import build_filter_graph
+        try:
+            graph, _labels = build_filter_graph(plan)
+        except RenderError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        print(f"would render {len(plan.keeps)} segment(s) -> {args.output}")
+        print(f"plan says output is {plan.output_duration:.2f}s")
+        print("filter graph:")
+        for part in graph.split(";"):
+            print(f"  {part}")
+        return 0
+
+    try:
+        result = render_plan(
+            plan,
+            args.output,
+            video_preset=args.preset,
+            crf=args.crf,
+        )
+    except RenderError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps(result.to_dict(), indent=2))
+    else:
+        print(
+            f"Rendered {result.output_path}\n"
+            f"  planned {result.planned_seconds:.3f}s, "
+            f"actual {result.actual_seconds:.3f}s, "
+            f"delta {result.duration_delta:.4f}s\n"
+            f"  {result.cut_segments} cut(s) removed, "
+            f"{result.size_bytes / 1e6:.1f} MB, "
+            f"encoded in {result.encode_seconds:.1f}s\n"
+            f"  verified: {result.verified}"
+        )
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     """Check if DaVinci Resolve is available."""
     available, message = check_resolve_available()
@@ -155,6 +282,13 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the CLI and return a process exit code.
+
+    `_build` raises SystemExit for user errors so that every subcommand reports
+    them the same way, but callers of main() (tests, the console script) expect
+    a return code. Converting here keeps both contracts honest: nothing prints
+    a traceback, and nothing returns success after a failure.
+    """
     parser = argparse.ArgumentParser(
         prog="vosilence",
         description="Silence clipping for DaVinci Resolve",
@@ -205,17 +339,88 @@ def main(argv: list[str] | None = None) -> int:
 
     subparsers.add_parser("check", help="Check if DaVinci Resolve is available")
 
+    plan_parser = subparsers.add_parser(
+        "plan", help="Write the cut plan to a JSON file"
+    )
+    _add_common_args(plan_parser)
+    plan_parser.add_argument(
+        "--output",
+        "-o",
+        default="cutplan.json",
+        metavar="PATH",
+        help="Where to write the plan (default: cutplan.json)",
+    )
+
+    render_parser = subparsers.add_parser(
+        "render", help="Render a cut plan to a media file with ffmpeg"
+    )
+    render_parser.add_argument(
+        "plan_file",
+        nargs="?",
+        default="cutplan.json",
+        metavar="PLAN",
+        help="Plan JSON written by 'vosilence plan' (default: cutplan.json)",
+    )
+    render_parser.add_argument(
+        "--output",
+        "-o",
+        default="cut.mp4",
+        metavar="PATH",
+        help="Output media file (default: cut.mp4)",
+    )
+    render_parser.add_argument(
+        "--file",
+        default=None,
+        metavar="PATH",
+        help="Override the source media path recorded in the plan",
+    )
+    render_parser.add_argument(
+        "--preset",
+        default="veryfast",
+        help="ffmpeg video preset (default: veryfast)",
+    )
+    render_parser.add_argument(
+        "--crf",
+        type=int,
+        default=23,
+        help="ffmpeg constant rate factor (default: 23, lower is better)",
+    )
+    render_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the filter graph and what would be rendered, write nothing",
+    )
+    render_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output the render result as JSON",
+    )
+
     args = parser.parse_args(argv)
 
-    if args.command == "detect":
-        return cmd_detect(args)
-    elif args.command == "resolve":
-        return cmd_detect(args)
-    elif args.command == "check":
-        return cmd_check(args)
-    else:
-        parser.print_help()
-        return 0
+    try:
+        if args.command == "detect":
+            return cmd_detect(args)
+        elif args.command == "resolve":
+            return cmd_detect(args)
+        elif args.command == "plan":
+            return cmd_plan(args)
+        elif args.command == "render":
+            return cmd_render(args)
+        elif args.command == "check":
+            return cmd_check(args)
+        else:
+            parser.print_help()
+            return 0
+    except SystemExit as e:
+        # A user error raised as SystemExit("message") carries its message in
+        # .code, not on stdout. Print it where a user looks, then exit non-zero.
+        if isinstance(e.code, str):
+            print(e.code, file=sys.stderr)
+            return 1
+        if e.code is None:
+            return 0
+        return e.code if isinstance(e.code, int) else 1
 
 
 if __name__ == "__main__":

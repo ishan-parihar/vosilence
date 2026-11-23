@@ -1,0 +1,167 @@
+"""Build a `CutPlan` from detected intervals.
+
+This is the one place a cut decision is made. `detect.py` produces acoustic
+candidates, `refine.py` adjusts their edges, and this module turns the result
+into segments that tile the source exactly.
+
+The tiling guarantee is the load-bearing property. `CutPlan.from_segments`
+refuses a plan with a gap or an overlap, so a render can never silently drop
+audio. Every fix in this file exists to keep that guarantee true while still
+cutting what the profile says to cut.
+"""
+
+from __future__ import annotations
+
+from vosilence.detect import Intervals
+from vosilence.plan import Action, CutPlan, Reason, Segment, Source
+
+
+def intervals_to_segments(intervals: Intervals) -> list[Segment]:
+    """Convert refined intervals into contiguous segments.
+
+    `refine_intervals` returns intervals that already tile the media: audible
+    and silent spans alternate with no gaps. Each becomes one segment carrying
+    both what the audio is and what to do with it.
+    """
+    segments: list[Segment] = []
+    for iv in intervals.intervals:
+        if iv.is_silent:
+            segments.append(
+                Segment(
+                    start=iv.start,
+                    end=iv.end,
+                    action=Action.CUT,
+                    source=Source.SILENCE,
+                    reason=Reason.SILENCE,
+                )
+            )
+        else:
+            segments.append(
+                Segment(
+                    start=iv.start,
+                    end=iv.end,
+                    action=Action.KEEP,
+                    source=Source.SPEECH,
+                    reason=Reason.SILENCE,
+                )
+            )
+    return segments
+
+
+def build_plan(
+    intervals: Intervals,
+    source_path: str = "",
+    fps: int = 30,
+    profile: str = "speech",
+    params: dict | None = None,
+) -> CutPlan:
+    """Turn refined intervals into a validated cut plan.
+
+    Args:
+        intervals: Output of `refine.refine_intervals`. Must tile the media.
+        source_path: Path the intervals were computed from, recorded for
+            provenance.
+        fps: Frame rate used for the frame-level views.
+        profile: Profile name that produced these intervals.
+        params: Detection parameters, recorded so a plan can be reproduced.
+
+    Returns:
+        A validated `CutPlan`.
+
+    Raises:
+        PlanError: If the intervals do not tile the media. A plan with a hole
+            would render as a short file that looks like a success, so this
+            fails at build time rather than at render time.
+    """
+    if not intervals.intervals:
+        raise ValueError("cannot build a plan from an empty interval list")
+
+    segments = intervals_to_segments(intervals)
+    return CutPlan.from_segments(
+        segments,
+        source_duration=intervals.duration,
+        source_path=source_path,
+        fps=fps,
+        profile=profile,
+        params=params or {},
+    )
+
+
+def plan_from_cuts(
+    cuts: list[tuple[float, float]],
+    source_duration: float,
+    **meta,
+) -> CutPlan:
+    """Build a plan from explicit cut ranges.
+
+    Used by the STT layer and by tests: given the spans to remove, the kept
+    spans are whatever is left. This is the inverse of `build_plan` and it
+    exists so a word-level cut does not have to re-derive silence boundaries.
+
+    Args:
+        cuts: (start, end) second pairs to remove. Need not be sorted.
+        source_duration: Total media length.
+        **meta: Forwarded to `CutPlan` (source_path, fps, profile, params).
+
+    Returns:
+        A validated plan whose cuts are exactly the requested ranges.
+
+    Raises:
+        ValueError: If a cut falls outside the media or two cuts overlap.
+        PlanError: If the resulting segments do not tile the source.
+    """
+    ordered = sorted((float(a), float(b)) for a, b in cuts)
+
+    segments: list[Segment] = []
+    cursor = 0.0
+    for start, end in ordered:
+        if start < cursor - 1e-6:
+            raise ValueError(
+                f"cut {start:.3f}-{end:.3f} overlaps the previous cut "
+                f"ending at {cursor:.3f}"
+            )
+        if start < 0 or end > source_duration + 1e-6:
+            raise ValueError(
+                f"cut {start:.3f}-{end:.3f} falls outside the media "
+                f"[0, {source_duration:.3f}]"
+            )
+        if end <= start:
+            raise ValueError(f"cut {start:.3f}-{end:.3f} is empty or inverted")
+
+        # Whatever sits between the last cut and this one is kept speech.
+        if start > cursor + 1e-6:
+            segments.append(
+                Segment(
+                    start=cursor,
+                    end=start,
+                    action=Action.KEEP,
+                    source=Source.SPEECH,
+                    reason=Reason.SILENCE,
+                )
+            )
+        segments.append(
+            Segment(
+                start=start,
+                end=end,
+                action=Action.CUT,
+                source=Source.SILENCE,
+                reason=Reason.SILENCE,
+            )
+        )
+        cursor = end
+
+    # The tail after the final cut is kept.
+    if cursor < source_duration - 1e-6:
+        segments.append(
+            Segment(
+                start=cursor,
+                end=source_duration,
+                action=Action.KEEP,
+                source=Source.SPEECH,
+                reason=Reason.SILENCE,
+            )
+        )
+
+    return CutPlan.from_segments(
+        segments, source_duration=source_duration, **meta
+    )
