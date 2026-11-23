@@ -1,0 +1,179 @@
+"""Session-type-aware refinement rules for cut plans.
+
+Takes the raw Intervals from detection and applies profile-specific rules:
+- Speech profile: moderate cutting with natural padding
+- Interview profile (reserved): segment protection for prayers, meditations, Q&A
+- Custom protection ranges (time-based)
+
+The output is always a refined Intervals object that can be converted to a cut plan.
+"""
+
+from typing import List
+
+from vosilence.config import Profile
+from vosilence.detect import Interval, Intervals
+
+
+def refine_intervals(
+    intervals: Intervals,
+    profile: Profile,
+) -> Intervals:
+    """Apply profile-specific refinement rules to detected intervals.
+
+    Args:
+        intervals: Raw detected intervals from detect_silence()
+        profile: Session profile with thresholds and protection rules
+
+    Returns:
+        Refined Intervals with protection rules applied.
+    """
+    if not intervals.intervals:
+        return intervals
+
+    # Filter out micro-silences that are too short to be worth cutting
+    intervals = _filter_short_silences(intervals, profile.min_silence_sec)
+
+    # Apply padding: expand audible intervals by padding_sec on each side
+    refined = _apply_padding(intervals, profile.padding_sec)
+
+    # Apply protection ranges: merge silent intervals that overlap with
+    # protected ranges back into audible
+    if profile.protected_ranges:
+        refined = _apply_protection(refined, profile.protected_ranges)
+
+    return refined
+
+
+def _filter_short_silences(
+    intervals: Intervals,
+    min_silence_sec: float,
+) -> Intervals:
+    """Merge silent intervals shorter than min_silence_sec into adjacent audible.
+
+    Very short silences (0.04s, 0.11s) are detection artifacts or natural
+    speech gaps. They should not be cut.
+    """
+    if not intervals.intervals or min_silence_sec <= 0:
+        return intervals
+
+    new_intervals: List[Interval] = []
+    for iv in intervals.intervals:
+        if iv.is_silent and iv.duration < min_silence_sec:
+            # Too short to cut: merge into previous audible (or next if first)
+            if new_intervals and not new_intervals[-1].is_silent:
+                new_intervals[-1].end = iv.end
+            elif len(intervals.intervals) > 0:
+                # Will be handled when the next audible interval is processed
+                # For now, just extend this silence's end to meet the next
+                pass  # Skip: the next audible will absorb it
+            else:
+                new_intervals.append(iv)
+        else:
+            new_intervals.append(iv)
+
+    # Merge adjacent same-type intervals
+    if new_intervals:
+        merged = [new_intervals[0]]
+        for iv in new_intervals[1:]:
+            if merged[-1].is_silent == iv.is_silent:
+                merged[-1].end = iv.end
+            else:
+                merged.append(iv)
+        new_intervals = merged
+
+    return Intervals(new_intervals)
+
+
+def _apply_padding(intervals: Intervals, padding_sec: float) -> Intervals:
+    """Expand audible intervals by padding_sec, shrinking adjacent silence.
+
+    This gives speech a natural breath around it and prevents cuts that
+    feel too tight.
+    """
+    if not intervals.intervals or padding_sec <= 0:
+        return intervals
+
+    new_intervals: List[Interval] = []
+    for i, iv in enumerate(intervals.intervals):
+        if not iv.is_silent:
+            # Audible: expand by padding_sec on each side
+            new_start = iv.start
+            new_end = iv.end
+
+            # Expand into preceding silence
+            if i > 0 and intervals.intervals[i - 1].is_silent:
+                prev = intervals.intervals[i - 1]
+                new_start = max(prev.start, iv.start - padding_sec)
+
+            # Expand into following silence
+            if i < len(intervals.intervals) - 1:
+                nxt = intervals.intervals[i + 1]
+                if nxt.is_silent:
+                    new_end = min(nxt.end, iv.end + padding_sec)
+
+            new_intervals.append(Interval(new_start, new_end, is_silent=False))
+        else:
+            # Silence: shrink by padding_sec on each side
+            new_start = iv.start
+            new_end = iv.end
+
+            if i > 0:
+                new_start = min(iv.end, iv.start + padding_sec)
+            if i < len(intervals.intervals) - 1:
+                new_end = max(iv.start, iv.end - padding_sec)
+
+            # Only keep silence if it's still meaningful after padding
+            if new_end > new_start:
+                new_intervals.append(Interval(new_start, new_end, is_silent=True))
+
+    # Merge adjacent same-type intervals
+    if new_intervals:
+        merged = [new_intervals[0]]
+        for iv in new_intervals[1:]:
+            if merged[-1].is_silent == iv.is_silent:
+                merged[-1].end = iv.end
+            else:
+                merged.append(iv)
+        new_intervals = merged
+
+    return Intervals(new_intervals)
+
+
+def _apply_protection(
+    intervals: Intervals,
+    protected_ranges: List[tuple],
+) -> Intervals:
+    """Merge silent intervals that overlap with protected ranges into audible.
+
+    If a protected range (e.g., a prayer) overlaps with a detected silence,
+    that silence is converted to audible (keep) so it doesn't get cut.
+    """
+    if not protected_ranges or not intervals.intervals:
+        return intervals
+
+    new_intervals: List[Interval] = []
+    for iv in intervals.intervals:
+        is_protected = False
+        for p_start, p_end in protected_ranges:
+            # Check overlap
+            if iv.start < p_end and iv.end > p_start:
+                is_protected = True
+                break
+
+        if iv.is_silent and is_protected:
+            # Convert silent to audible (protect it)
+            new_intervals.append(Interval(iv.start, iv.end, is_silent=False))
+        else:
+            new_intervals.append(iv)
+
+    # Merge adjacent same-type intervals again
+    if new_intervals:
+        merged = [new_intervals[0]]
+        for iv in new_intervals[1:]:
+            if merged[-1].is_silent == iv.is_silent:
+                merged[-1].end = iv.end
+            else:
+                merged.append(iv)
+        new_intervals = merged
+
+    return Intervals(new_intervals)

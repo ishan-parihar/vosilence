@@ -1,0 +1,306 @@
+"""Silence detection via ffmpeg silencedetect.
+
+Wraps ffmpeg's silencedetect filter to produce a list of Interval objects
+(start, end, is_silent), then optimizes them with interval merging and
+edge-stretching to produce clean cut ranges.
+"""
+
+import re
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import List
+
+
+@dataclass
+class Interval:
+    """A time interval in the media file.
+
+    is_silent=True means this interval is silence (a candidate for cutting).
+    is_silent=False means this interval contains audible content (keep it).
+    """
+
+    start: float
+    end: float
+    is_silent: bool = False
+
+    @property
+    def duration(self) -> float:
+        return self.end - self.start
+
+    def __repr__(self) -> str:
+        kind = "SILENCE" if self.is_silent else "AUDIBLE"
+        return f"Interval({self.start:.2f}-{self.end:.2f} {kind} {self.duration:.2f}s)"
+
+
+@dataclass
+class Intervals:
+    """A collection of Interval objects covering a media file's full duration."""
+
+    intervals: List[Interval] = field(default_factory=list)
+
+    @property
+    def duration(self) -> float:
+        if not self.intervals:
+            return 0.0
+        return self.intervals[-1].end
+
+    @property
+    def audible_intervals(self) -> List[Interval]:
+        """Return only the non-silent (audible) intervals."""
+        return [iv for iv in self.intervals if not iv.is_silent]
+
+    @property
+    def silent_intervals(self) -> List[Interval]:
+        """Return only the silent intervals (cut candidates)."""
+        return [iv for iv in self.intervals if iv.is_silent]
+
+    def optimize(
+        self,
+        short_interval_threshold: float = 0.3,
+        stretch_time: float = 0.25,
+    ) -> "Intervals":
+        """Merge tiny intervals and stretch audible edges.
+
+        - Combines intervals shorter than *short_interval_threshold* into
+          their neighbors so we don't get flickering cut points.
+        - Expands audible intervals by *stretch_time* seconds on each side
+          (shrink silence), so speech gets a natural breath around it.
+        """
+        if not self.intervals:
+            return self
+
+        # Phase 1: combine short intervals
+        combined: List[Interval] = []
+        current = Interval(start=0, end=0, is_silent=False)
+
+        for interval in self.intervals:
+            if interval.duration <= short_interval_threshold:
+                # Too short: merge into current
+                current.end = interval.end
+            elif current.is_silent == interval.is_silent and current.duration > 0:
+                # Same type as current: merge
+                current.end = interval.end
+            else:
+                if current.duration > 0:
+                    combined.append(current)
+                current = interval
+                # Don't copy — we own it now
+
+        if current.duration > 0:
+            combined.append(current)
+
+        # Phase 2: stretch audible intervals (expand keep regions)
+        if not combined:
+            return self
+
+        stretched: List[Interval] = []
+        for i, interval in enumerate(combined):
+            if not interval.is_silent:
+                # Audible: expand by stretch_time on each side
+                new_start = interval.start
+                new_end = interval.end
+
+                # Expand start boundary into preceding silence
+                if i > 0 and combined[i - 1].is_silent:
+                    new_start = max(
+                        combined[i - 1].start,
+                        interval.start - stretch_time,
+                    )
+
+                # Expand end boundary into following silence
+                if i < len(combined) - 1 and combined[i + 1].is_silent:
+                    new_end = min(
+                        combined[i + 1].end,
+                        interval.end + stretch_time,
+                    )
+
+                stretched.append(Interval(new_start, new_end, is_silent=False))
+            else:
+                # Silence: shrink by stretch_time on each side (don't cut
+                # right at the speech boundary)
+                new_start = interval.start
+                new_end = interval.end
+
+                if i > 0:
+                    new_start = min(interval.end, interval.start + stretch_time)
+                if i < len(combined) - 1:
+                    new_end = max(interval.start, interval.end - stretch_time)
+
+                if new_end > new_start:
+                    stretched.append(Interval(new_start, new_end, is_silent=True))
+
+        self.intervals = stretched
+        return self
+
+    def to_cut_plan(self) -> dict:
+        """Convert to a cut plan dict with kept and silence ranges.
+
+        Returns a dict with:
+          - duration: total media duration
+          - silences: list of {start, end} silent ranges (to cut)
+          - kept: list of {start, end} audible ranges (to keep)
+          - cut_seconds: total seconds of silence
+          - new_duration: estimated duration after cutting
+        """
+        silences = [
+            {"start": round(iv.start, 3), "end": round(iv.end, 3)}
+            for iv in self.silent_intervals
+        ]
+        kept = [
+            {"start": round(iv.start, 3), "end": round(iv.end, 3)}
+            for iv in self.audible_intervals
+        ]
+        cut_seconds = sum(iv.duration for iv in self.silent_intervals)
+        total = self.duration
+
+        return {
+            "duration": round(total, 3),
+            "silences": silences,
+            "kept": kept,
+            "cut_seconds": round(cut_seconds, 3),
+            "new_duration": round(total - cut_seconds, 3),
+        }
+
+
+def detect_silence(
+    input_file: str | Path,
+    silence_level: float = -35.0,
+    min_duration: float = 0.5,
+) -> Intervals:
+    """Detect silence in a media file using ffmpeg silencedetect.
+
+    Args:
+        input_file: Path to the media file (video or audio).
+        silence_level: Threshold in dB below which audio is considered silent.
+        min_duration: Minimum duration of silence (in seconds) to detect.
+
+    Returns:
+        An Intervals object covering the full duration of the file.
+    """
+    input_path = Path(input_file)
+    if not input_path.exists():
+        raise FileNotFoundError(f"Input file not found: {input_file}")
+
+    # Run ffmpeg silencedetect
+    command = [
+        "ffmpeg",
+        "-i", str(input_path),
+        "-vn",
+        "-af", f"silencedetect=noise={silence_level}dB:d={min_duration}",
+        "-f", "null",
+        "-",
+    ]
+
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+
+    # Parse ffmpeg stderr for silence markers and duration
+    stderr = result.stderr
+    intervals = _parse_silencedetect_output(stderr)
+    intervals.optimize(
+        short_interval_threshold=min_duration,
+        stretch_time=min(0.3, min_duration * 0.5),
+    )
+    return intervals
+
+
+def _parse_silencedetect_output(stderr: str) -> Intervals:
+    """Parse ffmpeg silencedetect stderr output into Intervals."""
+    intervals: List[Interval] = []
+    current_silence_start: float | None = None
+    duration: float = 0.0
+
+    for line in stderr.splitlines():
+        # Match duration line: "Duration: 01:12:23.67"
+        dur_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", line)
+        if dur_match:
+            h, m, s = dur_match.groups()
+            duration = int(h) * 3600 + int(m) * 60 + float(s)
+            continue
+
+        # Match silence start: "[silencedetect @ ...] silence_start: 3.9"
+        start_match = re.search(r"silence_start:\s*(-?\d+\.?\d*)", line)
+        if start_match:
+            current_silence_start = float(start_match.group(1))
+            continue
+
+        # Match silence end: "[silencedetect @ ...] silence_end: 5.9 | silence_duration: 2.0"
+        end_match = re.search(
+            r"silence_end:\s*(-?\d+\.?\d*)\s*\|\s*silence_duration:\s*(\d+\.?\d*)",
+            line,
+        )
+        if end_match and current_silence_start is not None:
+            silence_end = float(end_match.group(1))
+            silence_start = current_silence_start
+
+            # Add audible interval before this silence (from the end of the
+            # last interval to the start of this silence)
+            audible_start = intervals[-1].end if intervals else 0.0
+            if silence_start > audible_start:
+                intervals.append(
+                    Interval(start=audible_start, end=silence_start, is_silent=False)
+                )
+
+            # Add the silence itself
+            intervals.append(
+                Interval(start=silence_start, end=silence_end, is_silent=True)
+            )
+
+            current_silence_start = None
+            continue
+
+    # Handle trailing silence (no silence_end marker = silence to end of file)
+    if current_silence_start is not None and duration > 0:
+        if current_silence_start > 0:
+            # Add audible before trailing silence
+            # Find last audible end
+            last_audible_end = 0.0
+            for iv in intervals:
+                if not iv.is_silent:
+                    last_audible_end = iv.end
+            if last_audible_end < current_silence_start:
+                intervals.append(
+                    Interval(
+                        start=last_audible_end,
+                        end=current_silence_start,
+                        is_silent=False,
+                    )
+                )
+        intervals.append(
+            Interval(
+                start=current_silence_start,
+                end=duration,
+                is_silent=True,
+            )
+        )
+
+    # If no silences found at all, the whole file is audible
+    if not intervals and duration > 0:
+        intervals.append(Interval(start=0, end=duration, is_silent=False))
+
+    # Fill any gap between last interval end and duration
+    if intervals and duration > intervals[-1].end:
+        intervals.append(
+            Interval(
+                start=intervals[-1].end,
+                end=duration,
+                is_silent=False,
+            )
+        )
+
+    # Merge adjacent intervals of the same type
+    if intervals:
+        merged = [intervals[0]]
+        for iv in intervals[1:]:
+            if merged[-1].is_silent == iv.is_silent:
+                merged[-1].end = iv.end
+            else:
+                merged.append(iv)
+        intervals = merged
+
+    return Intervals(intervals)
