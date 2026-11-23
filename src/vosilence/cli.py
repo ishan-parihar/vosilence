@@ -179,7 +179,9 @@ def cmd_detect(args: argparse.Namespace) -> int:
         from vosilence.resolve import apply_cut_plan_to_resolve
 
         result = apply_cut_plan_to_resolve(
-            args.file, intervals, fps=args.fps,
+            args.file,
+            plan,
+            fps=args.fps,
             timeline_name=getattr(args, "timeline_name", None),
             use_active=getattr(args, "active", False),
         )

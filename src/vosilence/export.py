@@ -106,3 +106,36 @@ def to_resolve_markers(intervals: Intervals, fps: int = 30) -> list[dict]:
                 "note": f"Audible: {iv.duration:.1f}s (keep)",
             })
     return markers
+
+
+def markers_from_cut_plan(cut_plan, fps: int = 30) -> list[dict]:
+    """Convert a CutPlan to Resolve markers.
+
+    This is the authority-backed counterpart to `to_resolve_markers`. It exists
+    because the two disagreed: `to_resolve_markers` floors each segment start
+    with `int(start * fps)`, while `CutPlan.cut_frames` rounds it. On the real
+    recording that put 52 of 105 red markers one frame before the frame ffmpeg
+    actually cuts at, so the review surface showed a cut one frame early and
+    nothing in either output said so.
+
+    Frames come from `CutPlan.cut_frames` / the keeps beside them, so the
+    marker a reviewer scrubs to is the frame the renderer trims at.
+    """
+    markers: list[dict] = []
+    for segment in cut_plan.segments:
+        frame_id = round(segment.start * cut_plan.fps)
+        if segment.is_cut:
+            markers.append({
+                "frame_id": frame_id,
+                "color": "Red",
+                "name": f"CUT {segment.start:.1f}s-{segment.end:.1f}s",
+                "note": f"{segment.reason.value}: {segment.duration:.1f}s (cut)",
+            })
+        else:
+            markers.append({
+                "frame_id": frame_id,
+                "color": "Green",
+                "name": f"KEEP {segment.start:.1f}s-{segment.end:.1f}s",
+                "note": f"{segment.reason.value}: {segment.duration:.1f}s (keep)",
+            })
+    return markers

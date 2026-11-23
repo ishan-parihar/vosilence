@@ -403,25 +403,47 @@ def add_markers_to_timeline(
 
 def apply_cut_plan_to_resolve(
     file_path: str,
-    intervals,
+    cut_plan=None,
     timeline_name: str | None = None,
     fps: int = 30,
     use_active: bool = False,
+    intervals=None,
 ) -> dict:
     """Full pipeline: import media, create timeline, add markers.
 
+    Markers are derived from the CutPlan whenever one is available, because
+    the plan is the single authority for where a cut lands (AD-004). Reading
+    markers from raw intervals instead is a second derivation of the same
+    decision, and it diverged: ``export.to_resolve_markers`` floors each start
+    with ``int(start * fps)`` while ``CutPlan.cut_frames`` rounds it, so 52 of
+    105 markers on the real recording landed one frame before the frame ffmpeg
+    actually cuts at. The review surface then showed a cut one frame early
+    with nothing in either output to say so.
+
+    ``intervals`` is still accepted for the legacy caller, and is used only
+    when no cut plan is supplied.
+
     Args:
         file_path: Path to the media file
-        intervals: Intervals object from detection
+        cut_plan: CutPlan to mark. Preferred: the plan decides the frames.
         timeline_name: Optional timeline name (default: "vosilence_auto")
         fps: Frame rate used to place marker frames
         use_active: When True, write markers onto the timeline Resolve is
             currently showing instead of creating one. This is the "mark the
             timeline I am looking at" workflow, and it needs no timeline name.
+        intervals: Legacy interval object, used only when cut_plan is None.
 
     Returns:
         Dict with status info: {success, timeline_name, markers_added, error}
     """
+    if cut_plan is None and intervals is None:
+        return {
+            "success": False,
+            "timeline_name": timeline_name or "vosilence_auto",
+            "markers_added": 0,
+            "error": "no cut plan and no intervals supplied",
+        }
+
     result = {
         "success": False,
         "timeline_name": timeline_name or "vosilence_auto",
@@ -472,9 +494,18 @@ def apply_cut_plan_to_resolve(
     if use_active:
         clear_markers(timeline)
 
-    # Add markers to the timeline
-    from vosilence.export import to_resolve_markers
-    markers = to_resolve_markers(intervals, fps=fps)
+    # Add markers to the timeline. The plan is the authority: deriving markers
+    # from intervals here would make the review surface a second opinion about
+    # where the cuts are, and it disagreed with the render by a frame on half
+    # the cuts.
+    if cut_plan is not None:
+        from vosilence.export import markers_from_cut_plan
+
+        markers = markers_from_cut_plan(cut_plan, fps=fps)
+    else:
+        from vosilence.export import to_resolve_markers
+
+        markers = to_resolve_markers(intervals, fps=fps)
     result["markers_added"] = add_markers_to_timeline(timeline, markers, fps=fps)
     result["markers_expected"] = len(markers)
 
