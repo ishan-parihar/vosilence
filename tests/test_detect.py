@@ -93,6 +93,50 @@ class TestParseSilencedetectOutput:
         for i in range(len(intervals.intervals) - 1):
             assert intervals.intervals[i].is_silent != intervals.intervals[i + 1].is_silent
 
+    def test_silence_at_start(self):
+        """Silence at the very start of the file produces contiguous intervals."""
+        stderr = """
+ffmpeg version n9.0.2
+  Duration: 00:00:10.00, start: 0.000000, bitrate: 128 kb/s
+[silencedetect @ 0x561f2360d2c0] silence_start: 0
+[silencedetect @ 0x561f2360d2c0] silence_end: 3.0 | silence_duration: 3.0
+[silencedetect @ 0x561f2360d2c0] silence_start: 7.0
+"""
+        intervals = _parse_silencedetect_output(stderr)
+        # Must be: SILENCE 0-3, AUDIBLE 3-7, SILENCE 7-10
+        assert len(intervals.intervals) == 3
+        assert intervals.intervals[0].is_silent is True
+        assert intervals.intervals[0].start == 0.0
+        assert intervals.intervals[0].end == 3.0
+        assert intervals.intervals[1].is_silent is False
+        assert intervals.intervals[1].start == 3.0  # FIX: was 0.0 before
+        assert intervals.intervals[1].end == 7.0
+        assert intervals.intervals[2].is_silent is True
+        assert intervals.intervals[2].start == 7.0
+        assert intervals.intervals[2].end == 10.0
+
+        # Verify no gaps or overlaps
+        prev_end = 0.0
+        for iv in intervals.intervals:
+            assert abs(iv.start - prev_end) < 0.001, (
+                f"Gap/overlap: expected {prev_end}, got {iv.start}"
+            )
+            prev_end = iv.end
+        assert abs(prev_end - 10.0) < 0.001
+
+    def test_all_silence(self):
+        """A file that is entirely silent produces one silence interval."""
+        stderr = """
+ffmpeg version n9.0.2
+  Duration: 00:00:10.00, start: 0.000000, bitrate: 128 kb/s
+[silencedetect @ 0x561f2360d2c0] silence_start: 0
+"""
+        intervals = _parse_silencedetect_output(stderr)
+        assert len(intervals.intervals) == 1
+        assert intervals.intervals[0].is_silent is True
+        assert intervals.intervals[0].start == 0.0
+        assert intervals.intervals[0].end == 10.0
+
 
 class TestIntervalsProperties:
     """Tests for Intervals convenience properties."""

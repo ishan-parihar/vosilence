@@ -6,6 +6,10 @@ Connects to a running DaVinci Resolve instance and performs operations:
 - Add markers at cut points
 - Place clips on the timeline
 
+API structure (verified against Resolve Studio 21.0.4.5):
+  resolve.GetProjectManager().GetCurrentProject().GetMediaPool()
+  resolve.GetProjectManager().GetCurrentProject().GetCurrentTimeline()
+
 The Resolve scripting API is at /opt/resolve/Developer/Scripting/Modules/
 and requires the RESOLVE_SCRIPT_API and RESOLVE_SCRIPT_LIB environment variables
 to be set (or the module to be on PYTHONPATH).
@@ -61,7 +65,7 @@ def get_resolve():
     """Connect to a running DaVinci Resolve instance.
 
     Returns:
-        A DaVinciResolveScript resolve object, or None if Resolve is not available.
+        A DaVinciResolveScript resolve object.
 
     Raises:
         RuntimeError: If the scripting API is not found.
@@ -97,6 +101,35 @@ def get_resolve():
     return resolve
 
 
+def get_media_pool(resolve):
+    """Get the media pool from the current project.
+
+    The media pool is accessed through the project, not directly on the
+    resolve object. Returns None if no project is open.
+    """
+    project_manager = resolve.GetProjectManager()
+    if not project_manager:
+        return None
+    project = project_manager.GetCurrentProject()
+    if not project:
+        return None
+    return project.GetMediaPool()
+
+
+def get_current_timeline(resolve):
+    """Get the current timeline from the current project.
+
+    Returns None if no project or timeline is open.
+    """
+    project_manager = resolve.GetProjectManager()
+    if not project_manager:
+        return None
+    project = project_manager.GetCurrentProject()
+    if not project:
+        return None
+    return project.GetCurrentTimeline()
+
+
 def check_resolve_available() -> Tuple[bool, str]:
     """Check if Resolve is available without raising.
 
@@ -106,7 +139,7 @@ def check_resolve_available() -> Tuple[bool, str]:
     try:
         resolve = get_resolve()
         if resolve:
-            return (True, "DaVinci Resolve is running and connected.")
+            return (True, f"DaVinci Resolve {'.'.join(map(str, resolve.GetVersion()[:3]))} connected.")
         else:
             return (False, "DaVinci Resolve is not running.")
     except RuntimeError as e:
@@ -117,7 +150,7 @@ def check_resolve_available() -> Tuple[bool, str]:
         return (False, f"Unexpected error: {e}")
 
 
-def import_media(resolve, file_path: str) -> Optional[dict]:
+def import_media(resolve, file_path: str) -> Optional[object]:
     """Import a media file into the Resolve media pool.
 
     Args:
@@ -125,34 +158,34 @@ def import_media(resolve, file_path: str) -> Optional[dict]:
         file_path: Path to the media file to import
 
     Returns:
-        MediaPoolItem dict, or None on failure.
+        MediaPoolItem object, or None on failure.
     """
-    media_pool = resolve.GetMediaPool()
+    media_pool = get_media_pool(resolve)
     if not media_pool:
         return None
 
-    # Import media
     media_items = media_pool.ImportMedia([file_path])
     if media_items and len(media_items) > 0:
         return media_items[0]
     return None
 
 
-def create_timeline(resolve, name: str) -> Optional[dict]:
-    """Create a new timeline in Resolve.
+def create_timeline(resolve, name: str) -> Optional[object]:
+    """Create a new empty timeline in Resolve.
 
     Args:
         resolve: The DaVinciResolveScript resolve object
         name: Name for the new timeline
 
     Returns:
-        Timeline dict, or None on failure.
+        Timeline object, or None on failure.
     """
-    media_pool = resolve.GetMediaPool()
+    media_pool = get_media_pool(resolve)
     if not media_pool:
         return None
 
-    timeline = media_pool.CreateTimeline(name)
+    # CreateEmptyTimeline(name) is the correct API (verified against 21.0.4.5)
+    timeline = media_pool.CreateEmptyTimeline(name)
     return timeline
 
 
@@ -190,32 +223,6 @@ def add_markers_to_timeline(
     return added
 
 
-def place_media_on_timeline(
-    timeline,
-    media_item: dict,
-    start_frame: int = 0,
-) -> bool:
-    """Place a media item on the timeline at the given start frame.
-
-    Args:
-        timeline: The Resolve timeline object
-        media_item: MediaPoolItem dict from import_media()
-        start_frame: Frame number to start placing at
-
-    Returns:
-        True on success, False on failure.
-    """
-    try:
-        timeline.CreateTimelineFromClips(
-            "vosilence_auto",  # timeline name
-            [media_item],
-            start_frame,
-        )
-        return True
-    except Exception:
-        return False
-
-
 def apply_cut_plan_to_resolve(
     file_path: str,
     intervals,
@@ -226,7 +233,7 @@ def apply_cut_plan_to_resolve(
     Args:
         file_path: Path to the media file
         intervals: Intervals object from detection
-        timeline_name: Optional timeline name (default: auto-generated)
+        timeline_name: Optional timeline name (default: "vosilence_auto")
 
     Returns:
         Dict with status info: {success, timeline_name, markers_added, error}
@@ -250,19 +257,16 @@ def apply_cut_plan_to_resolve(
         result["error"] = f"Failed to import media: {file_path}"
         return result
 
-    # Create a timeline
+    # Create a new empty timeline
     timeline = create_timeline(resolve, result["timeline_name"])
     if not timeline:
         result["error"] = "Failed to create timeline"
         return result
 
-    # Add markers
+    # Add markers to the new timeline
     from vosilence.export import to_resolve_markers
     markers = to_resolve_markers(intervals)
     result["markers_added"] = add_markers_to_timeline(timeline, markers)
-
-    # Place media on timeline
-    place_media_on_timeline(timeline, media_item)
 
     result["success"] = True
     return result

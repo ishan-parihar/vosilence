@@ -256,27 +256,16 @@ def _parse_silencedetect_output(stderr: str) -> Intervals:
 
     # Handle trailing silence (no silence_end marker = silence to end of file)
     if current_silence_start is not None and duration > 0:
-        if current_silence_start > 0:
-            # Add audible before trailing silence
-            # Find last audible end
-            last_audible_end = 0.0
-            for iv in intervals:
-                if not iv.is_silent:
-                    last_audible_end = iv.end
-            if last_audible_end < current_silence_start:
-                intervals.append(
-                    Interval(
-                        start=last_audible_end,
-                        end=current_silence_start,
-                        is_silent=False,
-                    )
-                )
-        intervals.append(
-            Interval(
-                start=current_silence_start,
-                end=duration,
-                is_silent=True,
+        # The audible gap before the trailing silence starts where the last
+        # interval ends (not where the last audible interval ends, which may
+        # not exist if the file starts with silence)
+        audible_start = intervals[-1].end if intervals else 0.0
+        if audible_start < current_silence_start:
+            intervals.append(
+                Interval(start=audible_start, end=current_silence_start, is_silent=False)
             )
+        intervals.append(
+            Interval(start=current_silence_start, end=duration, is_silent=True)
         )
 
     # If no silences found at all, the whole file is audible

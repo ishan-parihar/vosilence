@@ -21,7 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from vosilence.config import get_profile, load_profiles
+from vosilence.config import get_profile
 from vosilence.detect import detect_silence
 from vosilence.export import to_json, to_table
 from vosilence.refine import refine_intervals
