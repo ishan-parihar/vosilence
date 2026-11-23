@@ -137,6 +137,39 @@ ffmpeg version n9.0.2
         assert intervals.intervals[0].start == 0.0
         assert intervals.intervals[0].end == 10.0
 
+    def test_no_overlap_after_optimize(self):
+        """Optimize must never produce overlapping intervals."""
+        # Short silence (0.1s) between two audible intervals with a large
+        # stretch_time: the silence gets dropped, and both audible intervals
+        # would expand into its space without the post-stretch merge.
+        intervals = Intervals([
+            Interval(0, 5, is_silent=False),
+            Interval(5, 5.1, is_silent=True),
+            Interval(5.1, 10, is_silent=False),
+        ])
+        intervals.optimize(short_interval_threshold=0.05, stretch_time=0.25)
+
+        for i in range(len(intervals.intervals) - 1):
+            a = intervals.intervals[i]
+            b = intervals.intervals[i + 1]
+            assert a.end <= b.start + 0.001, f"Overlap: {a.end} > {b.start}"
+
+        # Full coverage
+        assert abs(intervals.intervals[-1].end - 10.0) < 0.001
+
+    def test_optimize_contiguous_output(self):
+        """After optimize, intervals must be contiguous with no gaps."""
+        intervals = _parse_silencedetect_output(SAMPLE_OUTPUT_SINGLE_SILENCE)
+        intervals.optimize(short_interval_threshold=0.3, stretch_time=0.25)
+
+        prev_end = 0.0
+        for iv in intervals.intervals:
+            assert abs(iv.start - prev_end) < 0.001, (
+                f"Gap/overlap: expected {prev_end}, got {iv.start}"
+            )
+            prev_end = iv.end
+        assert abs(prev_end - intervals.duration) < 0.001
+
 
 class TestIntervalsProperties:
     """Tests for Intervals convenience properties."""

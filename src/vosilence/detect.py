@@ -131,6 +131,21 @@ class Intervals:
                     stretched.append(Interval(new_start, new_end, is_silent=True))
 
         self.intervals = stretched
+
+        # Post-stretch merge: the stretch can make adjacent audible intervals
+        # overlap when a short silence between them was dropped. Merge them.
+        if len(self.intervals) > 1:
+            merged = [self.intervals[0]]
+            for iv in self.intervals[1:]:
+                if merged[-1].is_silent == iv.is_silent:
+                    merged[-1].end = iv.end
+                elif not iv.is_silent and not merged[-1].is_silent and iv.start <= merged[-1].end:
+                    # Two adjacent audible intervals overlap (silence between them was dropped)
+                    merged[-1].end = iv.end
+                else:
+                    merged.append(iv)
+            self.intervals = merged
+
         return self
 
     def to_cut_plan(self) -> dict:
