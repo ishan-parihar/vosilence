@@ -1,9 +1,10 @@
 ---
 ID: "AD-004"
 Title: "Render with ffmpeg and mark with Resolve, because Resolve cannot cut"
-Status: "Active"
+Status: "Superseded"
 Date: "2026-11-23"
 Description: "Render with ffmpeg and mark with Resolve, because Resolve cannot cut"
+SupersededBy: "AD-005"
 ---
 
 # AD-004: Render with ffmpeg and mark with Resolve, because Resolve cannot cut
@@ -125,3 +126,7 @@ checked against the file.
   `research/audits/context-pack-2026-11-23-vosilence-automation/C-MEASURED.md`
 - The render proof: `render.py`, with tests in `tests/test_render.py`
 - The plan invariants: `plan.py`, with tests in `tests/test_plan.py`
+
+## Revisions
+
+- 2026-11-24: superseded by AD-005 — AD-004 claimed Resolve cannot cut. MediaPool.AppendToTimeline places kept segments and produces a real edit; MediaPool.DeleteTimelines also exists, contrary to AD-004. Verified live on Studio 21.0.4.5.
