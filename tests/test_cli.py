@@ -102,7 +102,7 @@ class TestCheckSubcommand:
 
         cmd_check(argparse.Namespace(command="check"))
         out = capsys.readouterr().out
-        assert out.count("\n") == 1, f"expected one line, got {out!r}")
+        assert out.count("\n") == 1, f"expected one line, got {out!r}"
 
 
 class TestDetectOutput:
