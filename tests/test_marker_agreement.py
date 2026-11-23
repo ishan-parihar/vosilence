@@ -131,3 +131,64 @@ class TestNoSecondFrameDerivation:
         import inspect
         src = inspect.getsource(resolve.apply_cut_plan_to_resolve)
         assert "markers_from_cut_plan" in src
+
+
+class TestOutputMarkers:
+    """Markers for the timeline built on the rendered file.
+
+    These are a different thing from `markers_from_cut_plan`: that one marks
+    the source media, where a cut is a span. On the edited file the cut is
+    gone, so what remains is the join where two kept spans now meet.
+    """
+
+    def _real_plan(self):
+        import json
+        from pathlib import Path
+
+        from vosilence.plan import CutPlan
+
+        path = Path(__file__).parent.parent / "deliverable" / "cutplan.json"
+        if not path.exists():
+            pytest.skip("deliverable/cutplan.json not present")
+        return CutPlan.from_dict(json.loads(path.read_text()))
+
+    def test_one_marker_per_join(self):
+        from vosilence.export import markers_from_output_plan
+
+        plan = self._real_plan()
+        markers = markers_from_output_plan(plan, fps=30)
+        assert len(markers) == len(plan.cuts)
+
+    def test_every_marker_is_red(self):
+        """A green marker on an edited file would claim a frame is a "keep",
+        but every remaining frame is kept by definition."""
+        from vosilence.export import markers_from_output_plan
+
+        plan = self._real_plan()
+        assert all(m["color"] == "Red"
+                   for m in markers_from_output_plan(plan, fps=30))
+
+    def test_frames_match_the_plan_boundaries(self):
+        from vosilence.export import markers_from_output_plan
+
+        plan = self._real_plan()
+        frames = [m["frame_id"]
+                  for m in markers_from_output_plan(plan, fps=30)]
+        assert frames == plan.output_boundary_frames()
+
+    def test_marker_names_are_seconds_not_frames(self):
+        """The name is read by a human scrubbing the timeline. Printing a
+        frame number where seconds belong makes every marker look wrong."""
+        from vosilence.export import markers_from_output_plan
+
+        plan = self._real_plan()
+        first = markers_from_output_plan(plan, fps=30)[0]
+        assert first["name"] == "JOIN 5.1s"
+        assert "154.0s" not in first["name"]
+
+    def test_frames_differ_from_source_frames(self):
+        """If these agreed, the output mapping would not be applied and the
+        test above could not tell."""
+        plan = self._real_plan()
+        assert (plan.output_boundary_frames()
+                != [f for f, _ in plan.cut_frames()])

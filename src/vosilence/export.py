@@ -139,3 +139,32 @@ def markers_from_cut_plan(cut_plan, fps: int = 30) -> list[dict]:
                 "note": f"{segment.reason.value}: {segment.duration:.1f}s (keep)",
             })
     return markers
+
+
+def markers_from_output_plan(cut_plan, fps: int = 30) -> list[dict]:
+    """Markers for a timeline built on the *rendered* file.
+
+    `markers_from_cut_plan` marks the source media, where a cut is a span.
+    Once the file is rendered the cut is gone, so what a reviewer needs is the
+    join: one marker where two kept spans now meet. Those positions are in
+    output time (see `CutPlan.output_offset`), not source time; using source
+    time would drift by the cumulative length of every earlier cut and put the
+    last marker 388 seconds out on the real recording.
+
+    Every marker is Red. There is no keep/cut distinction left in an edited
+    file: every remaining frame is kept by definition, so a green marker would
+    assert something that is not true.
+    """
+    markers: list[dict] = []
+    for frame in cut_plan.output_boundary_frames():
+        seconds = frame / cut_plan.fps
+        markers.append({
+            "frame_id": frame,
+            "color": "Red",
+            "name": f"JOIN {seconds:.1f}s",
+            "note": (
+                f"Cut removed here: {cut_plan.cut_seconds:.1f}s taken out "
+                f"across {len(cut_plan.cuts)} cut(s)"
+            ),
+        })
+    return markers
