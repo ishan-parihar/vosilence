@@ -6,15 +6,8 @@ Supported formats:
 - Resolve: DaVinci Resolve timeline markers (via vosilence.resolve)
 """
 
-import json
 
 from vosilence.detect import Intervals
-
-
-def to_json(intervals: Intervals, indent: int = 2) -> str:
-    """Convert intervals to a JSON cut plan string."""
-    plan = intervals.to_cut_plan()
-    return json.dumps(plan, indent=indent)
 
 
 def to_table(intervals: Intervals, max_rows: int = 50) -> str:

@@ -1,43 +1,8 @@
 """Tests for vosilence.export — cut plan export formats."""
 
-import json
 
 from vosilence.detect import Interval, Intervals
-from vosilence.export import to_json, to_resolve_markers, to_table
-
-
-class TestToJson:
-    """Tests for JSON export."""
-
-    def test_valid_json(self):
-        intervals = Intervals([
-            Interval(0, 5, is_silent=False),
-            Interval(5, 10, is_silent=True),
-            Interval(10, 15, is_silent=False),
-        ])
-        result = to_json(intervals)
-        data = json.loads(result)
-        assert "duration" in data
-        assert "silences" in data
-        assert "kept" in data
-        assert "cut_seconds" in data
-        assert "new_duration" in data
-
-    def test_json_structure(self):
-        intervals = Intervals([
-            Interval(0, 5, is_silent=False),
-            Interval(5, 10, is_silent=True),
-            Interval(10, 15, is_silent=False),
-        ])
-        data = json.loads(to_json(intervals))
-        assert data["duration"] == 15.0
-        assert data["silences"] == [{"start": 5.0, "end": 10.0}]
-        assert data["kept"] == [
-            {"start": 0.0, "end": 5.0},
-            {"start": 10.0, "end": 15.0},
-        ]
-        assert data["cut_seconds"] == 5.0
-        assert data["new_duration"] == 10.0
+from vosilence.export import to_resolve_markers, to_table
 
 
 class TestToTable:

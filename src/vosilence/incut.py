@@ -163,15 +163,6 @@ def expected_span_frames(cut_plan) -> int:
     return sum(end - start for start, end in kept_frame_ranges(cut_plan))
 
 
-def span_tolerance_frames(cut_plan) -> int:
-    """How far the timeline span may differ from `expected_span_frames`.
-
-    Zero, because `expected_span_frames` is computed from the same rounded
-    boundaries the placement uses. A nonzero tolerance here would hide a
-    placement that dropped or duplicated a segment.
-    """
-    return 0
-
 
 def _timeline_span(timeline) -> int:
     return int(timeline.GetEndFrame()) - int(timeline.GetStartFrame())

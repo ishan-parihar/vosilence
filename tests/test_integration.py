@@ -5,14 +5,13 @@ detect → refine → export pipeline on it. They are slower than unit tests
 but prove the real ffmpeg integration works.
 """
 
-import json
 import subprocess
 import tempfile
 from pathlib import Path
 
 from vosilence.config import get_profile
 from vosilence.detect import detect_silence
-from vosilence.export import to_json, to_table
+from vosilence.export import to_table
 from vosilence.refine import refine_intervals
 
 
@@ -113,13 +112,8 @@ class TestEndToEndDetection:
             refined = refine_intervals(intervals, profile)
 
             # Export
-            json_output = to_json(refined)
-            data = json.loads(json_output)
-
-            assert "duration" in data
-            assert "silences" in data
-            assert "kept" in data
-            assert data["duration"] > 9.0  # ~10s
+            table = to_table(refined)
+            assert isinstance(table, str)
 
             # The refined intervals should have at least one silence
             assert len(refined.silent_intervals) >= 1
