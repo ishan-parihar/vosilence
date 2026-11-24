@@ -241,7 +241,7 @@ def render_plan(
     video_codec: str = "libx264",
     video_preset: str = "veryfast",
     crf: int = 23,
-    audio_codec: str = "aac",
+    audio_codec: str = "pcm_s16le",
     audio_bitrate: str = "128k",
     overwrite: bool = True,
 ) -> RenderResult:
@@ -257,8 +257,12 @@ def render_plan(
             ultrafast used during measurement ran at 2.58x realtime, which
             made a full-length render take ~25 minutes.
         crf: Constant rate factor. Lower is better quality and larger.
-        audio_codec: ffmpeg audio encoder.
-        audio_bitrate: Audio bitrate.
+        audio_codec: ffmpeg audio encoder. Defaults to `pcm_s16le` because
+            DaVinci Resolve on this host refuses AAC audio: importing an
+            AAC file gives a timeline with no audio stream, so the cut then
+            has nothing to listen to. PCM in a MOV container is what
+            `dr-import` produces and what Resolve reads.
+        audio_bitrate: Audio bitrate, ignored by lossless encoders.
         overwrite: Whether to replace an existing output file.
 
     Returns:
@@ -292,6 +296,15 @@ def render_plan(
 
     ffmpeg = _require_tool("ffmpeg")
     filter_graph, out_labels = build_filter_graph(plan)
+
+    warnings: list[str] = []
+    if audio_codec not in ("pcm_s16le", "pcm_s24le", "pcm_s32le"):
+        warnings.append(
+            f"audio_codec={audio_codec!r} is lossy; DaVinci Resolve on this "
+            "host cannot read it and will import the file with no audio. "
+            "Use pcm_s16le in a .mov container unless the output is not "
+            "going to Resolve."
+        )
 
     cmd = [
         ffmpeg,
@@ -340,7 +353,6 @@ def render_plan(
     # that was out by 0.034s.
     tolerance = _duration_tolerance(plan)
     actual = probe_duration(out)
-    warnings: list[str] = []
     if not _duration_matches(actual, plan.output_duration, tolerance):
         raise RenderError(
             f"rendered duration {actual:.3f}s does not match the plan's "

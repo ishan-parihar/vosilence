@@ -108,31 +108,26 @@ class TestBackendsAgree:
         assert len(markers) == len(plan.cuts) + len(plan.keeps)
 
 
-class TestLegacyPathStillWorks:
-    def test_apply_refuses_when_given_neither(self):
-        """A caller that passes nothing used to raise TypeError deep in
-        marker conversion. It now fails with a message naming the problem."""
-        from vosilence.resolve import apply_cut_plan_to_resolve
-
-        result = apply_cut_plan_to_resolve("x.mp4")
-        assert result["success"] is False
-        assert "no cut plan" in result["error"]
-
-
 class TestNoSecondFrameDerivation:
-    def test_export_no_longer_holds_the_only_floor_based_path(self):
-        """`to_resolve_markers` is kept for the legacy caller but is no
-        longer what the CLI reaches. This test pins that the plan-based
-        function exists and is the one used, so the floor-based path cannot
-        silently come back as the default."""
+    def test_the_marker_function_is_the_one_the_cut_uses(self):
+        """The CLI computes markers from the plan before calling the cut.
+
+        There used to be a floor-based marker path in `export` and a plan-based
+        one in `resolve`, and they disagreed by a frame. Pinning that the cut
+        is driven from the plan-based function keeps a second derivation from
+        coming back as the default. The cut layer takes the markers as an
+        argument, so the derivation lives in the CLI, not in `incut`.
+        """
+        import inspect
+
+        import vosilence.cli as cli
         import vosilence.export as export
-        import vosilence.resolve as resolve
 
         assert hasattr(export, "markers_from_cut_plan")
 
-        import inspect
-        src = inspect.getsource(resolve.apply_cut_plan_to_resolve)
+        src = inspect.getsource(cli)
         assert "markers_from_cut_plan" in src
+        assert "markers_from_output_plan" in src
 
 
 class TestOutputMarkers:

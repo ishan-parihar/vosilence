@@ -20,7 +20,7 @@ pip install -e .
 ```
 
 Requires: Python 3.11+, ffmpeg on PATH. DaVinci Resolve Studio is only needed
-for the `resolve` command, which builds a review timeline.
+for the `cut` and `resolve` commands, which edit the timeline Resolve is showing.
 
 On Arch the system Python may need `pip install -e . --break-system-packages`.
 
@@ -37,14 +37,19 @@ vosilence cut                          # cut the active timeline, in place
 marker at every join. It edits the timeline Resolve is showing: no render, no
 second timeline, no intermediate file. It runs in about a second.
 
-### Review in DaVinci Resolve
+### Cut and mark in one command
 
 ```bash
-vosilence resolve "recording_dr.mov"
+vosilence resolve "recording_dr.mov"       # detect, then cut the active timeline
 ```
 
-Same plan, markers on the source timeline, so you can see the spans before
-anything is cut.
+Same in-place edit as `cut`, with detection run first: it marks the active
+timeline's spans so you can see what it is about to remove, then cuts it. It
+edits the timeline Resolve is showing and creates nothing else. `--no-markers`
+skips the marks, `--replace` allows cutting a timeline that holds different
+media than the plan was computed from.
+
+`--min-silence` and `--fps` apply as they do to `detect`.
 
 ### Render a file (when a file is the deliverable)
 
@@ -96,13 +101,16 @@ Cut plan: 105 silence region(s)
 Duration: 01:12:23.670 -> 01:05:55.661 (cut 06:28.009, 8.9%)
 
 $ vosilence resolve "Impromptu Google Meet Meeting - Nov 22 2026_dr.mov" --min-silence 1.0 --fps 30
-  Timeline: vosilence_auto, Markers added: 210
+  Timeline: vosilence_ripple, Markers added: 105
 ```
 
-That creates a `vosilence_auto` timeline spanning 130311 frames (4343.7s at
-30fps) with 210 markers: 105 red at each silence start (CUT) and 105 green at
-each kept segment start (KEEP). Each marker's label carries the original source
-timecode, so a marker reading `CUT 5.1s-8.5s` is a 3.4s removal.
+That edits the active timeline in place. On this recording it went from 4343.670s
+to 3955.567s (118667 frames at 30fps) with 105 video and 105 audio clips and no
+gaps. The 105 markers are red at each cut position, one per removed span.
+
+On this host Resolve cannot read AAC audio, so a rendered file must carry PCM
+(`dr-import` produces PCM s16le in a MOV container). `vosilence render` now
+defaults to `pcm_s16le` in a `.mov` and warns if you ask for a lossy codec.
 
 ## How it works
 
@@ -112,11 +120,11 @@ flowchart LR
   B -->|silence intervals| C[refine.py]
   C --> D[plan.py]
   D -->|Segment + CutPlan| E[incut.py]
-  D -->|same plan| F[resolve.py]
+  D -->|markers + cut| F[cli.py cut / resolve]
   D -->|same plan| G[render.py]
   E -->|cut timeline| H[Resolve]
-  F -->|review markers| H
-  G -->|verified file| I[render.mp4]
+  F -->|cut timeline| H
+  G -->|verified file| I[render.mov]
 ```
 
 1. **Detect** -- `ffmpeg silencedetect` finds silent regions at a dB threshold
@@ -124,7 +132,8 @@ flowchart LR
    regions. This is the only place a cut boundary is decided.
 3. **Plan** -- intervals become `Segment`s carrying `source`, `action`, and
    `reason`. A plan with a gap or overlap is refused rather than acted on.
-4. **Cut, review, or render** -- three backends, one plan.
+4. **Cut or render** -- two backends, one plan. `cut` and `resolve` edit the
+   active timeline; `render` writes a standalone file.
 
 `incut.py` places the kept segments on the active timeline with
 `MediaPool.AppendToTimeline`, which is how Resolve edits when no split API
@@ -157,12 +166,12 @@ pip install -e ".[dev]"
 python3 -m pytest tests/ -q
 ```
 
-83 tests. The suite includes 13 live DaVinci Resolve tests that drive a real
+**193 tests.** The suite includes live DaVinci Resolve tests that drive a real
 Resolve Studio instance; they skip themselves when Resolve is not reachable, so
 the suite stays green on a machine without it. Run them on a machine with
-Resolve before trusting a change to `vosilence/resolve.py` — a mocked Resolve
-cannot catch a wrong API path, because a mock defines whatever method you ask
-for.
+Resolve before trusting a change to `vosilence/resolve.py` or
+`vosilence/incut.py` — a mocked Resolve cannot catch a wrong API path,
+because a mock defines whatever method you ask for.
 
 ## License
 

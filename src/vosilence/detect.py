@@ -155,33 +155,28 @@ class Intervals:
         return self
 
     def to_cut_plan(self) -> dict:
-        """Convert to a cut plan dict with kept and silence ranges.
+        """Report the plan in the legacy display schema.
 
-        Returns a dict with:
-          - duration: total media duration
-          - silences: list of {start, end} silent ranges (to cut)
-          - kept: list of {start, end} audible ranges (to keep)
-          - cut_seconds: total seconds of silence
-          - new_duration: estimated duration after cutting
+        This is a read-only view for callers that want the short names
+        (`silences`, `kept`, `cut_seconds`, `new_duration`). It delegates to
+        `CutPlan.to_dict`, which owns those names, so a change to the cut
+        arithmetic cannot drift between two definitions.
         """
-        silences = [
-            {"start": round(iv.start, 3), "end": round(iv.end, 3)}
-            for iv in self.silent_intervals
-        ]
-        kept = [
-            {"start": round(iv.start, 3), "end": round(iv.end, 3)}
-            for iv in self.audible_intervals
-        ]
-        cut_seconds = sum(iv.duration for iv in self.silent_intervals)
-        total = self.duration
+        from vosilence.build import build_plan
 
-        return {
-            "duration": round(total, 3),
-            "silences": silences,
-            "kept": kept,
-            "cut_seconds": round(cut_seconds, 3),
-            "new_duration": round(total - cut_seconds, 3),
-        }
+        # An empty interval list has no plan to report, and `build_plan` says
+        # so. "Nothing was detected" must read as that, not as a crash in a
+        # display path.
+        if not self.intervals:
+            return {
+                "duration": round(self.duration, 3),
+                "silences": [],
+                "kept": [],
+                "cut_seconds": 0.0,
+                "new_duration": round(self.duration, 3),
+            }
+
+        return build_plan(self).to_dict()
 
 
 def detect_silence(

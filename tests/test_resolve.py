@@ -28,7 +28,6 @@ from vosilence.resolve import (
     RESOLVE_SCRIPT_MODULES,
     _ensure_resolve_path,
     add_markers_to_timeline,
-    apply_cut_plan_to_resolve,
     check_resolve_available,
     clear_markers,
     create_timeline,
@@ -242,44 +241,6 @@ class TestMarkerPlacement:
             assert oob not in timeline.GetMarkers()
         finally:
             project.GetMediaPool().DeleteTimelines([timeline])
-
-
-class TestApplyCutPlan:
-    """The full pipeline against live Resolve."""
-
-    def test_apply_reports_success_and_marker_count(self):
-        # Guard only: this case must skip when Resolve is not running.
-        _resolve_or_skip()
-        intervals = Intervals(
-            [
-                Interval(0, 5, is_silent=False),
-                Interval(5, 8, is_silent=True),
-                Interval(8, 12, is_silent=False),
-            ]
-        )
-        result = apply_cut_plan_to_resolve(
-            "/nonexistent/file.mov", intervals, timeline_name="vosilence_apply_test"
-        )
-        # The import fails (file does not exist), and it must say so rather
-        # than claiming success with zero markers.
-        if result["success"]:
-            # If a previous run left the media resolvable, skip rather than fail.
-            pytest.skip("Unexpected import success on a nonexistent path")
-        assert result["error"], "Failure reported without an error message"
-        assert result["markers_added"] == 0
-
-    def test_apply_rejects_when_resolve_unreachable(self, monkeypatch):
-        """With no Resolve, apply returns a structured error, not a traceback."""
-        from vosilence import resolve as resolve_mod
-
-        def _boom():
-            raise ConnectionError("no resolve")
-
-        monkeypatch.setattr(resolve_mod, "get_resolve", _boom)
-        result = apply_cut_plan_to_resolve("x.mov", Intervals([]))
-        assert result["success"] is False
-        assert "no resolve" in result["error"]
-        assert result["markers_added"] == 0
 
 
 class TestImportMedia:

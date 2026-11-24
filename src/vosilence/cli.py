@@ -154,6 +154,27 @@ def _build(args, *, verbose: bool = True):
     return plan, profile, intervals
 
 
+def _add_cut_options(parser: argparse.ArgumentParser) -> None:
+    """Add the options shared by `cut` and `resolve`.
+
+    Both commands drive the same in-place edit, so they share one definition
+    of what an edit can be told to do.
+    """
+    parser.add_argument(
+        "--no-markers",
+        action="store_true",
+        help="Cut without placing join markers on the result",
+    )
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help=(
+            "Cut a timeline holding different media than the plan was "
+            "computed from, replacing what is on it"
+        ),
+    )
+
+
 def _plan_summary(plan, stream=sys.stderr) -> None:
     """Print the one-line summary every subcommand agrees on."""
     print(
@@ -165,7 +186,7 @@ def _plan_summary(plan, stream=sys.stderr) -> None:
 
 
 def cmd_detect(args: argparse.Namespace) -> int:
-    """Detect silence and print the cut plan."""
+    """Detect silence and report the plan. Touches Resolve only on request."""
     plan, _profile, intervals = _build(args)
 
     if args.json:
@@ -175,26 +196,58 @@ def cmd_detect(args: argparse.Namespace) -> int:
         _plan_summary(plan)
 
     if getattr(args, "resolve", False):
-        print("\nSending to DaVinci Resolve...", file=sys.stderr)
-        from vosilence.resolve import apply_cut_plan_to_resolve
+        return cmd_resolve(args)
+    return 0
 
-        result = apply_cut_plan_to_resolve(
-            args.file,
+
+def cmd_resolve(args: argparse.Namespace) -> int:
+    """Cut the active timeline from freshly detected silence, and mark it.
+
+    This is the AD-005 path, same as ``cut`` but running detection first so the
+    whole thing is one command. It edits the timeline Resolve is showing; it
+    does not import media, it does not build a new timeline, and it does not
+    leave one behind.
+
+    The old behaviour -- import the media, build a separate timeline, mark that
+    -- was removed. Building a timeline through the media pool makes the new
+    one current, so the command stole the operator away from the timeline they
+    were reviewing and left an uncut one in the project.
+    """
+    from vosilence.export import markers_from_cut_plan
+    from vosilence.incut import CutError, cut_active_timeline
+
+    print("Detecting silence...", file=sys.stderr)
+    plan, _profile, _intervals = _build(args)
+    _plan_summary(plan)
+
+    markers = None
+    if not getattr(args, "no_markers", False):
+        # The source plan marks spans on the un-cut media, so this is the
+        # source-time set, not the output-time set: nothing has been cut yet.
+        markers = markers_from_cut_plan(plan, fps=args.fps)
+
+    try:
+        result = cut_active_timeline(
             plan,
-            fps=args.fps,
-            timeline_name=getattr(args, "timeline_name", None),
-            use_active=getattr(args, "active", False),
+            markers=markers,
+            replace=getattr(args, "replace", False),
         )
-        if result["success"]:
-            print(
-                f"  Timeline: {result['timeline_name']}, "
-                f"Markers added: {result['markers_added']}",
-                file=sys.stderr,
-            )
-        else:
-            print(f"  Error: {result['error']}", file=sys.stderr)
-            return 1
+    except CutError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
 
+    print(
+        f"  Timeline: {result.timeline_name}, "
+        f"Markers added: {result.markers_added}",
+        file=sys.stderr,
+    )
+    if not result.verified:
+        print(
+            f"Error: only {result.markers_added} of {result.markers_expected} "
+            "markers landed.",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
@@ -364,40 +417,17 @@ def main(argv: list[str] | None = None) -> int:
     detect_parser.add_argument(
         "--resolve",
         action="store_true",
-        help="Send cuts to DaVinci Resolve (requires Resolve running)",
-    )
-    detect_parser.add_argument(
-        "--timeline-name",
-        default=None,
-        metavar="NAME",
-        help="Timeline name in Resolve (default: vosilence_auto). "
-        "Name variants to compare profiles side by side.",
-    )
-    detect_parser.add_argument(
-        "--active",
-        action="store_true",
-        help="Mark the timeline currently open in Resolve instead of "
-        "creating one. Use this on the timeline you are reviewing.",
+        help="Also cut the active Resolve timeline (requires Resolve running)",
     )
 
     resolve_parser = subparsers.add_parser(
-        "resolve", help="Detect silence and send to DaVinci Resolve"
+        "resolve",
+        help="Detect silence, then cut the active Resolve timeline in place",
     )
     _add_common_args(resolve_parser)
-    # `resolve` always sends to Resolve; set the flag the shared handler reads.
+    # `resolve` always cuts; set the flag the shared handler reads.
     resolve_parser.set_defaults(resolve=True)
-    resolve_parser.add_argument(
-        "--timeline-name",
-        default=None,
-        metavar="NAME",
-        help="Timeline name in Resolve (default: vosilence_auto)",
-    )
-    resolve_parser.add_argument(
-        "--active",
-        action="store_true",
-        help="Mark the timeline currently open in Resolve instead of "
-        "creating one.",
-    )
+    _add_cut_options(resolve_parser)
 
     subparsers.add_parser("check", help="Check if DaVinci Resolve is available")
 
@@ -426,9 +456,10 @@ def main(argv: list[str] | None = None) -> int:
     render_parser.add_argument(
         "--output",
         "-o",
-        default="cut.mp4",
+        default="cut.mov",
         metavar="PATH",
-        help="Output media file (default: cut.mp4)",
+        help="Output media file (default: cut.mov). PCM audio needs a MOV "
+        "container; Resolve on this host cannot read AAC audio.",
     )
     render_parser.add_argument(
         "--file",
@@ -469,24 +500,14 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PLAN",
         help="Plan JSON written by 'vosilence plan' (default: cutplan.json)",
     )
+    # `cut` takes a plan file rather than detecting, so it has no --json from
+    # the common args; add it here.
     cut_parser.add_argument(
         "--json",
         action="store_true",
         help="Output the cut result as JSON",
     )
-    cut_parser.add_argument(
-        "--no-markers",
-        action="store_true",
-        help="Cut without placing join markers on the result",
-    )
-    cut_parser.add_argument(
-        "--replace",
-        action="store_true",
-        help=(
-            "Cut a timeline holding different media than the plan was "
-            "computed from, replacing what is on it"
-        ),
-    )
+    _add_cut_options(cut_parser)
 
     args = parser.parse_args(argv)
 
@@ -494,7 +515,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "detect":
             return cmd_detect(args)
         elif args.command == "resolve":
-            return cmd_detect(args)
+            return cmd_resolve(args)
         elif args.command == "plan":
             return cmd_plan(args)
         elif args.command == "render":

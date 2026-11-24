@@ -26,7 +26,9 @@ The `vosilence_auto` timeline spans frames 108000-238311 (130311 frames =
 The earliest marker sits exactly at the timeline start frame, and none are out
 of range.
 
-**Test state:** 83 tests pass. Untested public functions: 0 (was 12).
+**Test state:** 193 tests pass, lint clean. Live Resolve tests run for real on this
+host (Resolve Studio 21.0.4.5 is up), so nothing is skipped in the green run
+above. Untested public functions: 0 (was 12).
 `tests/test_resolve.py` drives live Resolve with a skip guard, so the suite
 stays green on a machine without Resolve.
 

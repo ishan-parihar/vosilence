@@ -249,70 +249,108 @@ class TestSubprocessEntryPoint:
             os.unlink(path)
 
 
-class TestTimelineNameWiring:
-    """`--timeline-name` must reach the Resolve layer, not just parse.
+class TestResolveCutsTheActiveTimeline:
+    """`resolve` must drive the in-place edit, not build a timeline.
 
-    A flag that parses but is dropped on the way to the API is the exact bug
-    that hid `--fps` for a full release, so these assert on behaviour.
+    The old path imported the media and built a new timeline, which made that
+    timeline current and left the operator looking at an uncut one. These
+    tests pin the route: detect, then `cut_active_timeline` on the live one.
     """
 
-    def test_flag_is_documented_by_both_subcommands(self, capsys):
-        for command in ("detect", "resolve"):
-            with pytest.raises(SystemExit) as excinfo:
-                main([command, "--help"])
-            assert excinfo.value.code == 0
-            assert "--timeline-name" in capsys.readouterr().out
-
-    def test_flag_reaches_the_resolve_layer(self, monkeypatch, capsys):
-        """The name handed to the CLI must be the name passed to Resolve."""
+    def test_cut_flags_reach_the_cut_layer(self, monkeypatch):
         seen = {}
 
-        def fake_apply(
-            file_path, intervals, timeline_name=None, fps=30, use_active=False
-        ):
-            seen["timeline_name"] = timeline_name
-            seen["use_active"] = use_active
-            return {
-                "success": True,
-                "timeline_name": timeline_name,
-                "markers_added": 0,
-            }
+        class FakeResult:
+            timeline_name = "my_timeline"
+            markers_added = 0
+            markers_expected = 0
+            verified = True
 
-        import vosilence.resolve as resolve_mod
+        def fake_cut(plan, markers=None, replace=False):
+            seen["markers"] = markers
+            seen["replace"] = replace
+            return FakeResult()
 
-        monkeypatch.setattr(resolve_mod, "apply_cut_plan_to_resolve", fake_apply)
-        path = _make_wav(3.0, 7.0)
-        try:
-            main(["resolve", path, "--json", "--timeline-name", "my_named_timeline"])
-        finally:
-            os.unlink(path)
-
-        assert seen["timeline_name"] == "my_named_timeline", (
-            "--timeline-name did not reach apply_cut_plan_to_resolve"
+        monkeypatch.setattr(
+            "vosilence.incut.cut_active_timeline", fake_cut
         )
-
-    def test_default_name_is_left_to_the_resolve_layer(self, monkeypatch, capsys):
-        """Omitting the flag must not invent a name; the layer owns the default."""
-        seen = {}
-
-        def fake_apply(
-            file_path, intervals, timeline_name=None, fps=30, use_active=False
-        ):
-            seen["timeline_name"] = timeline_name
-            seen["use_active"] = use_active
-            return {
-                "success": True,
-                "timeline_name": timeline_name,
-                "markers_added": 0,
-            }
-
-        import vosilence.resolve as resolve_mod
-
-        monkeypatch.setattr(resolve_mod, "apply_cut_plan_to_resolve", fake_apply)
         path = _make_wav(3.0, 7.0)
         try:
-            main(["resolve", path, "--json"])
+            assert main(["resolve", path, "--replace"]) == 0
         finally:
             os.unlink(path)
 
-        assert seen["timeline_name"] is None
+        assert seen["replace"] is True, "--replace did not reach the cut layer"
+        assert seen["markers"] is not None, "markers were not computed"
+
+    def test_markers_can_be_switched_off(self, monkeypatch):
+        seen = {}
+
+        class FakeResult:
+            timeline_name = "t"
+            markers_added = 0
+            markers_expected = 0
+            verified = True
+
+        monkeypatch.setattr(
+            "vosilence.incut.cut_active_timeline",
+            lambda plan, markers=None, replace=False: (
+                seen.__setitem__("markers", markers) or FakeResult()
+            ),
+        )
+        path = _make_wav(3.0, 7.0)
+        try:
+            assert main(["resolve", path, "--no-markers"]) == 0
+        finally:
+            os.unlink(path)
+
+        assert seen["markers"] is None, "--no-markers still sent markers"
+
+    def test_a_cut_error_is_reported_not_raised(self, monkeypatch):
+        from vosilence.incut import CutError
+
+        def boom(plan, markers=None, replace=False):
+            raise CutError("timeline is locked")
+
+        monkeypatch.setattr("vosilence.incut.cut_active_timeline", boom)
+        path = _make_wav(3.0, 7.0)
+        try:
+            assert main(["resolve", path]) == 1
+        finally:
+            os.unlink(path)
+
+    def test_builds_no_new_timeline(self):
+        """Neither edit command may create a timeline.
+
+        `CreateTimelineFromClips` makes the new timeline current, so calling it
+        from the edit path steals the operator away from the timeline they were
+        reviewing and leaves an uncut one behind. The function still exists for
+        the live tests that exercise it directly; what must not happen is the
+        edit commands reaching it.
+        """
+        import inspect
+
+        import vosilence.cli as cli
+
+        for name in ("cmd_resolve", "cmd_cut"):
+            source = inspect.getsource(getattr(cli, name))
+            assert "create_timeline" not in source, (
+                f"{name} reaches a timeline-building call, which would make "
+                "that timeline current"
+            )
+            assert "CreateTimelineFromClips" not in source
+
+
+class TestDetectStaysReadOnly:
+    """`detect` reports a plan and touches nothing without --resolve."""
+
+    def test_detect_does_not_reach_resolve(self, monkeypatch):
+        def boom(*a, **k):
+            raise AssertionError("detect called the cut layer")
+
+        monkeypatch.setattr("vosilence.incut.cut_active_timeline", boom)
+        path = _make_wav(3.0, 7.0)
+        try:
+            assert main(["detect", path]) == 0
+        finally:
+            os.unlink(path)
