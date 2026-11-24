@@ -371,7 +371,14 @@ class TestClearStaleMarks:
 
     def test_live_timeline_spans_the_whole_clip(self):
         """End to end on the real recording: the built timeline must span
-        every frame of the clip, not the clip's leftover mark."""
+        every frame of the clip, not the clip's leftover mark.
+
+        Cleans up after itself. This test used to leave a
+        `vosilence_mark_test_<pid>` timeline behind and make it active, so an
+        operator who ran the suite found Resolve showing an uncut test timeline
+        instead of their edit. Anything the suite creates must be removed and
+        the previously active timeline restored.
+        """
         resolve = _resolve_or_skip()
         media = _media_or_skip(resolve)
         if media is None:
@@ -385,33 +392,41 @@ class TestClearStaleMarks:
 
         from vosilence.resolve import create_timeline as _create
 
+        previous = _current_timeline_or_none(resolve)
         name = f"vosilence_mark_test_{os.getpid()}"
         timeline = _create(resolve, name, media_items=[media])
-        assert timeline is not None
+        try:
+            assert timeline is not None
 
-        span = timeline.GetEndFrame() - timeline.GetStartFrame()
-        # The clip's own frame count, which is what the timeline must cover.
-        expected = None
-        for prop in ("Frames",):
+            span = timeline.GetEndFrame() - timeline.GetStartFrame()
+            # The clip's own frame count, which is what the timeline must cover.
+            expected = None
             try:
-                raw = media.GetClipProperty(prop)
+                raw = media.GetClipProperty("Frames")
                 if raw:
                     expected = int(raw)
             except Exception:
                 pass
-        if expected is None:
-            pytest.skip("Clip does not report a frame count")
+            if expected is None:
+                pytest.skip("Clip does not report a frame count")
 
-        assert span == expected, (
-            f"timeline spans {span} frames but the clip has {expected}: "
-            "a leftover in/out mark was honoured"
-        )
-
-        # Leave the pool clean for the next run.
-        try:
-            media.ClearMarkInOut()
-        except Exception:
-            pass
+            assert span == expected, (
+                f"timeline spans {span} frames but the clip has {expected}: "
+                "a leftover in/out mark was honoured"
+            )
+        finally:
+            # Leave the pool and the operator's view exactly as they were.
+            _delete_timeline(resolve, name)
+            if previous is not None:
+                try:
+                    resolve.GetProjectManager().GetCurrentProject() \
+                        .SetCurrentTimeline(previous)
+                except Exception:
+                    pass
+            try:
+                media.ClearMarkInOut()
+            except Exception:
+                pass
 
 
 class TestGetCurrentTimeline:
@@ -456,6 +471,29 @@ class _FakeTimeline:
 
     def GetName(self):
         return self._name
+
+
+def _current_timeline_or_none(resolve):
+    """The active timeline, or None. Never raises."""
+    try:
+        return get_current_timeline(resolve)
+    except Exception:
+        return None
+
+
+def _delete_timeline(resolve, name) -> None:
+    """Delete a timeline by name, tolerating its absence."
+
+    A test that creates timelines must also remove them: leftovers in the
+    operator's project are not a cosmetic problem when they become the active
+    timeline, which is what happened.
+    """
+    try:
+        timeline = find_timeline(resolve, name)
+        if timeline:
+            get_media_pool(resolve).DeleteTimelines([timeline])
+    except Exception:
+        pass
 
 
 def _media_or_skip(resolve):
