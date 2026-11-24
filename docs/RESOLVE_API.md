@@ -141,3 +141,39 @@ on an hour-start 30fps timeline). Three distinct spaces exist:
 marker out of view once already. `add_markers_to_timeline` adds the timeline's
 start frame and range-checks; `CutPlan.output_offset` converts source seconds to
 output seconds for marking a *rendered* file.
+## Red-team findings against `cut`, and what each guard costs
+
+All four were reproduced against a live Resolve Studio 21.0.4.5 before the
+guard existed. They are recorded here because each one reports success.
+
+**R1 — wrong media is accepted and reported `verified: True`.** Resolve does not
+reject a placement that reads past the end of a clip; it clamps the segment to
+the clip's last frame. Cutting a 72-minute plan onto a 20-second clip produced
+a 3955-second timeline whose segments were all `599..599` — frozen on one frame
+— and every check passed, because the span is the plan's arithmetic and never
+the media's content. Guard: compare `GetClipProperty("File Path")` against
+`plan.source_path`, and the frame count against what the plan needs.
+
+**R2 — pre-existing work is destroyed silently.** `_clear_timeline` wipes every
+clip on tracks 1-8. A timeline holding three manually placed clips and a human's
+marker was emptied and rebuilt with no warning. Guard: refuse when the
+timeline's media differs from the plan's source; `replace=True` is the explicit
+override.
+
+**R3 — a correct re-run reported failure.** Markers are per-cut annotations, so
+a second run placed 0 of 105 because they were already there, and reported
+`verified: False`. Guard: clear markers before placing, making a re-run
+idempotent.
+
+**R4 — the timeline's rate is never checked.** Frames are placed at whatever
+rate the timeline runs, so a 30fps plan on a 24fps timeline plays 25% fast.
+Guard: read `GetSetting("timelineFrameRate")` and refuse a mismatch. 29.97
+against 30 is NTSC, so it warns rather than blocks.
+
+### What could not be tested end to end
+
+R4's gate cannot be exercised live: Resolve 21.0.4.5 ignores
+`SetSetting("timelineFrameRate")` (the value reads back unchanged), and there is
+no create-timeline-at-rate call. A genuine 24fps timeline cannot be built from
+the API on this build, so the gate is covered by unit tests over the same
+comparison rather than by a live mismatch.
