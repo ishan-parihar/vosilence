@@ -331,6 +331,13 @@ class CutPlan:
         meet. A cut range in the output is degenerate by definition (the cut
         is gone), so what a reviewer needs marked is the boundary, not a span.
 
+        A cut at the very end of the media has no span after it, so there is
+        nothing to join: its boundary is the timeline's last frame, not a cut
+        between two things. Emitting it produces one marker per cut rather
+        than one per join, and the extra marker sits at the end of the timeline
+        where it looks like the file simply ends there. On the real recording
+        that made 211 markers for 210 joins.
+
         The running position accumulates **rounded frame counts**, not float
         seconds. Accumulating floats and rounding only when a cut is emitted
         drifts against what was actually placed: on the real plan the last
@@ -342,7 +349,10 @@ class CutPlan:
         position = 0
         for seg in self.segments:
             if seg.is_cut:
-                frames.append((position, position))
+                # A trailing cut ends at the media's last frame. Its boundary is
+                # the end of the timeline, so it marks nothing to review.
+                if seg.end < self.source_duration:
+                    frames.append((position, position))
             else:
                 position += round(seg.end * self.fps) - round(seg.start * self.fps)
         return frames

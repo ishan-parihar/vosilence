@@ -213,7 +213,7 @@ def cmd_resolve(args: argparse.Namespace) -> int:
     one current, so the command stole the operator away from the timeline they
     were reviewing and left an uncut one in the project.
     """
-    from vosilence.export import markers_from_cut_plan
+    from vosilence.export import markers_from_output_plan
     from vosilence.incut import CutError, cut_active_timeline
 
     print("Detecting silence...", file=sys.stderr)
@@ -222,9 +222,13 @@ def cmd_resolve(args: argparse.Namespace) -> int:
 
     markers = None
     if not getattr(args, "no_markers", False):
-        # The source plan marks spans on the un-cut media, so this is the
-        # source-time set, not the output-time set: nothing has been cut yet.
-        markers = markers_from_cut_plan(plan, fps=args.fps)
+        # The cut is applied first in the same run, so the timeline this marks
+        # is the *edited* one, not the source media. Marker positions must
+        # therefore be in output time: a source-time frame drifts by the
+        # cumulative length of every earlier cut, and on this recording that
+        # put 38 of 422 markers past the end of the shortened timeline, where
+        # they were dropped and the run reported failure.
+        markers = markers_from_output_plan(plan, fps=args.fps)
 
     try:
         result = cut_active_timeline(

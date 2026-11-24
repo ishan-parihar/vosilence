@@ -126,8 +126,31 @@ class TestNoSecondFrameDerivation:
         assert hasattr(export, "markers_from_cut_plan")
 
         src = inspect.getsource(cli)
-        assert "markers_from_cut_plan" in src
         assert "markers_from_output_plan" in src
+
+    def test_the_output_marker_function_is_the_only_one_the_cut_uses(self):
+        """`resolve` marks the edited timeline, so it must not use source time.
+
+        The two marker functions describe different things: `markers_from_cut_plan`
+        marks spans on the un-cut media, `markers_from_output_plan` marks joins on
+        the edited output. A command that cuts and marks in one run applies the
+        cut first, so it must use the output function. Using the source function
+        there drifts by every earlier cut and pushes the tail markers off the end
+        of the shortened timeline, where they are dropped and the run fails.
+        """
+        import inspect
+
+        import vosilence.cli as cli
+
+        for handler in (cli.cmd_resolve, cli.cmd_cut):
+            source = inspect.getsource(handler)
+            assert "markers_from_output_plan" in source, (
+                f"{handler.__name__} must mark in output time"
+            )
+            assert "markers_from_cut_plan" not in source, (
+                f"{handler.__name__} marks in source time, which drifts by "
+                "every earlier cut"
+            )
 
 
 class TestOutputMarkers:
@@ -149,12 +172,42 @@ class TestOutputMarkers:
             pytest.skip("deliverable/cutplan.json not present")
         return CutPlan.from_dict(json.loads(path.read_text()))
 
-    def test_one_marker_per_join(self):
+    def test_one_marker_per_join_not_per_cut(self):
+        """A cut at the media's end has no join, so it gets no marker.
+
+        A plan's last segment can be a cut that runs to the very end of the
+        file (trailing silence). Its boundary in the output is the timeline's
+        last frame, which is the end of the edit, not a join between two kept
+        spans. Marking it produced one marker per cut rather than one per join,
+        and the extra marker sat at the timeline end where it read like "the
+        file ends here" rather than "a cut happened here".
+
+        The invariant is joins, not cuts: `keeps - 1`.
+        """
         from vosilence.export import markers_from_output_plan
 
         plan = self._real_plan()
         markers = markers_from_output_plan(plan, fps=30)
-        assert len(markers) == len(plan.cuts)
+        assert len(markers) == len(plan.keeps) - 1, (
+            f"{len(markers)} markers for {len(plan.keeps)} keeps: a cut with "
+            "nothing after it is not a join"
+        )
+
+    def test_no_marker_sits_at_the_timeline_end(self):
+        """The final frame is where the edit ends, not where a cut happened."""
+        from vosilence.export import markers_from_output_plan
+
+        plan = self._real_plan()
+        markers = markers_from_output_plan(plan, fps=30)
+        total = sum(
+            round(s.end * plan.fps) - round(s.start * plan.fps)
+            for s in plan.keeps
+        )
+        for marker in markers:
+            assert marker["frame_id"] < total, (
+                f"marker at {marker['frame_id']} is at or past the {total}-frame "
+                "end of the edit"
+            )
 
     def test_every_marker_is_red(self):
         """A green marker on an edited file would claim a frame is a "keep",

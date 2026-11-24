@@ -319,6 +319,62 @@ class TestResolveCutsTheActiveTimeline:
         finally:
             os.unlink(path)
 
+    def test_marks_the_timeline_in_output_time(self, monkeypatch):
+        """Markers must be in output time, not source time.
+
+        `resolve` cuts the timeline in the same run, so the thing it marks is
+        the edited timeline, which is shorter than the source by the total cut
+        length. Source-time frames drift by every earlier cut; on the real
+        recording that pushed 38 of 422 markers past the new end frame, where
+        they were dropped and the run reported failure. Pinning which marker
+        function the command calls keeps that from coming back.
+        """
+        import inspect
+
+        import vosilence.cli as cli
+
+        src = inspect.getsource(cli.cmd_resolve)
+        assert "markers_from_output_plan" in src, (
+            "resolve must mark in output time, not source time"
+        )
+        assert "markers_from_cut_plan" not in src
+
+    def test_marker_frames_land_inside_the_cut_timeline(self):
+        """The output markers must fit the timeline the cut produces.
+
+        This is the invariant the source-time break violated, stated directly
+        on a plan: every marker frame, once lifted onto the timeline start,
+        must sit at or before the plan's own output frame count.
+        """
+        from vosilence.build import build_plan
+        from vosilence.detect import Interval, Intervals
+        from vosilence.export import markers_from_output_plan
+
+        intervals = Intervals(
+            [
+                Interval(0.0, 4.0, is_silent=False),
+                Interval(4.0, 7.0, is_silent=True),
+                Interval(7.0, 12.0, is_silent=False),
+            ]
+        )
+        plan = build_plan(intervals)
+        markers = markers_from_output_plan(plan, fps=plan.fps)
+        assert markers, "a plan with cuts should produce markers"
+
+        total = sum(
+            end - start
+            for start, end in [
+                (round(s.start * plan.fps), round(s.end * plan.fps))
+                for s in plan.keeps
+            ]
+        )
+        for marker in markers:
+            assert 0 <= marker["frame_id"] <= total, (
+                f"marker at {marker['frame_id']} falls outside the "
+                f"{total}-frame output timeline"
+            )
+
+
     def test_builds_no_new_timeline(self):
         """Neither edit command may create a timeline.
 
