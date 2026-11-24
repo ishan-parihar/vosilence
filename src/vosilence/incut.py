@@ -27,6 +27,7 @@ Two failure modes this module is built around, both silent in Resolve:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 VIDEO_MEDIA_TYPE = 1
 AUDIO_MEDIA_TYPE = 2
@@ -203,6 +204,7 @@ def cut_active_timeline(
     media_pool_item=None,
     markers: list[dict] | None = None,
     track_index: int = 1,
+    replace: bool = False,
 ) -> CutResult:
     """Rebuild the active timeline from the plan's kept segments.
 
@@ -228,6 +230,7 @@ def cut_active_timeline(
     """
     from vosilence.resolve import (
         add_markers_to_timeline,
+        clear_markers,
         get_current_timeline,
         get_media_pool,
         get_resolve,
@@ -266,6 +269,31 @@ def cut_active_timeline(
     except Exception:
         pass
 
+    # R1: refuse media the plan was not computed from. Resolve clamps clips
+    # that read past the end of a file instead of rejecting them, so cutting a
+    # 72-minute plan onto a 20-second clip yields a 3955-second timeline of
+    # frozen frames that passes every span check.
+    verify_media_matches_plan(cut_plan, media_pool_item)
+
+    # R4: the plan's frames are only meaningful at the timeline's own rate.
+    # 29.97 against a 30 plan is legitimate NTSC drop-frame territory, so it is
+    # tolerated rather than refused; anything further apart is a real speed
+    # error (a 24fps timeline playing a 30fps plan runs 25% fast).
+    tl_fps = timeline_fps(timeline)
+    fps_note = None
+    if tl_fps is not None and abs(tl_fps - cut_plan.fps) > 0.01:
+        if abs(tl_fps - cut_plan.fps) < 0.1:
+            fps_note = (
+                f"timeline runs at {tl_fps:g}fps against a {cut_plan.fps}fps "
+                "plan; close enough to be the same rate (NTSC), continuing"
+            )
+        else:
+            raise CutError(
+                f"the timeline runs at {tl_fps:g}fps but the plan was computed "
+                f"at {cut_plan.fps}fps; cutting would play the result at the "
+                "wrong speed. Re-plan the source at the timeline's rate."
+            )
+
     name = timeline.GetName()
     expected = expected_span_frames(cut_plan)
 
@@ -277,7 +305,30 @@ def cut_active_timeline(
     )
     segments = len(infos) // 2  # video + audio per segment
 
+    # R2: a timeline holding something other than the plan's source is
+    # someone's work, not our input. Clearing it silently would destroy that
+    # work and report success, so refuse unless the caller says otherwise.
+    existing = _media_item_of(timeline)
+    existing_path = media_item_path(existing) if existing else None
+    plan_path = (cut_plan.source_path or "").strip()
+    already_ours = (
+        existing_path is not None
+        and plan_path
+        and Path(existing_path).resolve() == Path(plan_path).resolve()
+    )
+    if not already_ours and not replace:
+        raise CutError(
+            f"timeline {name!r} holds media the plan was not computed from "
+            f"({existing_path or 'nothing'}), so cutting it would replace "
+            "someone else's edit. Open the timeline built from the plan's "
+            "source, or pass replace=True to overwrite this one."
+        )
+
     _clear_timeline(timeline)
+    # Markers are per-cut annotations, so a re-run must not stack a second
+    # set on top of the first. Leaving them made a correct re-run report
+    # failure: 0 of 105 markers "landed" because they were already there.
+    clear_markers(timeline)
     placed = pool.AppendToTimeline(infos)
     if not placed:
         raise CutError(
@@ -298,6 +349,9 @@ def cut_active_timeline(
         expected_frames=expected,
     )
 
+    if fps_note:
+        result.warnings.append(fps_note)
+
     if audio_clips == 0:
         result.warnings.append(
             "no audio on the timeline: mediaType 2 entries were not placed, "
@@ -312,6 +366,9 @@ def cut_active_timeline(
         )
 
     if markers:
+        # Markers are cleared before the append (see above), so anything added
+        # here is this run's work. Without that clear, a correct re-run placed
+        # 0 of 105 markers -- they were already there -- and reported failure.
         result.markers_expected = len(markers)
         result.markers_added = add_markers_to_timeline(
             timeline, markers, fps=cut_plan.fps
@@ -331,3 +388,89 @@ def _media_item_of(timeline):
             except Exception:
                 continue
     return None
+
+
+def media_item_path(media_pool_item) -> str | None:
+    """Absolute path of the file behind a media pool item, if it reports one.
+
+    `GetClipProperty("File Path")` is the only identity Resolve exposes that a
+    plan can be compared against: the clip name is whatever the file was called
+    when imported, so two different files can share it, and there is no stable
+    id (no `GetClipId` on this build).
+    """
+    try:
+        raw = media_pool_item.GetClipProperty("File Path")
+    except Exception:
+        return None
+    if not raw:
+        return None
+    return str(raw)
+
+
+def media_item_frames(media_pool_item) -> int | None:
+    """Frame count Resolve reports for a media pool item, if it reports one."""
+    try:
+        raw = media_pool_item.GetClipProperty("Frames")
+        return int(raw) if raw else None
+    except Exception:
+        return None
+
+
+def timeline_fps(timeline) -> float | None:
+    """The timeline's playback rate, read from Resolve rather than assumed.
+
+    `GetSetting("timelineFrameRate")` returns a float (30.0). Without this the
+    cut would place frames computed at the plan's rate onto a timeline running
+    at another, which is a silent speed error: a 30fps plan cut onto a 24fps
+    timeline plays 25% fast.
+    """
+    try:
+        raw = timeline.GetSetting("timelineFrameRate")
+        return float(raw) if raw else None
+    except Exception:
+        return None
+
+
+def verify_media_matches_plan(cut_plan, media_pool_item) -> None:
+    """Refuse to cut media the plan was not computed from.
+
+    This is the guard that matters most. Resolve does not reject a placement
+    that reads past the end of a clip: it clamps the segment to the clip's last
+    frame and reports success. Measured, cutting a 72-minute plan onto a 20-second
+    clip produced a 3955-second timeline whose segments were all `599..599` --
+    zero-length, frozen on one frame -- and the span check passed, because the
+    span is the plan's arithmetic and not the media's content.
+
+    The check compares the file path, and the frame count when Resolve reports
+    one. Both are read from the item rather than assumed from its name.
+
+    Raises:
+        CutError: If the item has no path, points somewhere else, or is too
+            short to satisfy the plan.
+    """
+    actual_path = media_item_path(media_pool_item)
+    if not actual_path:
+        raise CutError(
+            "the active timeline's media does not report a file path, so it "
+            "cannot be checked against the plan's source; pass media_pool_item "
+            "explicitly if you know this is the right media"
+        )
+    plan_path = (cut_plan.source_path or "").strip()
+    if not plan_path:
+        raise CutError("the plan has no source_path to verify against")
+
+    if Path(actual_path).resolve() != Path(plan_path).resolve():
+        raise CutError(
+            "the active timeline holds different media than the plan was "
+            f"computed from:\n  timeline: {actual_path}\n  plan    : {plan_path}"
+        )
+
+    frames = media_item_frames(media_pool_item)
+    if frames is not None:
+        needed = max((end for _, end in kept_frame_ranges(cut_plan)), default=0)
+        if needed > frames:
+            raise CutError(
+                f"the media has {frames} frames but the plan needs up to "
+                f"{needed}; cutting anyway would place clips past the end of "
+                "the file, which Resolve clamps to a frozen frame"
+            )

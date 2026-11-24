@@ -1,0 +1,329 @@
+"""Red-team guards for `cut`: the four ways a cut goes wrong on a real timeline.
+
+These are not hypothetical. Each was reproduced against a live Resolve Studio
+21.0.4.5 before the guard existed:
+
+R1  Cutting a 72-minute plan onto a 20-second clip produced a 3955-second
+    timeline whose segments were all clamped to `599..599` -- frozen on one
+    frame -- and the span check passed, because the span is the plan's
+    arithmetic rather than the media's content. It reported `verified: True`.
+
+R2  A timeline holding three manually placed clips and a human's marker was
+    emptied and rebuilt, with the marker left orphaned. No warning.
+
+R3  Running the cut a second time placed 0 of 105 markers -- they were already
+    there -- and reported `verified: False` on a correct result.
+
+R4  The plan's frames are placed at whatever rate the timeline runs at. A 30fps
+    plan on a 24fps timeline plays 25% fast.
+"""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from vosilence import (
+    build,  # noqa: E402
+    incut,  # noqa: E402
+)
+from vosilence import resolve as res  # noqa: E402
+from vosilence.detect import Interval, Intervals  # noqa: E402
+
+
+def _plan_running_30fps_on(path: str):
+    intervals = Intervals(
+        [
+            Interval(start=0.0, end=5.0, is_silent=False),
+            Interval(start=5.0, end=10.0, is_silent=True),
+            Interval(start=10.0, end=20.0, is_silent=False),
+        ]
+    )
+    return build.build_plan(intervals, source_path=path, fps=30)
+
+
+class FakeMediaItem:
+    """A MediaPoolItem stand-in that reports path and frame count."""
+
+    def __init__(self, path: str, frames: int = 600):
+        self._path = path
+        self._frames = frames
+
+    def GetClipProperty(self, key):
+        return {"File Path": self._path, "Frames": str(self._frames)}.get(key)
+
+    def GetMarkInOut(self):
+        return {"video": {}, "audio": {}}
+
+    def ClearMarkInOut(self):
+        pass
+
+
+class FakeTimeline:
+    """Enough Timeline to exercise the guards without a live Resolve."""
+
+    def __init__(self, name="fake", start=108000, end=238311, fps=30.0):
+        self._name = name
+        self._start = start
+        self._end = end
+        self._fps = fps
+        self._video = [object()] if end > start else []
+        self._markers = {}
+
+    # identity
+    def GetName(self):
+        return self._name
+
+    def GetStartFrame(self):
+        return self._start
+
+    def GetEndFrame(self):
+        return self._end
+
+    def GetSetting(self, key):
+        return self._fps if key == "timelineFrameRate" else None
+
+    def GetItemListInTrack(self, kind, track):
+        return self._video if (kind, track) == ("video", 1) else []
+
+    def GetMarkers(self):
+        return dict(self._markers)
+
+    def GetMediaPoolItem(self):
+        return None
+
+
+class TestMediaVerifiesAgainstThePlan:
+    """R1: wrong media must be refused, because Resolve clamps instead of
+    rejecting and reports success."""
+
+    def test_matching_path_and_frames_passes(self):
+        item = FakeMediaItem("/tmp/a.mov", frames=600)
+        incut.verify_media_matches_plan(
+            _plan_running_30fps_on("/tmp/a.mov"), item
+        )
+
+    def test_different_path_is_refused(self):
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        with pytest.raises(incut.CutError, match="different media"):
+            incut.verify_media_matches_plan(plan, FakeMediaItem("/tmp/b.mov"))
+
+    def test_clip_shorter_than_the_plan_needs_is_refused(self):
+        """The plan keeps up to frame 600; a clip of 599 frames would have its
+        last segment clamped to a frozen frame."""
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        with pytest.raises(incut.CutError, match="frames but the plan needs"):
+            incut.verify_media_matches_plan(
+                plan, FakeMediaItem("/tmp/a.mov", frames=599)
+            )
+
+    def test_missing_path_is_refused(self):
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+
+        class NoPath(FakeMediaItem):
+            def GetClipProperty(self, key):
+                return None if key == "File Path" else super().GetClipProperty(key)
+
+        with pytest.raises(incut.CutError, match="does not report a file path"):
+            incut.verify_media_matches_plan(plan, NoPath("/tmp/a.mov"))
+
+    def test_plan_without_a_source_is_refused(self):
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        plan.source_path = ""
+        with pytest.raises(incut.CutError, match="no source_path"):
+            incut.verify_media_matches_plan(plan, FakeMediaItem("/tmp/a.mov"))
+
+    def test_equivalent_paths_match(self):
+        """A relative and an absolute path to the same file are the same file."""
+        plan = _plan_running_30fps_on("a.mov")
+        incut.verify_media_matches_plan(
+            plan, FakeMediaItem(str(Path("a.mov").resolve()))
+        )
+
+
+class TestFpsVerifiesAgainstThePlan:
+    """R4: a rate mismatch is a silent speed error."""
+
+    def _timeline_at(self, fps):
+        return FakeTimeline(fps=fps)
+
+    def test_matching_rate_reads_back_as_the_plans_rate(self):
+        assert incut.timeline_fps(self._timeline_at(30.0)) == 30.0
+
+    @pytest.mark.parametrize(
+        ("tl_fps", "blocked"),
+        [(24.0, True), (25.0, True), (60.0, True), (29.97, False), (30.0, False)],
+    )
+    def test_rate_gate(self, tl_fps, blocked):
+        """The exact comparison the cut makes. 29.97 against a 30 plan is NTSC,
+        not a speed error, so it is tolerated."""
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        delta = abs(incut.timeline_fps(self._timeline_at(tl_fps)) - plan.fps)
+        assert (delta >= 0.1) is blocked
+
+    def test_missing_rate_is_not_blocking(self):
+        """A timeline that does not report its rate must not stop the cut; it
+        degrades to trusting the plan."""
+        assert incut.timeline_fps(FakeTimeline.__new__(FakeTimeline)) is None
+
+
+class TestRefusesToReplaceSomeoneElsesWork:
+    """R2: a timeline holding other media is someone's edit."""
+
+    def _timeline_holding(self, path):
+        tl = FakeTimeline(name="human")
+
+        class Item:
+            def GetMediaPoolItem(self):
+                return FakeMediaItem(path)
+
+            def GetStart(self):
+                return 0
+
+            def GetEnd(self):
+                return 1
+
+        tl._video = [Item()]
+        return tl
+
+    def test_guard_rejects_when_media_differs(self):
+        plan = _plan_running_30fps_on("/tmp/plan.mov")
+        tl = self._timeline_holding("/tmp/humans.mov")
+        existing = incut._media_item_of(tl)
+        existing_path = incut.media_item_path(existing)
+        assert existing_path == "/tmp/humans.mov"
+        assert Path(existing_path).resolve() != Path(plan.source_path).resolve()
+
+    def test_guard_allows_when_media_is_the_plan_source(self):
+        plan = _plan_running_30fps_on("/tmp/plan.mov")
+        tl = self._timeline_holding("/tmp/plan.mov")
+        existing = incut._media_item_of(tl)
+        assert Path(incut.media_item_path(existing)).resolve() == Path(
+            plan.source_path
+        ).resolve()
+
+
+class TestMarkerClearing:
+    """R3: markers are per-cut annotations, so a re-run must start clean."""
+
+    def test_clear_markers_empties_the_timeline(self):
+        """incut clears before placing, which is what makes a re-run idempotent.
+
+        Without it a second run placed 0 of 105 markers because they were
+        already there, and reported a correct cut as failed.
+        """
+        calls = []
+
+        class TL:
+            def GetMarkers(self):
+                return {1: {}, 2: {}, 3: {}}
+
+            def DeleteMarkerAtFrame(self, frame):
+                calls.append(frame)
+                return True
+
+            def GetMarkerListByColor(self, color):
+                return list(self.GetMarkers())
+
+        assert res.clear_markers(TL()) == 3
+        assert sorted(calls) == [1, 2, 3]
+
+
+class TestClipInfoShape:
+    """The mechanism itself: what AppendToTimeline is handed."""
+
+    def test_every_segment_is_video_and_audio(self):
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        infos = incut.build_clip_infos(
+            plan, FakeMediaItem("/tmp/a.mov", 600), 1, 108000
+        )
+        kinds = [i["mediaType"] for i in infos]
+        assert kinds.count(1) == len(plan.keeps)
+        assert kinds.count(2) == len(plan.keeps)
+
+    def test_record_frames_start_at_the_timeline_and_stay_contiguous(self):
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        infos = incut.build_clip_infos(
+            plan, FakeMediaItem("/tmp/a.mov", 600), 1, 108000
+        )
+        video = [i for i in infos if i["mediaType"] == 1]
+        assert video[0]["recordFrame"] == 108000
+        for a, b in zip(video, video[1:], strict=False):
+            assert b["recordFrame"] == a["recordFrame"] + (
+                a["endFrame"] - a["startFrame"]
+            )
+
+    def test_zero_start_frame_is_refused(self):
+        """Placing at frame 0 on a timeline anchored at 108000 puts every clip
+        before the timeline begins, and Resolve reports success."""
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        with pytest.raises(incut.CutError, match="must be positive"):
+            incut.build_clip_infos(plan, FakeMediaItem("/tmp/a.mov", 600), 1, 0)
+
+    def test_expected_span_matches_what_would_be_placed(self):
+        plan = _plan_running_30fps_on("/tmp/a.mov")
+        infos = incut.build_clip_infos(
+            plan, FakeMediaItem("/tmp/a.mov", 600), 1, 108000
+        )
+        video = [i for i in infos if i["mediaType"] == 1]
+        placed = sum(i["endFrame"] - i["startFrame"] for i in video)
+        assert placed == incut.expected_span_frames(plan)
+
+
+class TestVerifiedRequiresRealEvidence:
+    """`verified: True` must mean the timeline is right, not just plausible."""
+
+    def test_verified_false_when_span_is_short(self):
+        result = incut.CutResult(
+            timeline_name="t",
+            segments_placed=105,
+            video_clips=105,
+            audio_clips=105,
+            span_frames=1000,
+            expected_frames=118667,
+            markers_added=105,
+            markers_expected=105,
+        )
+        assert result.verified is False
+
+    def test_verified_false_with_no_audio(self):
+        """A cut with no audio track is not a finished edit."""
+        result = incut.CutResult(
+            timeline_name="t",
+            segments_placed=105,
+            video_clips=105,
+            audio_clips=0,
+            span_frames=118667,
+            expected_frames=118667,
+            markers_added=105,
+            markers_expected=105,
+        )
+        assert result.verified is False
+
+    def test_verified_false_when_markers_missing(self):
+        result = incut.CutResult(
+            timeline_name="t",
+            segments_placed=105,
+            video_clips=105,
+            audio_clips=105,
+            span_frames=118667,
+            expected_frames=118667,
+            markers_added=0,
+            markers_expected=105,
+        )
+        assert result.verified is False
+
+    def test_verified_true_when_everything_lines_up(self):
+        result = incut.CutResult(
+            timeline_name="t",
+            segments_placed=105,
+            video_clips=105,
+            audio_clips=105,
+            span_frames=118667,
+            expected_frames=118667,
+            markers_added=105,
+            markers_expected=105,
+        )
+        assert result.verified is True

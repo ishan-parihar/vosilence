@@ -316,7 +316,9 @@ def cmd_cut(args: argparse.Namespace) -> int:
         markers = markers_from_output_plan(cut_plan, fps=cut_plan.fps)
 
     try:
-        result = cut_active_timeline(cut_plan, markers=markers)
+        result = cut_active_timeline(
+            cut_plan, markers=markers, replace=args.replace
+        )
     except CutError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
@@ -476,6 +478,14 @@ def main(argv: list[str] | None = None) -> int:
         "--no-markers",
         action="store_true",
         help="Cut without placing join markers on the result",
+    )
+    cut_parser.add_argument(
+        "--replace",
+        action="store_true",
+        help=(
+            "Cut a timeline holding different media than the plan was "
+            "computed from, replacing what is on it"
+        ),
     )
 
     args = parser.parse_args(argv)
