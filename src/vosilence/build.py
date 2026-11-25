@@ -26,13 +26,19 @@ def intervals_to_segments(intervals: Intervals) -> list[Segment]:
     segments: list[Segment] = []
     for iv in intervals.intervals:
         if iv.is_silent:
+            # A span marked by another layer keeps its reason and its true
+            # source: a filler word is speech we cut, not silence we heard.
             segments.append(
                 Segment(
                     start=iv.start,
                     end=iv.end,
                     action=Action.CUT,
-                    source=Source.SILENCE,
-                    reason=Reason.SILENCE,
+                    source=(
+                        Source.SPEECH
+                        if iv.reason in (Reason.FILLER, Reason.OBJECTIVE)
+                        else Source.SILENCE
+                    ),
+                    reason=iv.reason or Reason.SILENCE,
                 )
             )
         else:
@@ -90,6 +96,8 @@ def build_plan(
 def plan_from_cuts(
     cuts: list[tuple[float, float]],
     source_duration: float,
+    reason: Reason = Reason.SILENCE,
+    source: Source = Source.SILENCE,
     **meta,
 ) -> CutPlan:
     """Build a plan from explicit cut ranges.
@@ -101,6 +109,13 @@ def plan_from_cuts(
     Args:
         cuts: (start, end) second pairs to remove. Need not be sorted.
         source_duration: Total media length.
+        reason: Why these spans are cut. `Reason.FILLER` for a transcript-driven
+            cut, `Reason.OBJECTIVE` for an editorial one. Defaults to
+            `Reason.SILENCE`, which is what the silence layer passes.
+        source: What the audio in the cut spans actually is. A filler word is
+            `Source.SPEECH` that we cut; silence is `Source.SILENCE`. The two
+            are separate axes on purpose: collapsing them is the bug
+            `plan.py` exists to prevent.
         **meta: Forwarded to `CutPlan` (source_path, fps, profile, params).
 
     Returns:
@@ -144,8 +159,8 @@ def plan_from_cuts(
                 start=start,
                 end=end,
                 action=Action.CUT,
-                source=Source.SILENCE,
-                reason=Reason.SILENCE,
+                source=source,
+                reason=reason,
             )
         )
         cursor = end

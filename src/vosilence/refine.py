@@ -61,6 +61,17 @@ def _filter_short_silences(
     # the span became a hole in the timeline.
     pending_silence_end: float | None = None
     for iv in intervals.intervals:
+        # A span some other layer marked for removal is not a detection
+        # artifact. A 0.3s filler word is shorter than min_silence_sec and
+        # would be folded into the neighbouring speech here, which erases the
+        # cut before padding ever sees it. The STT layer's spans pass through.
+        if iv.reason is not None:
+            if not iv.is_silent and pending_silence_end is not None:
+                iv.start = min(iv.start, pending_silence_end)
+                pending_silence_end = None
+            new_intervals.append(iv)
+            continue
+
         if iv.is_silent and iv.duration < min_silence_sec:
             # Too short to cut: fold it into the neighbouring audible range so
             # no audio is ever unaccounted for.
@@ -111,20 +122,36 @@ def _apply_padding(intervals: Intervals, padding_sec: float) -> Intervals:
             new_start = iv.start
             new_end = iv.end
 
-            # Expand into preceding silence
-            if i > 0 and intervals.intervals[i - 1].is_silent:
+            # Expand into preceding silence, but never into a span another
+            # layer marked for removal: that span is a cut, and letting the
+            # audible side grow into it would erase it from the other end.
+            if (
+                i > 0
+                and intervals.intervals[i - 1].is_silent
+                and intervals.intervals[i - 1].reason is None
+            ):
                 prev = intervals.intervals[i - 1]
                 new_start = max(prev.start, iv.start - padding_sec)
 
-            # Expand into following silence
+            # Expand into following silence, same rule.
             if i < len(intervals.intervals) - 1:
                 nxt = intervals.intervals[i + 1]
-                if nxt.is_silent:
+                if nxt.is_silent and nxt.reason is None:
                     new_end = min(nxt.end, iv.end + padding_sec)
 
             new_intervals.append(Interval(new_start, new_end, is_silent=False))
         else:
-            # Silence: shrink by padding_sec on each side
+            # Silence: shrink by padding_sec on each side.
+            #
+            # A span some other layer marked for removal (a filler word, an
+            # objective cut) is exempt. Padding exists to give *speech* a
+            # natural breath, and a filler word has no breath to preserve:
+            # shrinking it by 0.3s on each side erases any cut shorter than
+            # 0.6s, which is most of them. This is the H9 defect.
+            if iv.reason is not None:
+                new_intervals.append(Interval(iv.start, iv.end, is_silent=True, reason=iv.reason))
+                continue
+
             new_start = iv.start
             new_end = iv.end
 
@@ -143,6 +170,12 @@ def _apply_padding(intervals: Intervals, padding_sec: float) -> Intervals:
         for iv in new_intervals[1:]:
             if merged[-1].is_silent == iv.is_silent:
                 merged[-1].end = iv.end
+                # A reason-marked span that meets an ordinary one keeps its
+                # reason: the merged span is still a cut the STT layer asked
+                # for. An ordinary span that meets a marked one stays ordinary,
+                # because most of the merged length is padding.
+                if iv.reason is not None and merged[-1].reason is None:
+                    merged[-1].reason = iv.reason
             else:
                 merged.append(iv)
         new_intervals = merged

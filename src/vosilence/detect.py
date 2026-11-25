@@ -17,11 +17,19 @@ class Interval:
 
     is_silent=True means this interval is silence (a candidate for cutting).
     is_silent=False means this interval contains audible content (keep it).
+
+    `reason` records why a silent interval is silent, when the answer is not
+    "the detector heard nothing". It is `None` for ordinary detected silence
+    and `Reason.FILLER` / `Reason.OBJECTIVE` for a span some other layer marked
+    for removal. `_apply_padding` exempts a non-silence reason from shrinking,
+    because a 0.3s filler cut would otherwise be erased by 0.3s of padding on
+    each side.
     """
 
     start: float
     end: float
     is_silent: bool = False
+    reason: object | None = None
 
     @property
     def duration(self) -> float:
