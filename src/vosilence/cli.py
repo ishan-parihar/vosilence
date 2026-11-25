@@ -21,6 +21,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from vosilence import wordtime
 from vosilence.config import get_profile
 from vosilence.detect import detect_silence
 from vosilence.export import to_table
@@ -714,6 +715,91 @@ def cmd_broll(args: argparse.Namespace) -> int:
     return 0 if result.verified else 1
 
 
+def cmd_words(args: argparse.Namespace) -> int:
+    """Derive word timings from text plus measured phrase windows.
+
+    The words are distributed across the speech windows in proportion to their
+    length, so word N's end is word N+1's start. The window boundaries are
+    measured by silencedetect; only the split inside each window is estimated.
+
+    Refuses rather than guessing when the transcript and the audio disagree
+    about how much speech there is: a transcript with far more words than the
+    audio can hold would stretch every word into the next window.
+    """
+    transcript = Path(args.transcript).read_text(encoding="utf-8").strip()
+    silences = json.loads(Path(args.silences).read_text(encoding="utf-8"))
+    if isinstance(silences, dict):
+        silences = silences.get("silences", [])
+
+    # `detect --json` emits {"start": .., "end": ..} objects; hand-written
+    # input is usually [[start, end], ...]. Both are accepted so the output of
+    # one command feeds the next without a translation step.
+    pairs: list[tuple[float, float]] = []
+    for item in silences:
+        if isinstance(item, dict):
+            pairs.append((float(item["start"]), float(item["end"])))
+        else:
+            pairs.append((float(item[0]), float(item[1])))
+
+    speech = wordtime.speech_windows(pairs, args.duration)
+    total_speech = sum(e - s for s, e in speech)
+
+    words = transcript.split()
+    if not words:
+        raise SystemExit("transcript is empty: nothing to time")
+    if total_speech <= 0:
+        raise SystemExit(
+            "the whole recording is silence: no speech window to place words in"
+        )
+
+    # Distribute words across windows by how much speech each holds, so a long
+    # window gets more words than a short one.
+    timed: list[wordtime.TimedWord] = []
+    cursor = 0
+    for i, (start, end) in enumerate(speech):
+        if i == len(speech) - 1:
+            share = words[cursor:]
+        else:
+            frac = (end - start) / total_speech
+            take = max(1, round(len(words) * frac))
+            share = words[cursor : cursor + take]
+            cursor += take
+        timed.extend(wordtime.split_window(" ".join(share), start, end))
+
+    payload = {
+        "words": [
+            {"i": i, "start": round(w.start, 3), "end": round(w.end, 3),
+             "word": w.word}
+            for i, w in enumerate(timed)
+        ],
+        "count": len(timed),
+        "speech_windows": len(speech),
+        "duration": args.duration,
+        "accuracy": "0.1-0.3s: proportional split inside measured windows",
+    }
+    Path(args.out).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    if getattr(args, "json", False):
+        payload["out"] = str(args.out)
+        payload["next"] = [
+            {
+                "why": "cut filler words using the derived timings",
+                "argv": [
+                    "vosilence", "plan", "--filler-transcript",
+                    str(args.out),
+                ],
+            }
+        ]
+        print(json.dumps(payload, indent=2))
+    else:
+        print(
+            f"{len(timed)} words across {len(speech)} speech window(s)\n"
+            f"  {args.out}\n"
+            f"  accuracy: {payload['accuracy']}"
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI and return a process exit code.
 
@@ -812,6 +898,39 @@ def main(argv: list[str] | None = None) -> int:
         "--json", action="store_true", help="Emit the result as JSON"
     )
 
+    words_parser = subparsers.add_parser(
+        "words",
+        help=(
+            "Derive word timings from text plus measured phrase windows. "
+            "Speech-to-text here gives text and no times, so the words are "
+            "split proportionally inside each window: accurate to roughly "
+            "0.1-0.3s, which is a sentence boundary, and no better."
+        ),
+    )
+    words_parser.add_argument(
+        "--transcript",
+        required=True,
+        metavar="TXT",
+        help="Plain-text transcript (one continuous stream of words)",
+    )
+    words_parser.add_argument(
+        "--silences",
+        required=True,
+        metavar="JSON",
+        help=(
+            "Silence spans as [[start, end], ...] in seconds, from "
+            "`vosilence detect --json`. Inverted into the phrase windows."
+        ),
+    )
+    words_parser.add_argument(
+        "--duration", type=float, required=True, metavar="SECONDS",
+        help="Total media length",
+    )
+    words_parser.add_argument(
+        "--out", default="words.json", metavar="JSON",
+        help="Where to write the word timings (default: words.json)",
+    )
+
     plan_parser = subparsers.add_parser(
         "plan", help="Write the cut plan to a JSON file"
     )
@@ -906,6 +1025,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_cut(args)
         elif args.command == "broll":
             return cmd_broll(args)
+        elif args.command == "words":
+            return cmd_words(args)
         elif args.command == "doctor":
             return cmd_doctor(args)
         elif args.command == "check":

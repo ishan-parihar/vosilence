@@ -1,0 +1,165 @@
+"""Word timings derived from text plus phrase windows.
+
+The problem this solves: an agent that wants to cut a recording by *topic* needs
+to know which words are where. Speech-to-text engines on this host give text and
+no timings -- handy's `--json` emits `text` and nothing else, for every model
+installed (measured on parakeet-unified, canary, whisper-base.en, orukeet and
+parakeet-tdt_ctc). So the words are known and their times are not.
+
+The method is openscript's, not mine. Its `hinglish_ggml_transcriber.py` records
+that whisper.cpp's `-owts` was tried and abandoned:
+
+    "-owts (word timestamps) is NOT requested -- whisper.cpp writes a karaoke
+     bash script (not SRT), requires a font (-fp) or writes a 0-byte file, and
+     emits subword BPE fragments."
+
+What it does instead is split each phrase window into words proportional to
+character count. That is an *estimate inside an accurate window*, which is a
+different thing from a global guess: the window boundaries are measured, so the
+error is bounded by the window and does not accumulate.
+
+Accuracy is roughly 0.1-0.3s, which is what a cut at a sentence boundary needs.
+It is not frame-exact and does not claim to be.
+
+The windows come from `ffmpeg silencedetect`, which vosilence already runs. Every
+stretch of speech between two silences is a phrase window, so the boundaries are
+measured rather than assumed.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class TimedWord:
+    """One word with an estimated start and end, in seconds."""
+
+    word: str
+    start: float
+    end: float
+
+    @property
+    def duration(self) -> float:
+        return self.end - self.start
+
+
+def split_window(text: str, start: float, end: float) -> list[TimedWord]:
+    """Split one phrase window into words proportional to character count.
+
+    Each word's slice is `span * len(word) / total_chars`, and the last word
+    takes the remainder, so the words tile the window exactly: word N's end is
+    word N+1's start, with no gap and no overlap. A gap would make a cut land in
+    the wrong place; an overlap would cut the same audio twice.
+
+    Args:
+        text: The words in this window.
+        start: Window start, seconds.
+        end: Window end, seconds.
+
+    Returns:
+        Words in order. Empty text gives an empty list; a zero-length window
+        gives an empty list rather than zero-duration words, because a
+        zero-duration cue is a divide-by-zero waiting downstream.
+    """
+    words = text.split()
+    span = end - start
+    if not words or span <= 0:
+        return []
+
+    total_chars = sum(len(w) for w in words)
+    out: list[TimedWord] = []
+    cursor = start
+    for i, word in enumerate(words):
+        if i == len(words) - 1:
+            word_end = end
+        else:
+            frac = len(word) / total_chars if total_chars else 1.0 / len(words)
+            word_end = cursor + span * frac
+        # Guard the degenerate case where rounding makes a word zero-length.
+        word_end = max(word_end, cursor + 0.001)
+        out.append(TimedWord(word=word, start=cursor, end=min(word_end, end)))
+        cursor = word_end
+    return out
+
+
+def words_from_windows(
+    windows: list[tuple[float, float, str]],
+) -> list[TimedWord]:
+    """Build word timings from `(start, end, text)` phrase windows.
+
+    Args:
+        windows: Phrase windows in any order. Each is `(start_seconds,
+            end_seconds, text)`.
+
+    Returns:
+        Every word with a time, in transcript order, tiling each window.
+
+    Raises:
+        ValueError: If two windows overlap, which would produce two words
+            claiming the same audio.
+    """
+    out: list[TimedWord] = []
+    previous_end: float | None = None
+    for start, end, text in sorted(windows):
+        if previous_end is not None and start < previous_end - 1e-6:
+            raise ValueError(
+                f"window {start:.3f}-{end:.3f} overlaps the previous one "
+                f"ending at {previous_end:.3f}"
+            )
+        out.extend(split_window(text, start, end))
+        previous_end = end
+    return out
+
+
+def words_to_segments(words: list[TimedWord]) -> list[tuple[str, int, int, str]]:
+    """Convert to the `(id, start_ms, end_ms, text)` shape the filler wants.
+
+    Args:
+        words: Output of `words_from_windows`.
+
+    Returns:
+        One segment per word, ids `w0`, `w1`, ... in order.
+    """
+    return [
+        (f"w{i}", round(w.start * 1000), round(w.end * 1000), w.word)
+        for i, w in enumerate(words)
+    ]
+
+
+def speech_windows(
+    silences: list[tuple[float, float]], duration: float
+) -> list[tuple[float, float]]:
+    """Invert silence spans into speech spans.
+
+    The complement of the silences within `[0, duration]`. These are the phrase
+    windows: measured boundaries, so a word assigned to one cannot drift outside
+    the speech it belongs to.
+
+    Args:
+        silences: `(start, end)` second pairs, any order, possibly overlapping.
+        duration: Total media length.
+
+    Returns:
+        Speech spans in order, with no gap and no overlap.
+    """
+    merged: list[tuple[float, float]] = []
+    for start, end in sorted(silences):
+        start = max(0.0, start)
+        end = min(duration, end)
+        if end <= start:
+            continue
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+
+    windows: list[tuple[float, float]] = []
+    cursor = 0.0
+    for start, end in merged:
+        if start > cursor + 1e-6:
+            windows.append((cursor, start))
+        cursor = max(cursor, end)
+    if cursor < duration - 1e-6:
+        windows.append((cursor, duration))
+    return windows
