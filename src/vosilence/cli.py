@@ -461,21 +461,42 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
-def _load_plan(path: str):
+def _load_plan(path: str, *, validate: bool = True):
     """Read a plan file, or raise SystemExit naming what is wrong with it.
 
     Three commands read a plan and each had its own copy of this error
     handling, which is how a message drifts out of agreement with the others.
+
+    The plan is validated, which `from_dict` deliberately does not do: a plan on
+    disk is a record of a decision, and re-deriving contiguity there would make
+    it impossible to load a plan built by a different version of this tool. But
+    *using* a plan that does not tile its media is different from reading it.
+    `render_plan` has always refused; `cut`, `broll` and `render --dry-run` did
+    not, so a plan with a hole would rebuild a live timeline and report verified
+    while 50 seconds of the recording were silently absent.
     """
     from vosilence.plan import CutPlan
 
     try:
         with open(path, encoding="utf-8") as fh:
-            return CutPlan.from_dict(json.load(fh))
+            plan = CutPlan.from_dict(json.load(fh))
     except FileNotFoundError:
         raise SystemExit(f"Error: plan file not found: {path}") from None
     except (json.JSONDecodeError, KeyError, ValueError) as e:
         raise SystemExit(f"Error: {path} is not a readable plan: {e}") from None
+
+    if validate:
+        problems = plan.validate()
+        if problems:
+            raise SystemExit(
+                f"Error: {path} is not a usable plan: " + "; ".join(problems[:5])
+            )
+        if not plan.fps or plan.fps <= 0:
+            raise SystemExit(
+                f"Error: {path} has no frame rate, so no frame position in it "
+                "means anything"
+            )
+    return plan
 
 
 def cmd_render(args: argparse.Namespace) -> int:

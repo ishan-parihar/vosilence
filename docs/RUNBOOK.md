@@ -6,7 +6,7 @@
 | refresh generated zones | `./scripts/genome emit` | stale until re-run: a zone shows old counts after entity writes, and hand-editing one is E006 |
 | run the linter | `./scripts/genome lint` | must be green before `genome close` |
 | check project state | `./scripts/genome wake` | shows current state, resume point, operator asks |
-| run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->325<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
+| run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->331<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
 | is Resolve reachable? | `vosilence check` | exit 0 = connected, 1 = not; Resolve must be running with scripting on Local |
 | detect silence, print plan | `vosilence detect "<file>" --min-silence 1.0` | ffmpeg must be on PATH; ~2.3s on a 72-min file |
 | detect and emit JSON | `vosilence detect "<file>" --json` | stdout is JSON; the progress lines go to stderr |
