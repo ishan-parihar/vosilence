@@ -199,3 +199,26 @@ class TestCmdWords:
         ])
         assert code == 1
         assert "silence" in capsys.readouterr().err
+
+
+class TestDegenerateWindows:
+    """A negative duration would make a cut span run backwards.
+
+    Found by red-teaming the splitter with a sub-millisecond window: the old
+    zero-length guard pushed word ends past the window end, so 7 of 8 words came
+    out with negative durations. Refusing is the only honest answer.
+    """
+
+    def test_a_too_short_window_is_refused(self):
+        assert split_window("a b c d e f g h", 0.0, 0.001) == []
+
+    def test_no_word_ever_has_a_non_positive_duration(self):
+        for span in (0.001, 0.005, 0.01, 0.05, 0.5, 3.0):
+            words = split_window("a b c d e f g h", 0.0, span)
+            if not words:
+                continue
+            assert all(w.duration > 0 for w in words), f"span={span}"
+
+    def test_the_last_word_ends_exactly_at_the_window_end(self):
+        words = split_window("one two three", 1.0, 4.0)
+        assert words[-1].end == 4.0

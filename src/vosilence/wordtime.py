@@ -68,6 +68,12 @@ def split_window(text: str, start: float, end: float) -> list[TimedWord]:
         return []
 
     total_chars = sum(len(w) for w in words)
+    # A window shorter than one millisecond per word cannot give every word a
+    # positive slice, and a zero or negative duration would make a cut span run
+    # backwards. Refuse the guess instead of emitting corrupt cues.
+    if span < len(words) * 0.001:
+        return []
+
     out: list[TimedWord] = []
     cursor = start
     for i, word in enumerate(words):
@@ -76,9 +82,7 @@ def split_window(text: str, start: float, end: float) -> list[TimedWord]:
         else:
             frac = len(word) / total_chars if total_chars else 1.0 / len(words)
             word_end = cursor + span * frac
-        # Guard the degenerate case where rounding makes a word zero-length.
-        word_end = max(word_end, cursor + 0.001)
-        out.append(TimedWord(word=word, start=cursor, end=min(word_end, end)))
+        out.append(TimedWord(word=word, start=cursor, end=word_end))
         cursor = word_end
     return out
 
