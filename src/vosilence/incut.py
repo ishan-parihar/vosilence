@@ -349,17 +349,12 @@ def cut_active_timeline(
             "so the edit has picture and no sound"
         )
 
-    if span != expected:
-        raise CutError(
-            f"timeline {name!r} spans {span} frames but the plan keeps "
-            f"{expected}; the cut did not produce what the plan says. "
-            f"video clips={video_clips}, audio clips={audio_clips}"
-        )
-
     # Read the whole timeline back and check every invariant, not just the span.
     # A count that is short is dropped material; a gap is a hole that plays as
     # black. Neither is visible in the span, and both are silent in Resolve.
-    from vosilence.verify import verify_timeline
+    # `assert_timeline_matches` is the single definition of "verified": it
+    # raises with every problem named, rather than one at a time.
+    from vosilence.verify import assert_timeline_matches, verify_timeline
 
     report = verify_timeline(
         timeline,
@@ -369,21 +364,10 @@ def cut_active_timeline(
         video_track=track_index,
         audio_track=track_index,
     )
-    if report.gaps:
-        raise CutError(
-            f"timeline {name!r} has {report.gaps} gap(s) between clips: the "
-            "edit has holes that would play as black"
-        )
-    if report.video_clips != segments:
-        raise CutError(
-            f"timeline {name!r} holds {report.video_clips} video clips but the "
-            f"plan places {segments}; material was dropped"
-        )
-    if report.audio_clips != segments:
-        raise CutError(
-            f"timeline {name!r} holds {report.audio_clips} audio clips but the "
-            f"plan places {segments}; the edit has picture and no sound"
-        )
+    try:
+        assert_timeline_matches(report)
+    except RuntimeError as exc:
+        raise CutError(str(exc)) from exc
 
     if markers:
         # Markers are cleared before the append (see above), so anything added

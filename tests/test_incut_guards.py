@@ -327,3 +327,84 @@ class TestVerifiedRequiresRealEvidence:
             markers_expected=105,
         )
         assert result.verified is True
+
+
+class TestOneVerifiedDefinition:
+    """`assert_timeline_matches` is the only place that decides 'verified'.
+
+    Before this, `incut` had a span check plus three bespoke raises, and
+    `verify.assert_timeline_matches` had no caller at all. Two definitions of
+    the same thing is how a check silently stops covering a case.
+    """
+
+    def _timeline(self, span, clips, gaps=0):
+        class Item:
+            def __init__(self, start, end):
+                self._s, self._e = start, end
+
+            def GetStart(self):
+                return self._s
+
+            def GetEnd(self):
+                return self._e
+
+        class TL:
+            def GetName(self):
+                return "T"
+
+            def GetStartFrame(self):
+                return 0
+
+            def GetEndFrame(self):
+                return span
+
+            def GetItemListInTrack(self, kind, track):
+                if gaps:
+                    # Leave a hole in the middle.
+                    return [Item(0, 10), Item(20, 30)]
+                return [Item(i, i + 10) for i in range(0, clips * 10, 10)]
+
+            def GetMarkers(self):
+                return {}
+
+        return TL()
+
+    def test_a_clean_timeline_passes(self):
+        from vosilence.verify import assert_timeline_matches, verify_timeline
+
+        report = verify_timeline(self._timeline(30, 3), 30, 3, 0)
+        assert report.verified
+        assert_timeline_matches(report)  # must not raise
+
+    def test_a_wrong_span_is_caught(self):
+        from vosilence.verify import assert_timeline_matches, verify_timeline
+
+        report = verify_timeline(self._timeline(30, 3), 99, 3, 0)
+        assert not report.verified
+        with pytest.raises(RuntimeError, match="span"):
+            assert_timeline_matches(report)
+
+    def test_a_short_count_is_caught(self):
+        from vosilence.verify import assert_timeline_matches, verify_timeline
+
+        report = verify_timeline(self._timeline(30, 3), 30, 5, 0)
+        with pytest.raises(RuntimeError, match="clips"):
+            assert_timeline_matches(report)
+
+    def test_a_gap_is_caught(self):
+        from vosilence.verify import assert_timeline_matches, verify_timeline
+
+        report = verify_timeline(self._timeline(30, 3, gaps=1), 30, 2, 0)
+        assert report.gaps == 1
+        with pytest.raises(RuntimeError, match="gap"):
+            assert_timeline_matches(report)
+
+    def test_every_problem_is_named_at_once(self):
+        """The operator sees the whole disagreement, not the first one."""
+        from vosilence.verify import assert_timeline_matches, verify_timeline
+
+        report = verify_timeline(self._timeline(30, 3, gaps=1), 99, 5, 0)
+        with pytest.raises(RuntimeError) as exc:
+            assert_timeline_matches(report)
+        message = str(exc.value)
+        assert "span" in message and "gap" in message and "clips" in message
