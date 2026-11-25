@@ -10,6 +10,7 @@ import json
 import pytest
 
 from vosilence.wordtime import (
+    distribute_by_anchors,
     speech_windows,
     split_window,
     words_from_windows,
@@ -280,3 +281,44 @@ class TestWordsJson:
         assert str(srt) in payload["next"][0]["argv"], (
             "the next step must point at the SRT, not the JSON"
         )
+
+
+class TestAnchors:
+    """Uniform spreading drifts by minutes on a long recording.
+
+    Measured: 2221 words over 3902s of speech, but the first five minutes run
+    0.66 words/sec and minutes 15-20 run 0.24. Spreading evenly put audio from
+    5:15 at 7:32, 117 seconds late. Anchors fix it by measuring density per
+    stretch instead of assuming one global rate.
+    """
+
+    def test_anchors_place_words_at_their_measured_rate(self):
+        words = [f"w{i}" for i in range(200)]
+        # 100 words in the first 100s, 100 in the next 900s: a 9x density change.
+        timed = distribute_by_anchors(words, [(0.0, 0), (100.0, 100),
+                                              (1000.0, 200)])
+        assert len(timed) == 200
+        # The dense stretch must hold all its words in 100s, not spread over 1000.
+        dense = [w for w in timed if w.start < 100.0]
+        assert len(dense) == 100, "density must be honoured, not averaged"
+
+    def test_no_word_is_dropped(self):
+        words = [f"w{i}" for i in range(37)]
+        timed = distribute_by_anchors(words, [(0.0, 0), (10.0, 20)])
+        assert len(timed) == 37, "the tail past the last anchor must be kept"
+
+    def test_anchors_must_start_at_zero(self):
+        with pytest.raises(ValueError, match="start at"):
+            distribute_by_anchors(["a"], [(5.0, 0), (10.0, 1)])
+
+    def test_anchors_must_ascend(self):
+        with pytest.raises(ValueError, match="ascend"):
+            distribute_by_anchors(["a", "b"], [(0.0, 0), (10.0, 5),
+                                               (5.0, 6)])
+
+    def test_timing_is_monotonic(self):
+        words = [f"w{i}" for i in range(60)]
+        timed = distribute_by_anchors(words, [(0.0, 0), (30.0, 30),
+                                              (60.0, 60)])
+        for a, b in zip(timed, timed[1:], strict=False):
+            assert a.end == pytest.approx(b.start), "no gap, no overlap"

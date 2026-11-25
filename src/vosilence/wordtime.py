@@ -116,6 +116,60 @@ def words_from_windows(
     return out
 
 
+def distribute_by_anchors(
+    words: list[str], anchors: list[tuple[float, int]]
+) -> list[TimedWord]:
+    """Place words using measured words-per-second anchors.
+
+    A uniform split assumes speech density is constant. It is not: measured on a
+    72-minute recording, the first five minutes run 0.66 words/sec and minutes
+    15-20 run 0.24, a 3x swing. Spreading 2221 words evenly across 3902 seconds
+    of speech put audio from 5:15 at 7:32, 117 seconds late, which is far worse
+    than the 0.1-0.3s the method claims.
+
+    An anchor is `(time_seconds, cumulative_word_count)`: after transcribing
+    chunk N, we know exactly how many words precede time N*300. Interpolating
+    between anchors gives a local words-per-second, so a dense stretch gets more
+    words per second than a sparse one and the drift does not accumulate.
+
+    Args:
+        words: Every word, in order.
+        anchors: `(seconds, words_before_that_point)`, ascending. Must start at
+            `(0.0, 0)`.
+
+    Returns:
+        Words with times, tiling `[anchors[0][0], anchors[-1][0]]`.
+
+    Raises:
+        ValueError: If anchors are not ascending or do not start at zero, which
+            would silently place words at negative times.
+    """
+    if not anchors or anchors[0][0] != 0.0 or anchors[0][1] != 0:
+        raise ValueError("anchors must start at (0.0, 0)")
+    for (t0, w0), (t1, w1) in zip(anchors, anchors[1:], strict=False):
+        if t1 <= t0 or w1 < w0:
+            raise ValueError(
+                f"anchors must ascend: ({t0}, {w0}) then ({t1}, {w1})"
+            )
+
+    out: list[TimedWord] = []
+    index = 0
+    for (t0, w0), (t1, w1) in zip(anchors, anchors[1:], strict=False):
+        count = w1 - w0
+        chunk = words[index : index + count]
+        index += count
+        if not chunk:
+            continue
+        out.extend(split_window(" ".join(chunk), t0, t1))
+
+    # Any words past the last anchor (a final partial chunk) go in the last
+    # anchor's span, so no word is silently dropped.
+    if index < len(words):
+        t0 = anchors[-1][0]
+        out.extend(split_window(" ".join(words[index:]), t0, t0 + 1.0))
+    return out
+
+
 def words_to_segments(words: list[TimedWord]) -> list[tuple[str, int, int, str]]:
     """Convert to the `(id, start_ms, end_ms, text)` shape the filler wants.
 

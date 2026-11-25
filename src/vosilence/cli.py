@@ -784,16 +784,30 @@ def cmd_words(args: argparse.Namespace) -> int:
     # Distribute words across windows by how much speech each holds, so a long
     # window gets more words than a short one.
     timed: list[wordtime.TimedWord] = []
-    cursor = 0
-    for i, (start, end) in enumerate(speech):
-        if i == len(speech) - 1:
-            share = words[cursor:]
-        else:
-            frac = (end - start) / total_speech
-            take = max(1, round(len(words) * frac))
-            share = words[cursor : cursor + take]
-            cursor += take
-        timed.extend(wordtime.split_window(" ".join(share), start, end))
+    anchors_path = getattr(args, "anchors", None)
+    if anchors_path:
+        # Anchors carry their own timing, so the windows are not needed: each
+        # anchor pair is one stretch with a measured words-per-second.
+        raw = json.loads(Path(anchors_path).read_text(encoding="utf-8"))
+        anchors = [
+            (float(a[0]), int(a[1]))
+            for a in (raw.get("anchors", raw) if isinstance(raw, dict) else raw)
+        ]
+        timed = wordtime.distribute_by_anchors(words, anchors)
+        speech = [(t0, t1) for (t0, _), (t1, _) in zip(
+            anchors, anchors[1:], strict=False
+        )]
+    else:
+        cursor = 0
+        for i, (start, end) in enumerate(speech):
+            if i == len(speech) - 1:
+                share = words[cursor:]
+            else:
+                frac = (end - start) / total_speech
+                take = max(1, round(len(words) * frac))
+                share = words[cursor : cursor + take]
+                cursor += take
+            timed.extend(wordtime.split_window(" ".join(share), start, end))
 
     payload = {
         "words": [
@@ -804,7 +818,14 @@ def cmd_words(args: argparse.Namespace) -> int:
         "count": len(timed),
         "speech_windows": len(speech),
         "duration": args.duration,
-        "accuracy": "0.1-0.3s: proportional split inside measured windows",
+        "anchored": bool(anchors_path),
+        "accuracy": (
+            "0.1-0.3s within a chunk; anchored per chunk so drift does not "
+            "accumulate"
+            if anchors_path
+            else "0.1-0.3s within a window, but drifts on long recordings: "
+            "pass --anchors"
+        ),
     }
     Path(args.out).write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
@@ -973,6 +994,16 @@ def main(argv: list[str] | None = None) -> int:
             "Also write word-level SRT, the form `plan --filler-transcript` "
             "reads. One cue per word, so a filler gets its own span instead "
             "of the whole sentence."
+        ),
+    )
+    words_parser.add_argument(
+        "--anchors", default=None, metavar="JSON",
+        help=(
+            "Word-count anchors as [[seconds, words_before], ...], from "
+            "transcribing fixed-length chunks. Without them the words are "
+            "spread evenly, which drifts by minutes on a long recording "
+            "because speech density varies. With them, each stretch gets its "
+            "own measured words-per-second."
         ),
     )
     words_parser.add_argument(
