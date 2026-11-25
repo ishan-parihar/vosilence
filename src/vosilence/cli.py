@@ -715,6 +715,35 @@ def cmd_broll(args: argparse.Namespace) -> int:
     return 0 if result.verified else 1
 
 
+def to_word_srt(words: list[wordtime.TimedWord]) -> str:
+    """Render timed words as word-level SRT.
+
+    One cue per word, because `filler.parse_srt` gives every filler in a cue the
+    whole cue's span: sentence-level SRT would mark an entire sentence for a
+    single "um". The timestamps are derived estimates, so they are written to
+    the millisecond without implying more precision than the method has.
+
+    Args:
+        words: Output of `wordtime.split_window`.
+
+    Returns:
+        SRT text, ending with a newline.
+    """
+
+    def stamp(seconds: float) -> str:
+        ms = max(0, round(seconds * 1000))
+        hours, ms = divmod(ms, 3_600_000)
+        minutes, ms = divmod(ms, 60_000)
+        secs, ms = divmod(ms, 1000)
+        return f"{hours:02d}:{minutes:02d}:{secs:02d},{ms:03d}"
+
+    blocks = [
+        f"{i}\n{stamp(w.start)} --> {stamp(w.end)}\n{w.word}\n"
+        for i, w in enumerate(words, start=1)
+    ]
+    return "\n".join(blocks)
+
+
 def cmd_words(args: argparse.Namespace) -> int:
     """Derive word timings from text plus measured phrase windows.
 
@@ -779,6 +808,12 @@ def cmd_words(args: argparse.Namespace) -> int:
     }
     Path(args.out).write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
+    srt_path = getattr(args, "srt", None)
+    if srt_path:
+        Path(srt_path).write_text(
+            to_word_srt(timed), encoding="utf-8"
+        )
+
     if getattr(args, "json", False):
         payload["out"] = str(args.out)
         payload["next"] = [
@@ -786,7 +821,7 @@ def cmd_words(args: argparse.Namespace) -> int:
                 "why": "cut filler words using the derived timings",
                 "argv": [
                     "vosilence", "plan", "--filler-transcript",
-                    str(args.out),
+                    str(srt_path or args.out),
                 ],
             }
         ]
@@ -797,6 +832,8 @@ def cmd_words(args: argparse.Namespace) -> int:
             f"  {args.out}\n"
             f"  accuracy: {payload['accuracy']}"
         )
+        if srt_path:
+            print(f"  {srt_path}")
     return 0
 
 
@@ -929,6 +966,14 @@ def main(argv: list[str] | None = None) -> int:
     words_parser.add_argument(
         "--out", default="words.json", metavar="JSON",
         help="Where to write the word timings (default: words.json)",
+    )
+    words_parser.add_argument(
+        "--srt", default=None, metavar="SRT",
+        help=(
+            "Also write word-level SRT, the form `plan --filler-transcript` "
+            "reads. One cue per word, so a filler gets its own span instead "
+            "of the whole sentence."
+        ),
     )
 
     plan_parser = subparsers.add_parser(

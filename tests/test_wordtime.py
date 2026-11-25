@@ -222,3 +222,33 @@ class TestDegenerateWindows:
     def test_the_last_word_ends_exactly_at_the_window_end(self):
         words = split_window("one two three", 1.0, 4.0)
         assert words[-1].end == 4.0
+
+
+class TestWordSrt:
+    """The SRT is the handoff to `plan --filler-transcript`, so it must parse."""
+
+    def test_srt_round_trips_through_the_filler_parser(self):
+        from vosilence.cli import to_word_srt
+        from vosilence.filler import detect_filler_words, parse_srt
+
+        words = split_window("um this is a test", 0.0, 2.0)
+        segments = parse_srt(to_word_srt(words))
+        assert len(segments) == 5, "one cue per word"
+        found = detect_filler_words(segments)
+        assert [f.text for f in found] == ["um"]
+
+    def test_a_filler_gets_its_own_span_not_the_sentence(self):
+        """Sentence-level SRT would mark the whole line for one 'um'."""
+        from vosilence.cli import to_word_srt
+        from vosilence.filler import parse_srt
+
+        words = split_window("um hello there", 0.0, 3.0)
+        segments = parse_srt(to_word_srt(words))
+        assert segments[0][3] == "um"
+        assert segments[0][2] < segments[-1][2], "the cue must end early"
+
+    def test_timestamps_are_formatted_as_srt(self):
+        from vosilence.cli import to_word_srt
+
+        words = split_window("hi", 3661.5, 3662.0)
+        assert "01:01:01,500 --> 01:01:02,000" in to_word_srt(words)
