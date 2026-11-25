@@ -577,6 +577,39 @@ def cmd_cut(args: argparse.Namespace) -> int:
     return 0 if result.verified else 1
 
 
+def cmd_doctor(args: argparse.Namespace) -> int:
+    """Report every environment check at once, with a remedy for each failure.
+
+    `check` answers one question. This answers the rest, so a caller can find
+    out what is missing without running the command that needs it and reading
+    the traceback.
+    """
+    from vosilence.doctor import run
+
+    report = run(
+        plan_path=args.plan,
+        transcript=args.transcript,
+        check_timeline_too=not args.no_timeline,
+    )
+
+    if args.json:
+        from vosilence.nextstep import after_check
+
+        payload = report.to_dict()
+        payload["next"] = after_check(report.ok)
+        print(json.dumps(payload, indent=2))
+        return 0 if report.ok else 1
+
+    for check in report.checks:
+        mark = "ok  " if check.ok else "FAIL"
+        print(f"{mark} {check.name:11s} {check.detail}")
+        if not check.ok and check.remedy:
+            print(f"     -> {check.remedy}")
+    print(f"\n{'OK' if report.ok else 'NOT READY'}"
+          f"{'' if report.ok else ': ' + ', '.join(report.to_dict()['failed'])}")
+    return 0 if report.ok else 1
+
+
 def cmd_broll(args: argparse.Namespace) -> int:
     """Place b-roll on a higher video track of the active timeline.
 
@@ -694,6 +727,31 @@ def main(argv: list[str] | None = None) -> int:
     )
     check_parser.add_argument(
         "--json", action="store_true", help="Emit status and next steps as JSON"
+    )
+
+    doctor_parser = subparsers.add_parser(
+        "doctor",
+        help="Check the whole environment: ffmpeg, Resolve, plan, timeline",
+    )
+    doctor_parser.add_argument(
+        "--plan",
+        default=None,
+        metavar="PLAN",
+        help="Validate this plan and verify the active timeline against it",
+    )
+    doctor_parser.add_argument(
+        "--transcript",
+        default=None,
+        metavar="SRT",
+        help="Also check that this filler transcript parses",
+    )
+    doctor_parser.add_argument(
+        "--no-timeline",
+        action="store_true",
+        help="Skip the Resolve timeline check (the cheap checks only)",
+    )
+    doctor_parser.add_argument(
+        "--json", action="store_true", help="Emit the report as JSON"
     )
 
     broll_parser = subparsers.add_parser(
@@ -821,6 +879,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_cut(args)
         elif args.command == "broll":
             return cmd_broll(args)
+        elif args.command == "doctor":
+            return cmd_doctor(args)
         elif args.command == "check":
             return cmd_check(args)
         else:
