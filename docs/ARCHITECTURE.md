@@ -17,6 +17,7 @@ document or the code, and say which in the worklog.
 | `vosilence.incut` | The in-place edit: places kept segments on the active timeline, then verifies | Does not detect silence; consumes a plan |
 | `vosilence.verify` | Reads the timeline back and asserts span, per-track counts and gaps | Does not decide what to cut |
 | `vosilence.filler` | Filler-word detection over a transcript; a pure function | Does not decide policy -- which categories are cuts is the operator's call |
+| `vosilence.wordtime` | Word timings derived from text plus measured phrase windows | Does not transcribe, and does not claim frame accuracy |
 | `vosilence.broll` | Places b-roll on a higher video track, verified by re-reading the track | Does not touch track 1 or the cut itself |
 | `vosilence.doctor` | Reports every environment check with a remedy per failure | Does not fix anything; it only reports |
 | `vosilence.nextstep` | Emits the next runnable command as fields, not prose | Does not decide policy; it only names the next step |
@@ -66,14 +67,14 @@ document or the code, and say which in the worklog.
 
 | Surface | Declaration | Proof |
 |---|---|---|
-| CLI | `detect` / `resolve` / `plan` / `cut` / `render` / `broll` / `doctor` / `check` | `tests/test_cli.py`, `tests/test_broll_cli.py`, `tests/test_doctor.py` |
+| CLI | `detect` / `resolve` / `plan` / `cut` / `render` / `broll` / `words` / `doctor` / `check` | `tests/test_cli.py`, `tests/test_broll_cli.py`, `tests/test_doctor.py`, `tests/test_wordtime.py` |
 | Library | `from vosilence import detect, refine, export, plan, build, incut, verify, filler, broll` | Python import test |
 | Live invariant | every cut re-reads the timeline before reporting success | `tests/test_incut_guards.py`, `vosilence/verify.py` |
 | Agent can chain unaided | every `--json` carries a `next` block of runnable `argv` | `tests/test_nextstep.py` |
 
 ## Command surface
 
-The CLI exposes <!-- derived:commands -->8<!-- --> subcommands. (This section said "three"
+The CLI exposes <!-- derived:commands -->9<!-- --> subcommands. (This section said "three"
 until 2026-11-25; the doc had not been updated when `plan`, `render` and `cut`
 landed.) 
 

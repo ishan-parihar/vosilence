@@ -72,6 +72,33 @@ vosilence plan "recording.mov" --json
 
 Resolve must be running with scripting enabled. Vosilence imports the media, creates a timeline, and adds color-coded markers (red = cut, green = keep) at every cut boundary.
 
+### Word timings, for cutting by topic
+
+Speech-to-text on this host gives text and no times. `words` derives them:
+text plus the measured phrase windows, split proportionally inside each window.
+
+```bash
+# 1. transcribe (handy, chunked -- the 72-min file crashes it whole)
+# 2. detect the silences you already detect
+vosilence detect "recording.mov" --json > sil.json
+
+# 3. derive word timings
+vosilence words --transcript transcript.txt \
+  --silences sil.json --duration 4320 --out words.json
+```
+
+Accuracy is 0.1-0.3s: the window boundaries are measured, only the split inside
+a window is estimated. That is a sentence boundary, not a frame. It is enough to
+answer "where did they talk about X" and to cut a reel at the right sentence,
+which is what an agent driving this needs.
+
+The output is `(id, start_ms, end_ms, text)`, the shape the filler detector
+already reads, so derived timings feed the existing cutter:
+
+```bash
+vosilence plan "recording.mov" --filler-transcript words.json
+```
+
 ### Custom settings
 
 ```bash
