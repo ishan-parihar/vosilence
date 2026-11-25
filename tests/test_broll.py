@@ -235,3 +235,31 @@ def test_a_cue_whose_item_is_missing_from_the_track_fails(media):
     )
     assert res.placed == 0
     assert res.failed, "read-back must catch an append that did not land"
+
+
+def test_a_clip_placed_at_the_wrong_length_is_caught(media):
+    """Red team: the count and the start can both agree while the end is wrong.
+
+    A clip that plays for the wrong duration is a real defect that a start-only
+    check would pass. The verification compares the end to the requested length.
+    """
+    class ShortClip:
+        def GetStart(self):
+            return 0
+
+        def GetEnd(self):
+            return 5  # asked for 30
+
+    tl = FakeTimeline()
+    pool = FakePool(tl)
+    # The append lands correctly; the read-back is what reports the short clip.
+    tl.GetItemListInTrack = lambda kind, track: [ShortClip()]
+
+    res = place_broll(
+        [BrollCue(media, at_source=0.0, duration=1.0)],
+        [0],
+        timeline=tl,
+        media_pool=pool,
+    )
+    assert res.placed == 0
+    assert res.failed, "a wrong-length clip must fail the read-back"

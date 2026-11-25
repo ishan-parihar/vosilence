@@ -182,18 +182,22 @@ def place_broll(
             continue
 
         # Verify by re-reading the track, not by trusting the append.
+        # A start-frame match alone is a weak check: a clip whose end is wrong
+        # plays for the wrong duration while the count still agrees. So the end
+        # is compared to the length actually requested.
         on_track = timeline.GetItemListInTrack("video", track_index) or []
         before = len(on_track) - len(infos)
-        for cue, frame in items:
-            expected_end = frame + min(int(cue.duration * 30), 999999)
+        for (cue, frame), info in zip(items, infos, strict=True):
+            requested = info["endFrame"]
             hit = any(
-                it.GetStart() == frame and it.GetEnd() > frame
+                it.GetStart() == frame and it.GetEnd() == frame + requested
                 for it in on_track
             )
             if not hit:
                 result.failed.append(
                     f"{Path(cue.media_path).name} at frame {frame} is not on "
-                    f"track {track_index} (expected end near {expected_end})"
+                    f"track {track_index} at length {requested}; the cue did "
+                    "not land as asked"
                 )
             else:
                 result.placed += 1
