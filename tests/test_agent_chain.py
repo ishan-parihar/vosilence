@@ -1,0 +1,137 @@
+"""An agent can complete the chain from `--json` alone.
+
+This is the operationalization claim, stated as a test rather than a hope. The
+driver below is the same one used against the live 72-minute sample: it reads
+`next.commands[].argv` and runs it, with no runbook and no source reading.
+
+Two defects were found this way and would not have been found otherwise:
+a suggested `plan` argv without `--json` made step 2 go quiet, and a suggested
+`broll` argv naming a cues file that did not exist stopped the chain dead.
+"""
+
+import json
+import subprocess
+import sys
+
+import pytest
+
+
+def _run(argv, cwd):
+    return subprocess.run(
+        argv, cwd=cwd, capture_output=True, text=True, timeout=120
+    )
+
+
+def _chain(monkeypatch, tmp_path, media):
+    """Drive detect -> plan using only the argv each step suggests."""
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    first = _run(
+        [sys.executable, "-m", "vosilence.cli", "detect", media,
+         "--min-silence", "0.5", "--json"],
+        cwd=tmp_path,
+    )
+    assert first.returncode == 0, first.stderr
+    payload = json.loads(first.stdout)
+    seen.append(payload["next"]["step"])
+
+    # Stop before the steps that need a live Resolve timeline: this test is
+    # about the argv being runnable and readable, not about the edit landing.
+    needs_resolve = {"cut", "resolve", "broll"}
+    for _ in range(3):
+        commands = payload["next"]["commands"]
+        if not commands or commands[0]["argv"][1] in needs_resolve:
+            break
+        argv = commands[0]["argv"]
+        # The suggested argv must be runnable as-is, and must stay readable.
+        assert "--json" in argv, (
+            f"suggested argv drops --json, so the next step goes quiet: {argv}"
+        )
+        result = _run(argv, cwd=tmp_path)
+        assert result.returncode == 0, (
+            f"suggested argv failed: {argv}\n{result.stderr[:300]}"
+        )
+        payload = json.loads(result.stdout)
+        seen.append(payload["next"]["step"])
+
+    return seen, payload
+
+
+class TestTheSuggestedArgvIsRunnable:
+    def test_every_suggested_command_carries_json(self, tmp_path, monkeypatch):
+        """A hint that drops --json ends the machine-readable chain."""
+        from vosilence import nextstep
+
+        monkeypatch.chdir(tmp_path)
+        blocks = [
+            nextstep.after_detect("x.mov", options=["--min-silence", "0.5"]),
+            nextstep.after_plan("p.json", "x.mov"),
+            nextstep.after_cut("p.json", True),
+            nextstep.after_render("cut.mov"),
+            nextstep.after_check(True),
+        ]
+        for block in blocks:
+            for command in block["commands"]:
+                if command["argv"][1] in ("cut", "render", "plan", "resolve",
+                                          "broll", "detect"):
+                    assert "--json" in command["argv"], command["argv"]
+
+    def test_detection_options_ride_along(self):
+        """A hint without the caller's flags re-detects with defaults.
+
+        On the 72-minute sample `--min-silence 0.5` gives 211 cuts and the
+        default 1.0 gives 105, so dropping the flag silently cuts the wrong
+        amount.
+        """
+        from vosilence import nextstep
+
+        block = nextstep.after_detect(
+            "x.mov", options=["--min-silence", "0.5", "--fps", "30"]
+        )
+        plan_argv = next(
+            c["argv"] for c in block["commands"] if c["argv"][1] == "plan"
+        )
+        assert "--min-silence" in plan_argv and "0.5" in plan_argv
+        assert "--fps" in plan_argv
+
+    def test_broll_is_not_suggested_without_cues(self, tmp_path, monkeypatch):
+        from vosilence import nextstep
+
+        monkeypatch.chdir(tmp_path)
+        block = nextstep.after_cut("p.json", True)
+        assert all(c["argv"][1] != "broll" for c in block["commands"]), (
+            "offering b-roll with no cues file stops the chain"
+        )
+
+    def test_broll_is_suggested_once_cues_exist(self, tmp_path, monkeypatch):
+        from vosilence import nextstep
+
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "cues.json").write_text("[]")
+        block = nextstep.after_cut("p.json", True)
+        assert any(c["argv"][1] == "broll" for c in block["commands"])
+
+
+class TestTheChainOnRealMedia:
+    def test_detect_then_plan_from_json_alone(self, tmp_path, monkeypatch):
+        """The first two links, on a real file, driven by argv only."""
+        import shutil
+
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            pytest.skip("ffmpeg not on PATH")
+        media = tmp_path / "m.wav"
+        subprocess.run(
+            [ffmpeg, "-y", "-f", "lavfi", "-i",
+             "sine=frequency=440:duration=1",
+             "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono:duration=2",
+             "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+             "-filter_complex", "[0][1][2]concat=n=3:v=0:a=1",
+             str(media)],
+            capture_output=True, check=True,
+        )
+        seen, payload = _chain(monkeypatch, tmp_path, str(media))
+        assert seen[0] == "detected"
+        assert "planned" in seen
+        assert payload["cuts"] >= 1

@@ -29,7 +29,7 @@ are marked):
 | `doctor` names every failure | live: resolve FAIL with remedy, exit 1 |
 | doc counts cannot go stale | `scripts/doc_counts.py --check`, tested |
 
-**Test state:** <!-- derived:tests -->276<!-- --> collected, 259 pass, 13 skip
+**Test state:** <!-- derived:tests -->282<!-- --> collected, 259 pass, 13 skip
 (Resolve down). ruff clean. 16 modules.
 
 **Blocked, unchanged:** word-level timings (C-1). No installed STT model emits

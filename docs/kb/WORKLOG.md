@@ -163,3 +163,59 @@ the video+audio render, which is why both paths are now tested).
 Verified live: WAV renders to 2.4999s against a 2.5s plan, audio-only output
 holds one audio stream; a generated video+audio file still renders with both
 streams and verifies.
+
+## 2026-11-25 — operationalization tested against the live 72-minute sample
+
+Question: what operationalization is actually efficacious for an AI agent, and
+does it work? Tested, not argued. Resolve was started, the real 4343.7s / 211-clip
+/ 210-marker timeline was used, and a driver (`/tmp/vt/agent_driver.py`) was
+written that reads **only** `next.commands[].argv` from `--json` and runs it. No
+runbook, no source reading.
+
+### Result: the chain completes from --json alone
+
+```
+[detect] exit=0   step: detected
+[plan]   exit=0   step: planned, cuts: 211
+[auto0]  exit=0   (cut: 211 segments, span 117116/117116, 210/210 markers)
+[auto1]  exit=0   (b-roll: 1 clip on V2 at 1587, V1 untouched)
+RESULT: chain completed from --json alone
+```
+
+Four defects fell out of running it, none of which any test caught:
+
+1. **`doctor` reported OK while a check had FAILED.** `check_timeline` returned
+   `required=False`, so a timeline that no longer matched the plan printed
+   `FAIL timeline ... span is 117116, plan says 118667` and then `OK`, exit 0.
+   That is the exact silent-success shape this project exists to prevent.
+2. **Suggested argv dropped `--json`.** Step 2 went quiet, so a caller following
+   the hints lost the machine-readable surface mid-chain and had to read a file.
+3. **Suggested argv dropped the caller's flags.** `plan <file>` with no
+   `--min-silence` re-detects with defaults: 211 cuts becomes 105 on this sample.
+   The follow-up silently cut the wrong amount.
+4. **B-roll was offered with no cues file.** Following it gave "cues file not
+   found" and stopped the chain. A hint that cannot run is worse than no hint.
+
+### What is efficacious, measured
+
+| operationalization | result |
+|---|---|
+| prose runbook | an agent must read and interpret; the chain lived only there |
+| `--json` with `next.argv` | agent ran detect -> plan -> cut -> b-roll unaided |
+| exit codes | 0/1 carried the verdict correctly at every step |
+| `doctor` | answered "is the environment ready" in one call, with remedies |
+
+The load-bearing parts are: **fields not prose** (`argv` is runnable without
+parsing), **the options ride along** (a hint that changes the meaning is a trap),
+**the hint is gated on its inputs existing**, and **the verdict is required when
+the question was asked**.
+
+### Also fixed: three live tests asserted deleted semantics
+
+They only passed while Resolve was down. The round-trip test asserted a marker at
+`tl_start` (joins are one segment in) and named it CUT (the authority names it
+JOIN); the spread test measured output frames against the source span, so it
+measured its own fixture's cut fraction; two doctor tests asserted Resolve was
+unavailable. All pinned or corrected.
+
+281 passed, 1 skipped, Resolve up. ruff clean. New: `tests/test_agent_chain.py`.

@@ -53,38 +53,58 @@ def after_detect(
     agent that follows a hint without its flags silently cuts the wrong amount.
     """
     opts = list(options or [])
+    # --json carries through the whole chain: a caller that follows these argv
+    # keeps a machine-readable surface at every step. Without it, step 2 goes
+    # quiet and the caller has to read a file to find out where it is.
     return {
         "step": "detected",
         "commands": [
             _cmd(
                 ["vosilence", "plan", file, *opts, "-o",
-                 plan_path or "cutplan.json"],
+                 plan_path or "cutplan.json", "--json"],
                 "write the plan so the cut is inspectable before anything acts",
             ),
             _cmd(
-                ["vosilence", "resolve", file, *opts],
+                ["vosilence", "resolve", file, *opts, "--json"],
                 "skip the plan file and cut the active timeline directly",
             ),
         ],
     }
 
 
+def _cues_exist() -> bool:
+    """Whether a cues file is present to place b-roll from.
+
+    Offering a command whose input file does not exist is worse than offering
+    nothing: a caller that follows it gets a failure it cannot act on, and the
+    chain stops. Measured: the driver followed `broll --cues cues.json` into
+    "cues file not found".
+    """
+    from pathlib import Path
+
+    return Path("cues.json").exists()
+
+
 def after_plan(plan_path: str, file: str = "") -> dict:
     """Next steps once a plan file exists."""
+    # --json on every step, so a caller that follows the chain keeps a
+    # machine-readable surface throughout rather than dropping to prose at the
+    # first command that writes a file.
     commands = [
         _cmd(
-            ["vosilence", "cut", plan_path],
+            ["vosilence", "cut", plan_path, "--json"],
             "cut the active Resolve timeline in place from this plan",
         ),
         _cmd(
-            ["vosilence", "render", plan_path, "-o", "cut.mov"],
+            ["vosilence", "render", plan_path, "-o", "cut.mov", "--json"],
             "produce a media file instead of editing Resolve",
         ),
     ]
-    if file:
+    if file and _cues_exist():
         commands.append(
             _cmd(
-                ["vosilence", "broll", plan_path, "--cues", "cues.json"],
+                ["vosilence", "broll", plan_path, "--cues", "cues.json",
+                 "--json"],
                 "overlay b-roll above the cut once it is placed",
             )
         )
@@ -108,19 +128,25 @@ def after_cut(plan_path: str, verified: bool) -> dict:
                 )
             ],
         }
+    commands = [
+        _cmd(
+            ["vosilence", "render", plan_path, "-o", "cut.mov", "--json"],
+            "render the edited timeline to a file, if a deliverable is due",
+        ),
+    ]
+    if _cues_exist():
+        commands.insert(
+            0,
+            _cmd(
+                ["vosilence", "broll", plan_path, "--cues", "cues.json",
+                 "--json"],
+                "add b-roll above the cut, if the edit needs it",
+            ),
+        )
     return {
         "step": "cut",
         "verified": True,
-        "commands": [
-            _cmd(
-                ["vosilence", "broll", plan_path, "--cues", "cues.json"],
-                "add b-roll above the cut, if the edit needs it",
-            ),
-            _cmd(
-                ["vosilence", "render", plan_path, "-o", "cut.mov"],
-                "render the edited timeline to a file, if a deliverable is due",
-            ),
-        ],
+        "commands": commands,
     }
 
 

@@ -16,13 +16,16 @@ class TestEveryStepNamesARealCommand:
     def _commands(self, block):
         return [c["argv"] for c in block["commands"]]
 
-    def test_after_plan_offers_cut_and_render(self):
+    def test_after_plan_offers_cut_and_render(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "cues.json").write_text("[]")
         block = nextstep.after_plan("cutplan.json", "x.mov")
         argv = self._commands(block)
-        assert ["vosilence", "cut", "cutplan.json"] in argv
+        # --json rides along so a caller that follows the chain keeps a
+        # machine-readable surface at every step.
+        assert ["vosilence", "cut", "cutplan.json", "--json"] in argv
         assert any("render" in c for c in argv)
-        # B-roll is offered only when the plan came from a file, so the caller
-        # does not get told to overlay media it cannot locate.
+        # B-roll is offered only when a cues file exists.
         assert any(a[1] == "broll" for a in argv)
 
     def test_after_detect_offers_plan_and_resolve(self):
@@ -46,12 +49,31 @@ class TestEveryStepNamesARealCommand:
         assert all(a[1] == "doctor" for a in argv)
         assert all(a[1] != "render" for a in argv)
 
-    def test_a_clean_cut_offers_broll_and_render(self):
+    def test_a_clean_cut_offers_broll_and_render(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "cues.json").write_text("[]")
         block = nextstep.after_cut("cutplan.json", verified=True)
         argv = self._commands(block)
         assert any(a[1] == "broll" for a in argv)
         assert any(a[1] == "render" for a in argv)
         assert all(a[1] != "doctor" for a in argv)
+
+    def test_broll_is_not_offered_without_a_cues_file(
+        self, monkeypatch, tmp_path
+    ):
+        """Offering a command whose input is missing breaks the chain.
+
+        Measured: a driver following `broll --cues cues.json` with no such file
+        got "cues file not found" and stopped. A hint that cannot run is worse
+        than no hint.
+        """
+        monkeypatch.chdir(tmp_path)
+        assert not (tmp_path / "cues.json").exists()
+        for block in (
+            nextstep.after_plan("cutplan.json", "x.mov"),
+            nextstep.after_cut("cutplan.json", verified=True),
+        ):
+            assert all(a[1] != "broll" for a in self._commands(block))
 
     def test_a_failed_check_points_back_at_detection(self):
         block = nextstep.after_check(False)

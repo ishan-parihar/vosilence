@@ -6,1692 +6,3388 @@
   "profile": "speech",
   "params": {
     "threshold_db": -35.0,
-    "min_silence_sec": 1.0,
+    "min_silence_sec": 0.5,
     "padding_sec": 0.3
   },
   "summary": {
-    "segments": 210,
-    "cuts": 105,
-    "keeps": 105,
-    "cut_seconds": 388.009,
-    "output_seconds": 3955.661,
-    "kept_fraction": 0.9107
+    "segments": 422,
+    "cuts": 211,
+    "keeps": 211,
+    "cut_seconds": 439.742,
+    "output_seconds": 3903.928,
+    "kept_fraction": 0.8988
   },
   "segments": [
     {
       "start": 0.0,
-      "end": 5.133958,
+      "end": 1.970312,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 5.133958,
-      "end": 8.515520999999998,
+      "start": 1.970312,
+      "end": 2.296021,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 8.515520999999998,
-      "end": 23.500458000000002,
+      "start": 2.296021,
+      "end": 5.083958,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 23.500458000000002,
-      "end": 24.420541999999998,
+      "start": 5.083958,
+      "end": 5.091938,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 24.420541999999998,
-      "end": 37.222812999999995,
+      "start": 5.091938,
+      "end": 6.82825,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 37.222812999999995,
-      "end": 39.07035400000001,
+      "start": 6.82825,
+      "end": 6.973792,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 39.07035400000001,
-      "end": 46.908604,
+      "start": 6.973792,
+      "end": 13.779583,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 46.908604,
-      "end": 47.767604000000006,
+      "start": 13.779583,
+      "end": 14.230146,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 47.767604000000006,
-      "end": 60.065645999999994,
+      "start": 14.230146,
+      "end": 17.755125,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 60.065645999999994,
-      "end": 63.91354200000001,
+      "start": 17.755125,
+      "end": 17.939937,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 63.91354200000001,
-      "end": 70.50433299999999,
+      "start": 17.939937,
+      "end": 23.450458,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 70.50433299999999,
-      "end": 71.27710400000001,
+      "start": 23.450458,
+      "end": 24.470542,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 71.27710400000001,
-      "end": 106.68145799999999,
+      "start": 24.470542,
+      "end": 28.936479000000002,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 106.68145799999999,
-      "end": 108.694979,
+      "start": 28.936479000000002,
+      "end": 29.203374999999998,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 108.694979,
-      "end": 116.091437,
+      "start": 29.203374999999998,
+      "end": 37.172813,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 116.091437,
-      "end": 144.611125,
+      "start": 37.172813,
+      "end": 39.120354000000006,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 144.611125,
-      "end": 154.64510400000003,
+      "start": 39.120354000000006,
+      "end": 46.858604,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 154.64510400000003,
-      "end": 167.06431199999997,
+      "start": 46.858604,
+      "end": 47.817604,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 167.06431199999997,
-      "end": 173.53137500000003,
+      "start": 47.817604,
+      "end": 54.423728999999994,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 173.53137500000003,
-      "end": 179.153125,
+      "start": 54.423728999999994,
+      "end": 54.820021000000004,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 179.153125,
-      "end": 182.55747900000003,
+      "start": 54.820021000000004,
+      "end": 56.847417,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 182.55747900000003,
-      "end": 188.98847899999998,
+      "start": 56.847417,
+      "end": 58.247521000000006,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 188.98847899999998,
-      "end": 350.66952100000003,
+      "start": 58.247521000000006,
+      "end": 60.015646,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 350.66952100000003,
-      "end": 355.40268699999996,
+      "start": 60.015646,
+      "end": 60.40025,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 355.40268699999996,
-      "end": 420.01052100000004,
+      "start": 60.40025,
+      "end": 62.196957999999995,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 420.01052100000004,
-      "end": 420.823083,
+      "start": 62.196957999999995,
+      "end": 63.963542000000004,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 420.823083,
-      "end": 458.927708,
+      "start": 63.963542000000004,
+      "end": 70.45433299999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 458.927708,
-      "end": 459.39260399999995,
+      "start": 70.45433299999999,
+      "end": 71.327104,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 459.39260399999995,
-      "end": 526.9640209999999,
+      "start": 71.327104,
+      "end": 106.631458,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 526.9640209999999,
-      "end": 528.2051040000001,
+      "start": 106.631458,
+      "end": 108.744979,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 528.2051040000001,
-      "end": 553.5058329999999,
+      "start": 108.744979,
+      "end": 116.041437,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 553.5058329999999,
-      "end": 554.1503960000001,
+      "start": 116.041437,
+      "end": 144.661125,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 554.1503960000001,
-      "end": 593.4650629999999,
+      "start": 144.661125,
+      "end": 147.808875,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 593.4650629999999,
-      "end": 595.110667,
+      "start": 147.808875,
+      "end": 147.954458,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 595.110667,
-      "end": 754.733354,
+      "start": 147.954458,
+      "end": 154.59510400000002,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 754.733354,
-      "end": 755.5993330000001,
+      "start": 154.59510400000002,
+      "end": 167.11431199999998,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 755.5993330000001,
-      "end": 757.8546869999999,
+      "start": 167.11431199999998,
+      "end": 173.481375,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 757.8546869999999,
-      "end": 764.4852710000001,
+      "start": 173.481375,
+      "end": 179.203125,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 764.4852710000001,
-      "end": 775.1671869999999,
+      "start": 179.203125,
+      "end": 182.50747900000002,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 775.1671869999999,
-      "end": 778.3256670000001,
+      "start": 182.50747900000002,
+      "end": 182.607271,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 778.3256670000001,
-      "end": 868.8940829999999,
+      "start": 182.607271,
+      "end": 184.389937,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 868.8940829999999,
-      "end": 870.480125,
+      "start": 184.389937,
+      "end": 186.09814599999999,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 870.480125,
-      "end": 972.303104,
+      "start": 186.09814599999999,
+      "end": 187.899958,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 972.303104,
-      "end": 973.1592710000001,
+      "start": 187.899958,
+      "end": 189.038479,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 973.1592710000001,
-      "end": 1245.1940419999999,
+      "start": 189.038479,
+      "end": 191.06247900000002,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1245.1940419999999,
-      "end": 1249.117375,
+      "start": 191.06247900000002,
+      "end": 191.17272899999998,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1249.117375,
-      "end": 1253.396792,
+      "start": 191.17272899999998,
+      "end": 230.364396,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1253.396792,
-      "end": 1262.772208,
+      "start": 230.364396,
+      "end": 230.54633299999998,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1262.772208,
-      "end": 1267.382375,
+      "start": 230.54633299999998,
+      "end": 267.778104,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1267.382375,
-      "end": 1278.1756460000001,
+      "start": 267.778104,
+      "end": 267.905042,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1278.1756460000001,
-      "end": 1294.7472289999998,
+      "start": 267.905042,
+      "end": 300.882271,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1294.7472289999998,
-      "end": 1296.6923960000001,
+      "start": 300.882271,
+      "end": 301.160083,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1296.6923960000001,
-      "end": 1308.521833,
+      "start": 301.160083,
+      "end": 350.619521,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1308.521833,
-      "end": 1309.021729,
+      "start": 350.619521,
+      "end": 355.45268699999997,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1309.021729,
-      "end": 1312.111708,
+      "start": 355.45268699999997,
+      "end": 391.090937,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1312.111708,
-      "end": 1313.639333,
+      "start": 391.090937,
+      "end": 391.274604,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1313.639333,
-      "end": 1330.7862499999999,
+      "start": 391.274604,
+      "end": 419.960521,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1330.7862499999999,
-      "end": 1338.520125,
+      "start": 419.960521,
+      "end": 420.873083,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1338.520125,
-      "end": 1341.496854,
+      "start": 420.873083,
+      "end": 458.877708,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1341.496854,
-      "end": 1342.250187,
+      "start": 458.877708,
+      "end": 459.44260399999996,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1342.250187,
-      "end": 1429.479688,
+      "start": 459.44260399999996,
+      "end": 466.32975,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1429.479688,
-      "end": 1430.448042,
+      "start": 466.32975,
+      "end": 466.80725,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1430.448042,
-      "end": 1441.398271,
+      "start": 466.80725,
+      "end": 526.9140209999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1441.398271,
-      "end": 1442.7010830000002,
+      "start": 526.9140209999999,
+      "end": 528.2551040000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1442.7010830000002,
-      "end": 1788.7540829999998,
+      "start": 528.2551040000001,
+      "end": 553.455833,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1788.7540829999998,
-      "end": 1789.229583,
+      "start": 553.455833,
+      "end": 555.151687,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1789.229583,
-      "end": 1836.006271,
+      "start": 555.151687,
+      "end": 567.672146,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1836.006271,
-      "end": 1842.8485420000002,
+      "start": 567.672146,
+      "end": 567.796375,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1842.8485420000002,
-      "end": 1850.611958,
+      "start": 567.796375,
+      "end": 593.4150629999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1850.611958,
-      "end": 1851.615062,
+      "start": 593.4150629999999,
+      "end": 595.160667,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1851.615062,
-      "end": 1857.777271,
+      "start": 595.160667,
+      "end": 648.963125,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1857.777271,
-      "end": 1858.223271,
+      "start": 648.963125,
+      "end": 649.281604,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1858.223271,
-      "end": 1863.2823119999998,
+      "start": 649.281604,
+      "end": 675.9737289999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1863.2823119999998,
-      "end": 1863.8446250000002,
+      "start": 675.9737289999999,
+      "end": 676.584875,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1863.8446250000002,
-      "end": 1867.772937,
+      "start": 676.584875,
+      "end": 754.683354,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1867.772937,
-      "end": 1871.818583,
+      "start": 754.683354,
+      "end": 755.6493330000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1871.818583,
-      "end": 1874.5513329999999,
+      "start": 755.6493330000001,
+      "end": 757.804687,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1874.5513329999999,
-      "end": 1881.128375,
+      "start": 757.804687,
+      "end": 764.5352710000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1881.128375,
-      "end": 1888.5793119999998,
+      "start": 764.5352710000001,
+      "end": 774.26725,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1888.5793119999998,
-      "end": 1889.429208,
+      "start": 774.26725,
+      "end": 778.375667,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1889.429208,
-      "end": 1920.3843539999998,
+      "start": 778.375667,
+      "end": 780.7397709999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1920.3843539999998,
-      "end": 1924.2883960000001,
+      "start": 780.7397709999999,
+      "end": 780.8963120000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1924.2883960000001,
-      "end": 1998.613917,
+      "start": 780.8963120000001,
+      "end": 785.271271,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1998.613917,
-      "end": 1999.7717710000002,
+      "start": 785.271271,
+      "end": 785.3150420000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 1999.7717710000002,
-      "end": 2007.06025,
+      "start": 785.3150420000001,
+      "end": 795.132312,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2007.06025,
-      "end": 2007.648562,
+      "start": 795.132312,
+      "end": 796.474688,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2007.648562,
-      "end": 2016.2342919999999,
+      "start": 796.474688,
+      "end": 868.844083,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2016.2342919999999,
-      "end": 2020.478229,
+      "start": 868.844083,
+      "end": 870.530125,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2020.478229,
-      "end": 2025.8893329999999,
+      "start": 870.530125,
+      "end": 906.3608539999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2025.8893329999999,
-      "end": 2026.3184580000002,
+      "start": 906.3608539999999,
+      "end": 906.685646,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2026.3184580000002,
-      "end": 2028.632604,
+      "start": 906.685646,
+      "end": 938.188667,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2028.632604,
-      "end": 2033.257687,
+      "start": 938.188667,
+      "end": 938.206583,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2033.257687,
-      "end": 2072.260521,
+      "start": 938.206583,
+      "end": 952.3340629999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2072.260521,
-      "end": 2072.8336039999995,
+      "start": 952.3340629999999,
+      "end": 952.680521,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2072.8336039999995,
-      "end": 2081.0966880000005,
+      "start": 952.680521,
+      "end": 962.851896,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2081.0966880000005,
-      "end": 2081.6809789999998,
+      "start": 962.851896,
+      "end": 963.665917,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2081.6809789999998,
-      "end": 2084.9043960000004,
+      "start": 963.665917,
+      "end": 972.253104,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2084.9043960000004,
-      "end": 2098.1652919999997,
+      "start": 972.253104,
+      "end": 973.2092710000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2098.1652919999997,
-      "end": 2188.5613330000006,
+      "start": 973.2092710000001,
+      "end": 1168.644229,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2188.5613330000006,
-      "end": 2188.9789169999995,
+      "start": 1168.644229,
+      "end": 1168.801958,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2188.9789169999995,
-      "end": 2198.0602080000003,
+      "start": 1168.801958,
+      "end": 1242.28475,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2198.0602080000003,
-      "end": 2198.8170419999997,
+      "start": 1242.28475,
+      "end": 1242.624958,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2198.8170419999997,
-      "end": 2202.5500830000005,
+      "start": 1242.624958,
+      "end": 1245.144042,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2202.5500830000005,
-      "end": 2204.5783749999996,
+      "start": 1245.144042,
+      "end": 1249.167375,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2204.5783749999996,
-      "end": 2207.8971870000005,
+      "start": 1249.167375,
+      "end": 1253.346792,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2207.8971870000005,
-      "end": 2208.4274579999997,
+      "start": 1253.346792,
+      "end": 1262.822208,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2208.4274579999997,
-      "end": 2322.3467080000005,
+      "start": 1262.822208,
+      "end": 1267.332375,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2322.3467080000005,
-      "end": 2323.8857289999996,
+      "start": 1267.332375,
+      "end": 1278.225646,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2323.8857289999996,
-      "end": 2326.5069370000006,
+      "start": 1278.225646,
+      "end": 1293.4295829999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2326.5069370000006,
-      "end": 2329.2326249999996,
+      "start": 1293.4295829999999,
+      "end": 1296.742396,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2329.2326249999996,
-      "end": 2334.5678330000005,
+      "start": 1296.742396,
+      "end": 1308.471833,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2334.5678330000005,
-      "end": 2336.2352709999996,
+      "start": 1308.471833,
+      "end": 1309.071729,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2336.2352709999996,
-      "end": 2397.083062,
+      "start": 1309.071729,
+      "end": 1311.3224579999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2397.083062,
-      "end": 2397.5349169999995,
+      "start": 1311.3224579999999,
+      "end": 1313.689333,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2397.5349169999995,
-      "end": 2450.53675,
+      "start": 1313.689333,
+      "end": 1325.955104,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2450.53675,
-      "end": 2457.802875,
+      "start": 1325.955104,
+      "end": 1326.085583,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2457.802875,
-      "end": 2460.1642500000003,
+      "start": 1326.085583,
+      "end": 1330.73625,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2460.1642500000003,
-      "end": 2485.275562,
+      "start": 1330.73625,
+      "end": 1334.1795,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2485.275562,
-      "end": 2493.6579580000002,
+      "start": 1334.1795,
+      "end": 1335.869146,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2493.6579580000002,
-      "end": 2494.0842499999994,
+      "start": 1335.869146,
+      "end": 1338.570125,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2494.0842499999994,
-      "end": 2556.816063,
+      "start": 1338.570125,
+      "end": 1341.446854,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2556.816063,
-      "end": 2557.8737289999995,
+      "start": 1341.446854,
+      "end": 1342.300187,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2557.8737289999995,
-      "end": 2567.9766460000005,
+      "start": 1342.300187,
+      "end": 1345.472437,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2567.9766460000005,
-      "end": 2568.5497079999996,
+      "start": 1345.472437,
+      "end": 1347.456917,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2568.5497079999996,
-      "end": 2654.6573540000004,
+      "start": 1347.456917,
+      "end": 1411.822563,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2654.6573540000004,
-      "end": 2659.4949579999998,
+      "start": 1411.822563,
+      "end": 1412.467042,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2659.4949579999998,
-      "end": 2661.889708,
+      "start": 1412.467042,
+      "end": 1429.429688,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2661.889708,
-      "end": 2663.9998749999995,
+      "start": 1429.429688,
+      "end": 1430.498042,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2663.9998749999995,
-      "end": 2869.491104,
+      "start": 1430.498042,
+      "end": 1441.348271,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2869.491104,
-      "end": 2872.660208,
+      "start": 1441.348271,
+      "end": 1442.751083,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2872.660208,
-      "end": 2945.1051460000003,
+      "start": 1442.751083,
+      "end": 1596.8377289999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2945.1051460000003,
-      "end": 2945.807896,
+      "start": 1596.8377289999999,
+      "end": 1597.432292,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 2945.807896,
-      "end": 3036.7073330000003,
+      "start": 1597.432292,
+      "end": 1684.365083,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3036.7073330000003,
-      "end": 3037.403563,
+      "start": 1684.365083,
+      "end": 1684.481833,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3037.403563,
-      "end": 3053.5495210000004,
+      "start": 1684.481833,
+      "end": 1691.095125,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3053.5495210000004,
-      "end": 3058.7720419999996,
+      "start": 1691.095125,
+      "end": 1691.1496670000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3058.7720419999996,
-      "end": 3063.104521,
+      "start": 1691.1496670000001,
+      "end": 1788.7040829999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3063.104521,
-      "end": 3066.6338329999994,
+      "start": 1788.7040829999999,
+      "end": 1789.279583,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3066.6338329999994,
-      "end": 3084.6925420000002,
+      "start": 1789.279583,
+      "end": 1835.956271,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3084.6925420000002,
-      "end": 3086.1420419999995,
+      "start": 1835.956271,
+      "end": 1842.8985420000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3086.1420419999995,
-      "end": 3095.2856670000006,
+      "start": 1842.8985420000001,
+      "end": 1845.743792,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3095.2856670000006,
-      "end": 3098.592687,
+      "start": 1845.743792,
+      "end": 1845.940188,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3098.592687,
-      "end": 3190.3564370000004,
+      "start": 1845.940188,
+      "end": 1850.561958,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3190.3564370000004,
-      "end": 3206.835687,
+      "start": 1850.561958,
+      "end": 1851.665062,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3206.835687,
-      "end": 3210.2336040000005,
+      "start": 1851.665062,
+      "end": 1857.727271,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3210.2336040000005,
-      "end": 3212.5570829999997,
+      "start": 1857.727271,
+      "end": 1859.051688,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3212.5570829999997,
-      "end": 3218.7017080000005,
+      "start": 1859.051688,
+      "end": 1863.2323119999999,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3218.7017080000005,
-      "end": 3220.0826669999997,
+      "start": 1863.2323119999999,
+      "end": 1863.8946250000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3220.0826669999997,
-      "end": 3382.581375,
+      "start": 1863.8946250000001,
+      "end": 1867.722937,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3382.581375,
-      "end": 3393.7601039999995,
+      "start": 1867.722937,
+      "end": 1869.884021,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3393.7601039999995,
-      "end": 3403.1589580000004,
+      "start": 1869.884021,
+      "end": 1871.686687,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3403.1589580000004,
-      "end": 3420.4537499999997,
+      "start": 1871.686687,
+      "end": 1871.868583,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3420.4537499999997,
-      "end": 3426.9747500000003,
+      "start": 1871.868583,
+      "end": 1874.501333,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3426.9747500000003,
-      "end": 3427.4026249999997,
+      "start": 1874.501333,
+      "end": 1881.178375,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3427.4026249999997,
-      "end": 3430.4641670000005,
+      "start": 1881.178375,
+      "end": 1888.529312,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3430.4641670000005,
-      "end": 3439.3859379999994,
+      "start": 1888.529312,
+      "end": 1889.479208,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3439.3859379999994,
-      "end": 3450.0306040000005,
+      "start": 1889.479208,
+      "end": 1895.560146,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3450.0306040000005,
-      "end": 3451.5269999999996,
+      "start": 1895.560146,
+      "end": 1895.750875,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3451.5269999999996,
-      "end": 3599.5250210000004,
+      "start": 1895.750875,
+      "end": 1920.3343539999998,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3599.5250210000004,
-      "end": 3601.157938,
+      "start": 1920.3343539999998,
+      "end": 1924.338396,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3601.157938,
-      "end": 3608.1573540000004,
+      "start": 1924.338396,
+      "end": 1984.435333,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3608.1573540000004,
-      "end": 3610.950708,
+      "start": 1984.435333,
+      "end": 1984.480958,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3610.950708,
-      "end": 3630.8227290000004,
+      "start": 1984.480958,
+      "end": 1988.724375,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3630.8227290000004,
-      "end": 3642.8751249999996,
+      "start": 1988.724375,
+      "end": 1989.110021,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3642.8751249999996,
-      "end": 3647.1559370000004,
+      "start": 1989.110021,
+      "end": 1998.563917,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3647.1559370000004,
-      "end": 3647.5654579999996,
+      "start": 1998.563917,
+      "end": 1999.8217710000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3647.5654579999996,
-      "end": 3670.4666250000005,
+      "start": 1999.8217710000001,
+      "end": 2007.01025,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3670.4666250000005,
-      "end": 3677.1102079999996,
+      "start": 2007.01025,
+      "end": 2008.199979,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3677.1102079999996,
-      "end": 3679.3742920000004,
+      "start": 2008.199979,
+      "end": 2012.214708,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3679.3742920000004,
-      "end": 3698.068563,
+      "start": 2012.214708,
+      "end": 2012.488104,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3698.068563,
-      "end": 3727.347896,
+      "start": 2012.488104,
+      "end": 2016.184292,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3727.347896,
-      "end": 3727.8973329999994,
+      "start": 2016.184292,
+      "end": 2018.340396,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3727.8973329999994,
-      "end": 3745.273,
+      "start": 2018.340396,
+      "end": 2020.055187,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3745.273,
-      "end": 3747.642333,
+      "start": 2020.055187,
+      "end": 2020.528229,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3747.642333,
-      "end": 3752.943333,
+      "start": 2020.528229,
+      "end": 2025.839333,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3752.943333,
-      "end": 3754.5533749999995,
+      "start": 2025.839333,
+      "end": 2026.3684580000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3754.5533749999995,
-      "end": 3757.017083,
+      "start": 2026.3684580000001,
+      "end": 2028.582604,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3757.017083,
-      "end": 3759.1864169999994,
+      "start": 2028.582604,
+      "end": 2033.307687,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3759.1864169999994,
-      "end": 3770.9126250000004,
+      "start": 2033.307687,
+      "end": 2037.399958,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3770.9126250000004,
-      "end": 3774.6770619999998,
+      "start": 2037.399958,
+      "end": 2037.7526460000001,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3774.6770619999998,
-      "end": 3777.6141250000005,
+      "start": 2037.7526460000001,
+      "end": 2047.68475,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3777.6141250000005,
-      "end": 3778.051083,
+      "start": 2047.68475,
+      "end": 2048.108812,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3778.051083,
-      "end": 3781.7907920000002,
+      "start": 2048.108812,
+      "end": 2068.249542,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3781.7907920000002,
-      "end": 3785.3737289999995,
+      "start": 2068.249542,
+      "end": 2068.777479,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3785.3737289999995,
-      "end": 3788.224313,
+      "start": 2068.777479,
+      "end": 2072.210521,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3788.224313,
-      "end": 3790.0092079999995,
+      "start": 2072.210521,
+      "end": 2073.7008539999997,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3790.0092079999995,
-      "end": 3814.5823120000005,
+      "start": 2073.7008539999997,
+      "end": 2081.0466880000004,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3814.5823120000005,
-      "end": 3815.0408959999995,
+      "start": 2081.0466880000004,
+      "end": 2081.730979,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3815.0408959999995,
-      "end": 3837.977083,
+      "start": 2081.730979,
+      "end": 2084.854396,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3837.977083,
-      "end": 3838.463833,
+      "start": 2084.854396,
+      "end": 2098.215292,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3838.463833,
-      "end": 3842.1223120000004,
+      "start": 2098.215292,
+      "end": 2118.233208,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3842.1223120000004,
-      "end": 3842.5930419999995,
+      "start": 2118.233208,
+      "end": 2119.1222289999996,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3842.5930419999995,
-      "end": 3862.0497290000003,
+      "start": 2119.1222289999996,
+      "end": 2182.4435620000004,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3862.0497290000003,
-      "end": 3862.8020209999995,
+      "start": 2182.4435620000004,
+      "end": 2182.9404379999996,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3862.8020209999995,
-      "end": 3931.6172710000005,
+      "start": 2182.9404379999996,
+      "end": 2188.5113330000004,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3931.6172710000005,
-      "end": 3932.1355419999995,
+      "start": 2188.5113330000004,
+      "end": 2189.0289169999996,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3932.1355419999995,
-      "end": 3949.815312,
+      "start": 2189.0289169999996,
+      "end": 2198.010208,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3949.815312,
-      "end": 3950.277417,
+      "start": 2198.010208,
+      "end": 2198.867042,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3950.277417,
-      "end": 3977.8510000000006,
+      "start": 2198.867042,
+      "end": 2202.5000830000004,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3977.8510000000006,
-      "end": 3978.4706039999996,
+      "start": 2202.5000830000004,
+      "end": 2204.628375,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3978.4706039999996,
-      "end": 3995.5032710000005,
+      "start": 2204.628375,
+      "end": 2207.8471870000003,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3995.5032710000005,
-      "end": 3997.0908749999994,
+      "start": 2207.8471870000003,
+      "end": 2208.477458,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 3997.0908749999994,
-      "end": 4136.579542,
+      "start": 2208.477458,
+      "end": 2221.2027500000004,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 4136.579542,
-      "end": 4139.569896,
+      "start": 2221.2027500000004,
+      "end": 2221.2271459999997,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 4139.569896,
-      "end": 4300.821958,
+      "start": 2221.2271459999997,
+      "end": 2246.674188,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 4300.821958,
-      "end": 4301.240521,
+      "start": 2246.674188,
+      "end": 2247.442979,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 4301.240521,
-      "end": 4311.8335210000005,
+      "start": 2247.442979,
+      "end": 2276.7209380000004,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 4311.8335210000005,
-      "end": 4314.301082999999,
+      "start": 2276.7209380000004,
+      "end": 2278.1301249999997,
       "action": "cut",
       "source": "silence",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 4314.301082999999,
-      "end": 4332.729896000001,
+      "start": 2278.1301249999997,
+      "end": 2315.443771,
       "action": "keep",
       "source": "speech",
       "reason": "silence",
       "meta": {}
     },
     {
-      "start": 4332.729896000001,
+      "start": 2315.443771,
+      "end": 2316.6009999999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2316.6009999999997,
+      "end": 2322.2967080000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2322.2967080000003,
+      "end": 2323.935729,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2323.935729,
+      "end": 2326.4569370000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2326.4569370000004,
+      "end": 2329.282625,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2329.282625,
+      "end": 2334.5178330000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2334.5178330000003,
+      "end": 2336.2852709999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2336.2852709999997,
+      "end": 2397.033062,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2397.033062,
+      "end": 2397.5849169999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2397.5849169999997,
+      "end": 2447.2865420000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2447.2865420000003,
+      "end": 2447.3889169999998,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2447.3889169999998,
+      "end": 2450.48675,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2450.48675,
+      "end": 2457.852875,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2457.852875,
+      "end": 2460.11425,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2460.11425,
+      "end": 2463.134604,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2463.134604,
+      "end": 2465.211771,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2465.211771,
+      "end": 2485.325562,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2485.325562,
+      "end": 2487.8435000000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2487.8435000000004,
+      "end": 2487.9812079999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2487.9812079999997,
+      "end": 2493.607958,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2493.607958,
+      "end": 2494.1342499999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2494.1342499999996,
+      "end": 2499.172583,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2499.172583,
+      "end": 2499.947917,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2499.947917,
+      "end": 2506.2810210000002,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2506.2810210000002,
+      "end": 2507.1822709999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2507.1822709999997,
+      "end": 2556.766063,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2556.766063,
+      "end": 2557.9237289999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2557.9237289999996,
+      "end": 2567.9266460000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2567.9266460000003,
+      "end": 2568.5997079999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2568.5997079999997,
+      "end": 2586.6056040000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2586.6056040000003,
+      "end": 2586.6537919999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2586.6537919999996,
+      "end": 2605.4139790000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2605.4139790000004,
+      "end": 2605.487208,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2605.487208,
+      "end": 2620.5891880000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2620.5891880000004,
+      "end": 2621.135625,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2621.135625,
+      "end": 2648.992521,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2648.992521,
+      "end": 2649.1504579999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2649.1504579999996,
+      "end": 2654.607354,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2654.607354,
+      "end": 2659.544958,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2659.544958,
+      "end": 2661.839708,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2661.839708,
+      "end": 2664.0498749999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2664.0498749999997,
+      "end": 2698.660042,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2698.660042,
+      "end": 2698.9147289999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2698.9147289999996,
+      "end": 2703.9112920000002,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2703.9112920000002,
+      "end": 2704.356958,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2704.356958,
+      "end": 2708.0959380000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2708.0959380000004,
+      "end": 2708.465687,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2708.465687,
+      "end": 2761.253396,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2761.253396,
+      "end": 2761.824854,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2761.824854,
+      "end": 2788.362312,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2788.362312,
+      "end": 2789.480354,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2789.480354,
+      "end": 2866.513604,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2866.513604,
+      "end": 2866.551833,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2866.551833,
+      "end": 2868.424687,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2868.424687,
+      "end": 2872.710208,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2872.710208,
+      "end": 2913.98075,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2913.98075,
+      "end": 2914.1452289999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2914.1452289999997,
+      "end": 2945.055146,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2945.055146,
+      "end": 2945.857896,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2945.857896,
+      "end": 2990.2436460000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2990.2436460000004,
+      "end": 2990.662542,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 2990.662542,
+      "end": 3002.053479,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3002.053479,
+      "end": 3002.152771,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3002.152771,
+      "end": 3036.657333,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3036.657333,
+      "end": 3039.326271,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3039.326271,
+      "end": 3042.073146,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3042.073146,
+      "end": 3044.104583,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3044.104583,
+      "end": 3053.499521,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3053.499521,
+      "end": 3053.707583,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3053.707583,
+      "end": 3055.458375,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3055.458375,
+      "end": 3060.4003329999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3060.4003329999996,
+      "end": 3063.054521,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3063.054521,
+      "end": 3067.1896039999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3067.1896039999997,
+      "end": 3084.642542,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3084.642542,
+      "end": 3086.1920419999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3086.1920419999997,
+      "end": 3095.2356670000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3095.2356670000004,
+      "end": 3098.642687,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3098.642687,
+      "end": 3190.306437,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3190.306437,
+      "end": 3206.885687,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3206.885687,
+      "end": 3210.1836040000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3210.1836040000003,
+      "end": 3212.607083,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3212.607083,
+      "end": 3215.352083,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3215.352083,
+      "end": 3215.532042,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3215.532042,
+      "end": 3218.6517080000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3218.6517080000003,
+      "end": 3220.132667,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3220.132667,
+      "end": 3225.502667,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3225.502667,
+      "end": 3226.339563,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3226.339563,
+      "end": 3241.3818330000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3241.3818330000004,
+      "end": 3242.169208,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3242.169208,
+      "end": 3247.0216250000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3247.0216250000003,
+      "end": 3247.060688,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3247.060688,
+      "end": 3259.3477080000002,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3259.3477080000002,
+      "end": 3260.079167,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3260.079167,
+      "end": 3262.3582920000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3262.3582920000003,
+      "end": 3263.082979,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3263.082979,
+      "end": 3269.842833,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3269.842833,
+      "end": 3270.1449169999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3270.1449169999996,
+      "end": 3335.652312,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3335.652312,
+      "end": 3335.827229,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3335.827229,
+      "end": 3357.234958,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3357.234958,
+      "end": 3358.666229,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3358.666229,
+      "end": 3378.199375,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3378.199375,
+      "end": 3378.3492079999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3378.3492079999996,
+      "end": 3382.531375,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3382.531375,
+      "end": 3391.9721459999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3391.9721459999996,
+      "end": 3400.4150210000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3400.4150210000003,
+      "end": 3420.50375,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3420.50375,
+      "end": 3422.742271,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3422.742271,
+      "end": 3422.811875,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3422.811875,
+      "end": 3426.92475,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3426.92475,
+      "end": 3427.452625,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3427.452625,
+      "end": 3430.4141670000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3430.4141670000004,
+      "end": 3433.874896,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3433.874896,
+      "end": 3435.960458,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3435.960458,
+      "end": 3440.2767919999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3440.2767919999997,
+      "end": 3443.151083,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3443.151083,
+      "end": 3443.62075,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3443.62075,
+      "end": 3446.252833,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3446.252833,
+      "end": 3446.309625,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3446.309625,
+      "end": 3449.9806040000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3449.9806040000003,
+      "end": 3451.5769999999998,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3451.5769999999998,
+      "end": 3470.69975,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3470.69975,
+      "end": 3471.020854,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3471.020854,
+      "end": 3535.542563,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3535.542563,
+      "end": 3535.8849999999998,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3535.8849999999998,
+      "end": 3538.2804170000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3538.2804170000004,
+      "end": 3538.4947709999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3538.4947709999997,
+      "end": 3582.0198330000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3582.0198330000003,
+      "end": 3583.604229,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3583.604229,
+      "end": 3599.475021,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3599.475021,
+      "end": 3601.207938,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3601.207938,
+      "end": 3608.107354,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3608.107354,
+      "end": 3611.000708,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3611.000708,
+      "end": 3615.1731870000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3615.1731870000003,
+      "end": 3615.621812,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3615.621812,
+      "end": 3630.7727290000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3630.7727290000003,
+      "end": 3631.395896,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3631.395896,
+      "end": 3633.2972710000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3633.2972710000004,
+      "end": 3642.9251249999998,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3642.9251249999998,
+      "end": 3647.1059370000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3647.1059370000003,
+      "end": 3647.6154579999998,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3647.6154579999998,
+      "end": 3657.728167,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3657.728167,
+      "end": 3658.652687,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3658.652687,
+      "end": 3665.9908960000002,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3665.9908960000002,
+      "end": 3667.126812,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3667.126812,
+      "end": 3670.4166250000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3670.4166250000003,
+      "end": 3698.118563,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3698.118563,
+      "end": 3709.3393960000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3709.3393960000003,
+      "end": 3709.5998959999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3709.5998959999997,
+      "end": 3727.297896,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3727.297896,
+      "end": 3729.188229,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3729.188229,
+      "end": 3745.223,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3745.223,
+      "end": 3747.692333,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3747.692333,
+      "end": 3754.600042,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3754.600042,
+      "end": 3759.2364169999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3759.2364169999996,
+      "end": 3770.862625,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3770.862625,
+      "end": 3774.727062,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3774.727062,
+      "end": 3777.5641250000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3777.5641250000003,
+      "end": 3778.101083,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3778.101083,
+      "end": 3781.740792,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3781.740792,
+      "end": 3785.4237289999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3785.4237289999996,
+      "end": 3788.174313,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3788.174313,
+      "end": 3790.0592079999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3790.0592079999997,
+      "end": 3806.261667,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3806.261667,
+      "end": 3806.2676039999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3806.2676039999997,
+      "end": 3808.114708,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3808.114708,
+      "end": 3809.795521,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3809.795521,
+      "end": 3814.5323120000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3814.5323120000003,
+      "end": 3815.0908959999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3815.0908959999997,
+      "end": 3837.927083,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3837.927083,
+      "end": 3838.513833,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3838.513833,
+      "end": 3842.0723120000002,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3842.0723120000002,
+      "end": 3842.6430419999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3842.6430419999997,
+      "end": 3854.2498960000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3854.2498960000003,
+      "end": 3854.305292,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3854.305292,
+      "end": 3861.999729,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3861.999729,
+      "end": 3862.8520209999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3862.8520209999997,
+      "end": 3931.5672710000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3931.5672710000003,
+      "end": 3932.1855419999997,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3932.1855419999997,
+      "end": 3949.765312,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3949.765312,
+      "end": 3950.327417,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3950.327417,
+      "end": 3977.8010000000004,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3977.8010000000004,
+      "end": 3978.520604,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3978.520604,
+      "end": 3995.4532710000003,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3995.4532710000003,
+      "end": 3997.1408749999996,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 3997.1408749999996,
+      "end": 4028.854479,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4028.854479,
+      "end": 4029.651125,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4029.651125,
+      "end": 4067.160146,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4067.160146,
+      "end": 4067.257479,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4067.257479,
+      "end": 4081.5206670000002,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4081.5206670000002,
+      "end": 4082.828708,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4082.828708,
+      "end": 4122.928813,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4122.928813,
+      "end": 4123.207896,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4123.207896,
+      "end": 4136.529542,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4136.529542,
+      "end": 4139.619896,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4139.619896,
+      "end": 4141.4383960000005,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4141.4383960000005,
+      "end": 4142.082083,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4142.082083,
+      "end": 4145.4198750000005,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4145.4198750000005,
+      "end": 4145.837625,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4145.837625,
+      "end": 4210.729833,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4210.729833,
+      "end": 4210.956354,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4210.956354,
+      "end": 4236.597062,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4236.597062,
+      "end": 4236.655479,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4236.655479,
+      "end": 4283.004417,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4283.004417,
+      "end": 4283.841542,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4283.841542,
+      "end": 4292.417854,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4292.417854,
+      "end": 4292.632104,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4292.632104,
+      "end": 4300.771958,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4300.771958,
+      "end": 4301.813271,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4301.813271,
+      "end": 4311.783521,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4311.783521,
+      "end": 4314.351083,
+      "action": "cut",
+      "source": "silence",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4314.351083,
+      "end": 4332.679896000001,
+      "action": "keep",
+      "source": "speech",
+      "reason": "silence",
+      "meta": {}
+    },
+    {
+      "start": 4332.679896000001,
       "end": 4343.67,
       "action": "cut",
       "source": "silence",
@@ -1700,850 +3396,1698 @@
     }
   ],
   "duration": 4343.67,
-  "new_duration": 3955.661,
-  "cut_seconds": 388.009,
+  "new_duration": 3903.928,
+  "cut_seconds": 439.742,
   "silences": [
     {
-      "start": 5.133958,
-      "end": 8.515520999999998
+      "start": 1.970312,
+      "end": 2.296021
     },
     {
-      "start": 23.500458000000002,
-      "end": 24.420541999999998
+      "start": 5.083958,
+      "end": 5.091938
     },
     {
-      "start": 37.222812999999995,
-      "end": 39.07035400000001
+      "start": 6.82825,
+      "end": 6.973792
     },
     {
-      "start": 46.908604,
-      "end": 47.767604000000006
+      "start": 13.779583,
+      "end": 14.230146
     },
     {
-      "start": 60.065645999999994,
-      "end": 63.91354200000001
+      "start": 17.755125,
+      "end": 17.939937
     },
     {
-      "start": 70.50433299999999,
-      "end": 71.27710400000001
+      "start": 23.450458,
+      "end": 24.470542
     },
     {
-      "start": 106.68145799999999,
-      "end": 108.694979
+      "start": 28.936479000000002,
+      "end": 29.203374999999998
     },
     {
-      "start": 116.091437,
-      "end": 144.611125
+      "start": 37.172813,
+      "end": 39.120354000000006
     },
     {
-      "start": 154.64510400000003,
-      "end": 167.06431199999997
+      "start": 46.858604,
+      "end": 47.817604
     },
     {
-      "start": 173.53137500000003,
-      "end": 179.153125
+      "start": 54.423728999999994,
+      "end": 54.820021000000004
     },
     {
-      "start": 182.55747900000003,
-      "end": 188.98847899999998
+      "start": 56.847417,
+      "end": 58.247521000000006
     },
     {
-      "start": 350.66952100000003,
-      "end": 355.40268699999996
+      "start": 60.015646,
+      "end": 60.40025
     },
     {
-      "start": 420.01052100000004,
-      "end": 420.823083
+      "start": 62.196957999999995,
+      "end": 63.963542000000004
     },
     {
-      "start": 458.927708,
-      "end": 459.39260399999995
+      "start": 70.45433299999999,
+      "end": 71.327104
     },
     {
-      "start": 526.9640209999999,
-      "end": 528.2051040000001
+      "start": 106.631458,
+      "end": 108.744979
     },
     {
-      "start": 553.5058329999999,
-      "end": 554.1503960000001
+      "start": 116.041437,
+      "end": 144.661125
     },
     {
-      "start": 593.4650629999999,
-      "end": 595.110667
+      "start": 147.808875,
+      "end": 147.954458
     },
     {
-      "start": 754.733354,
-      "end": 755.5993330000001
+      "start": 154.59510400000002,
+      "end": 167.11431199999998
     },
     {
-      "start": 757.8546869999999,
-      "end": 764.4852710000001
+      "start": 173.481375,
+      "end": 179.203125
     },
     {
-      "start": 775.1671869999999,
-      "end": 778.3256670000001
+      "start": 182.50747900000002,
+      "end": 182.607271
     },
     {
-      "start": 868.8940829999999,
-      "end": 870.480125
+      "start": 184.389937,
+      "end": 186.09814599999999
     },
     {
-      "start": 972.303104,
-      "end": 973.1592710000001
+      "start": 187.899958,
+      "end": 189.038479
     },
     {
-      "start": 1245.1940419999999,
-      "end": 1249.117375
+      "start": 191.06247900000002,
+      "end": 191.17272899999998
     },
     {
-      "start": 1253.396792,
-      "end": 1262.772208
+      "start": 230.364396,
+      "end": 230.54633299999998
     },
     {
-      "start": 1267.382375,
-      "end": 1278.1756460000001
+      "start": 267.778104,
+      "end": 267.905042
     },
     {
-      "start": 1294.7472289999998,
-      "end": 1296.6923960000001
+      "start": 300.882271,
+      "end": 301.160083
     },
     {
-      "start": 1308.521833,
-      "end": 1309.021729
+      "start": 350.619521,
+      "end": 355.45268699999997
     },
     {
-      "start": 1312.111708,
-      "end": 1313.639333
+      "start": 391.090937,
+      "end": 391.274604
     },
     {
-      "start": 1330.7862499999999,
-      "end": 1338.520125
+      "start": 419.960521,
+      "end": 420.873083
     },
     {
-      "start": 1341.496854,
-      "end": 1342.250187
+      "start": 458.877708,
+      "end": 459.44260399999996
     },
     {
-      "start": 1429.479688,
-      "end": 1430.448042
+      "start": 466.32975,
+      "end": 466.80725
     },
     {
-      "start": 1441.398271,
-      "end": 1442.7010830000002
+      "start": 526.9140209999999,
+      "end": 528.2551040000001
     },
     {
-      "start": 1788.7540829999998,
-      "end": 1789.229583
+      "start": 553.455833,
+      "end": 555.151687
     },
     {
-      "start": 1836.006271,
-      "end": 1842.8485420000002
+      "start": 567.672146,
+      "end": 567.796375
     },
     {
-      "start": 1850.611958,
-      "end": 1851.615062
+      "start": 593.4150629999999,
+      "end": 595.160667
     },
     {
-      "start": 1857.777271,
-      "end": 1858.223271
+      "start": 648.963125,
+      "end": 649.281604
     },
     {
-      "start": 1863.2823119999998,
-      "end": 1863.8446250000002
+      "start": 675.9737289999999,
+      "end": 676.584875
     },
     {
-      "start": 1867.772937,
-      "end": 1871.818583
+      "start": 754.683354,
+      "end": 755.6493330000001
     },
     {
-      "start": 1874.5513329999999,
-      "end": 1881.128375
+      "start": 757.804687,
+      "end": 764.5352710000001
     },
     {
-      "start": 1888.5793119999998,
-      "end": 1889.429208
+      "start": 774.26725,
+      "end": 778.375667
     },
     {
-      "start": 1920.3843539999998,
-      "end": 1924.2883960000001
+      "start": 780.7397709999999,
+      "end": 780.8963120000001
     },
     {
-      "start": 1998.613917,
-      "end": 1999.7717710000002
+      "start": 785.271271,
+      "end": 785.3150420000001
     },
     {
-      "start": 2007.06025,
-      "end": 2007.648562
+      "start": 795.132312,
+      "end": 796.474688
     },
     {
-      "start": 2016.2342919999999,
-      "end": 2020.478229
+      "start": 868.844083,
+      "end": 870.530125
     },
     {
-      "start": 2025.8893329999999,
-      "end": 2026.3184580000002
+      "start": 906.3608539999999,
+      "end": 906.685646
     },
     {
-      "start": 2028.632604,
-      "end": 2033.257687
+      "start": 938.188667,
+      "end": 938.206583
     },
     {
-      "start": 2072.260521,
-      "end": 2072.8336039999995
+      "start": 952.3340629999999,
+      "end": 952.680521
     },
     {
-      "start": 2081.0966880000005,
-      "end": 2081.6809789999998
+      "start": 962.851896,
+      "end": 963.665917
     },
     {
-      "start": 2084.9043960000004,
-      "end": 2098.1652919999997
+      "start": 972.253104,
+      "end": 973.2092710000001
     },
     {
-      "start": 2188.5613330000006,
-      "end": 2188.9789169999995
+      "start": 1168.644229,
+      "end": 1168.801958
     },
     {
-      "start": 2198.0602080000003,
-      "end": 2198.8170419999997
+      "start": 1242.28475,
+      "end": 1242.624958
     },
     {
-      "start": 2202.5500830000005,
-      "end": 2204.5783749999996
+      "start": 1245.144042,
+      "end": 1249.167375
     },
     {
-      "start": 2207.8971870000005,
-      "end": 2208.4274579999997
+      "start": 1253.346792,
+      "end": 1262.822208
     },
     {
-      "start": 2322.3467080000005,
-      "end": 2323.8857289999996
+      "start": 1267.332375,
+      "end": 1278.225646
     },
     {
-      "start": 2326.5069370000006,
-      "end": 2329.2326249999996
+      "start": 1293.4295829999999,
+      "end": 1296.742396
     },
     {
-      "start": 2334.5678330000005,
-      "end": 2336.2352709999996
+      "start": 1308.471833,
+      "end": 1309.071729
     },
     {
-      "start": 2397.083062,
-      "end": 2397.5349169999995
+      "start": 1311.3224579999999,
+      "end": 1313.689333
     },
     {
-      "start": 2450.53675,
-      "end": 2457.802875
+      "start": 1325.955104,
+      "end": 1326.085583
     },
     {
-      "start": 2460.1642500000003,
-      "end": 2485.275562
+      "start": 1330.73625,
+      "end": 1334.1795
     },
     {
-      "start": 2493.6579580000002,
-      "end": 2494.0842499999994
+      "start": 1335.869146,
+      "end": 1338.570125
     },
     {
-      "start": 2556.816063,
-      "end": 2557.8737289999995
+      "start": 1341.446854,
+      "end": 1342.300187
     },
     {
-      "start": 2567.9766460000005,
-      "end": 2568.5497079999996
+      "start": 1345.472437,
+      "end": 1347.456917
     },
     {
-      "start": 2654.6573540000004,
-      "end": 2659.4949579999998
+      "start": 1411.822563,
+      "end": 1412.467042
     },
     {
-      "start": 2661.889708,
-      "end": 2663.9998749999995
+      "start": 1429.429688,
+      "end": 1430.498042
     },
     {
-      "start": 2869.491104,
-      "end": 2872.660208
+      "start": 1441.348271,
+      "end": 1442.751083
     },
     {
-      "start": 2945.1051460000003,
-      "end": 2945.807896
+      "start": 1596.8377289999999,
+      "end": 1597.432292
     },
     {
-      "start": 3036.7073330000003,
-      "end": 3037.403563
+      "start": 1684.365083,
+      "end": 1684.481833
     },
     {
-      "start": 3053.5495210000004,
-      "end": 3058.7720419999996
+      "start": 1691.095125,
+      "end": 1691.1496670000001
     },
     {
-      "start": 3063.104521,
-      "end": 3066.6338329999994
+      "start": 1788.7040829999999,
+      "end": 1789.279583
     },
     {
-      "start": 3084.6925420000002,
-      "end": 3086.1420419999995
+      "start": 1835.956271,
+      "end": 1842.8985420000001
     },
     {
-      "start": 3095.2856670000006,
-      "end": 3098.592687
+      "start": 1845.743792,
+      "end": 1845.940188
     },
     {
-      "start": 3190.3564370000004,
-      "end": 3206.835687
+      "start": 1850.561958,
+      "end": 1851.665062
     },
     {
-      "start": 3210.2336040000005,
-      "end": 3212.5570829999997
+      "start": 1857.727271,
+      "end": 1859.051688
     },
     {
-      "start": 3218.7017080000005,
-      "end": 3220.0826669999997
+      "start": 1863.2323119999999,
+      "end": 1863.8946250000001
     },
     {
-      "start": 3382.581375,
-      "end": 3393.7601039999995
+      "start": 1867.722937,
+      "end": 1869.884021
     },
     {
-      "start": 3403.1589580000004,
-      "end": 3420.4537499999997
+      "start": 1871.686687,
+      "end": 1871.868583
     },
     {
-      "start": 3426.9747500000003,
-      "end": 3427.4026249999997
+      "start": 1874.501333,
+      "end": 1881.178375
     },
     {
-      "start": 3430.4641670000005,
-      "end": 3439.3859379999994
+      "start": 1888.529312,
+      "end": 1889.479208
     },
     {
-      "start": 3450.0306040000005,
-      "end": 3451.5269999999996
+      "start": 1895.560146,
+      "end": 1895.750875
     },
     {
-      "start": 3599.5250210000004,
-      "end": 3601.157938
+      "start": 1920.3343539999998,
+      "end": 1924.338396
     },
     {
-      "start": 3608.1573540000004,
-      "end": 3610.950708
+      "start": 1984.435333,
+      "end": 1984.480958
     },
     {
-      "start": 3630.8227290000004,
-      "end": 3642.8751249999996
+      "start": 1988.724375,
+      "end": 1989.110021
     },
     {
-      "start": 3647.1559370000004,
-      "end": 3647.5654579999996
+      "start": 1998.563917,
+      "end": 1999.8217710000001
     },
     {
-      "start": 3670.4666250000005,
-      "end": 3677.1102079999996
+      "start": 2007.01025,
+      "end": 2008.199979
     },
     {
-      "start": 3679.3742920000004,
-      "end": 3698.068563
+      "start": 2012.214708,
+      "end": 2012.488104
     },
     {
-      "start": 3727.347896,
-      "end": 3727.8973329999994
+      "start": 2016.184292,
+      "end": 2018.340396
     },
     {
-      "start": 3745.273,
-      "end": 3747.642333
+      "start": 2020.055187,
+      "end": 2020.528229
     },
     {
-      "start": 3752.943333,
-      "end": 3754.5533749999995
+      "start": 2025.839333,
+      "end": 2026.3684580000001
     },
     {
-      "start": 3757.017083,
-      "end": 3759.1864169999994
+      "start": 2028.582604,
+      "end": 2033.307687
     },
     {
-      "start": 3770.9126250000004,
-      "end": 3774.6770619999998
+      "start": 2037.399958,
+      "end": 2037.7526460000001
     },
     {
-      "start": 3777.6141250000005,
-      "end": 3778.051083
+      "start": 2047.68475,
+      "end": 2048.108812
     },
     {
-      "start": 3781.7907920000002,
-      "end": 3785.3737289999995
+      "start": 2068.249542,
+      "end": 2068.777479
     },
     {
-      "start": 3788.224313,
-      "end": 3790.0092079999995
+      "start": 2072.210521,
+      "end": 2073.7008539999997
     },
     {
-      "start": 3814.5823120000005,
-      "end": 3815.0408959999995
+      "start": 2081.0466880000004,
+      "end": 2081.730979
     },
     {
-      "start": 3837.977083,
-      "end": 3838.463833
+      "start": 2084.854396,
+      "end": 2098.215292
     },
     {
-      "start": 3842.1223120000004,
-      "end": 3842.5930419999995
+      "start": 2118.233208,
+      "end": 2119.1222289999996
     },
     {
-      "start": 3862.0497290000003,
-      "end": 3862.8020209999995
+      "start": 2182.4435620000004,
+      "end": 2182.9404379999996
     },
     {
-      "start": 3931.6172710000005,
-      "end": 3932.1355419999995
+      "start": 2188.5113330000004,
+      "end": 2189.0289169999996
     },
     {
-      "start": 3949.815312,
-      "end": 3950.277417
+      "start": 2198.010208,
+      "end": 2198.867042
     },
     {
-      "start": 3977.8510000000006,
-      "end": 3978.4706039999996
+      "start": 2202.5000830000004,
+      "end": 2204.628375
     },
     {
-      "start": 3995.5032710000005,
-      "end": 3997.0908749999994
+      "start": 2207.8471870000003,
+      "end": 2208.477458
     },
     {
-      "start": 4136.579542,
-      "end": 4139.569896
+      "start": 2221.2027500000004,
+      "end": 2221.2271459999997
     },
     {
-      "start": 4300.821958,
-      "end": 4301.240521
+      "start": 2246.674188,
+      "end": 2247.442979
     },
     {
-      "start": 4311.8335210000005,
-      "end": 4314.301082999999
+      "start": 2276.7209380000004,
+      "end": 2278.1301249999997
     },
     {
-      "start": 4332.729896000001,
+      "start": 2315.443771,
+      "end": 2316.6009999999997
+    },
+    {
+      "start": 2322.2967080000003,
+      "end": 2323.935729
+    },
+    {
+      "start": 2326.4569370000004,
+      "end": 2329.282625
+    },
+    {
+      "start": 2334.5178330000003,
+      "end": 2336.2852709999997
+    },
+    {
+      "start": 2397.033062,
+      "end": 2397.5849169999997
+    },
+    {
+      "start": 2447.2865420000003,
+      "end": 2447.3889169999998
+    },
+    {
+      "start": 2450.48675,
+      "end": 2457.852875
+    },
+    {
+      "start": 2460.11425,
+      "end": 2463.134604
+    },
+    {
+      "start": 2465.211771,
+      "end": 2485.325562
+    },
+    {
+      "start": 2487.8435000000004,
+      "end": 2487.9812079999997
+    },
+    {
+      "start": 2493.607958,
+      "end": 2494.1342499999996
+    },
+    {
+      "start": 2499.172583,
+      "end": 2499.947917
+    },
+    {
+      "start": 2506.2810210000002,
+      "end": 2507.1822709999997
+    },
+    {
+      "start": 2556.766063,
+      "end": 2557.9237289999996
+    },
+    {
+      "start": 2567.9266460000003,
+      "end": 2568.5997079999997
+    },
+    {
+      "start": 2586.6056040000003,
+      "end": 2586.6537919999996
+    },
+    {
+      "start": 2605.4139790000004,
+      "end": 2605.487208
+    },
+    {
+      "start": 2620.5891880000004,
+      "end": 2621.135625
+    },
+    {
+      "start": 2648.992521,
+      "end": 2649.1504579999996
+    },
+    {
+      "start": 2654.607354,
+      "end": 2659.544958
+    },
+    {
+      "start": 2661.839708,
+      "end": 2664.0498749999997
+    },
+    {
+      "start": 2698.660042,
+      "end": 2698.9147289999996
+    },
+    {
+      "start": 2703.9112920000002,
+      "end": 2704.356958
+    },
+    {
+      "start": 2708.0959380000004,
+      "end": 2708.465687
+    },
+    {
+      "start": 2761.253396,
+      "end": 2761.824854
+    },
+    {
+      "start": 2788.362312,
+      "end": 2789.480354
+    },
+    {
+      "start": 2866.513604,
+      "end": 2866.551833
+    },
+    {
+      "start": 2868.424687,
+      "end": 2872.710208
+    },
+    {
+      "start": 2913.98075,
+      "end": 2914.1452289999997
+    },
+    {
+      "start": 2945.055146,
+      "end": 2945.857896
+    },
+    {
+      "start": 2990.2436460000004,
+      "end": 2990.662542
+    },
+    {
+      "start": 3002.053479,
+      "end": 3002.152771
+    },
+    {
+      "start": 3036.657333,
+      "end": 3039.326271
+    },
+    {
+      "start": 3042.073146,
+      "end": 3044.104583
+    },
+    {
+      "start": 3053.499521,
+      "end": 3053.707583
+    },
+    {
+      "start": 3055.458375,
+      "end": 3060.4003329999996
+    },
+    {
+      "start": 3063.054521,
+      "end": 3067.1896039999997
+    },
+    {
+      "start": 3084.642542,
+      "end": 3086.1920419999997
+    },
+    {
+      "start": 3095.2356670000004,
+      "end": 3098.642687
+    },
+    {
+      "start": 3190.306437,
+      "end": 3206.885687
+    },
+    {
+      "start": 3210.1836040000003,
+      "end": 3212.607083
+    },
+    {
+      "start": 3215.352083,
+      "end": 3215.532042
+    },
+    {
+      "start": 3218.6517080000003,
+      "end": 3220.132667
+    },
+    {
+      "start": 3225.502667,
+      "end": 3226.339563
+    },
+    {
+      "start": 3241.3818330000004,
+      "end": 3242.169208
+    },
+    {
+      "start": 3247.0216250000003,
+      "end": 3247.060688
+    },
+    {
+      "start": 3259.3477080000002,
+      "end": 3260.079167
+    },
+    {
+      "start": 3262.3582920000003,
+      "end": 3263.082979
+    },
+    {
+      "start": 3269.842833,
+      "end": 3270.1449169999996
+    },
+    {
+      "start": 3335.652312,
+      "end": 3335.827229
+    },
+    {
+      "start": 3357.234958,
+      "end": 3358.666229
+    },
+    {
+      "start": 3378.199375,
+      "end": 3378.3492079999996
+    },
+    {
+      "start": 3382.531375,
+      "end": 3391.9721459999996
+    },
+    {
+      "start": 3400.4150210000003,
+      "end": 3420.50375
+    },
+    {
+      "start": 3422.742271,
+      "end": 3422.811875
+    },
+    {
+      "start": 3426.92475,
+      "end": 3427.452625
+    },
+    {
+      "start": 3430.4141670000004,
+      "end": 3433.874896
+    },
+    {
+      "start": 3435.960458,
+      "end": 3440.2767919999997
+    },
+    {
+      "start": 3443.151083,
+      "end": 3443.62075
+    },
+    {
+      "start": 3446.252833,
+      "end": 3446.309625
+    },
+    {
+      "start": 3449.9806040000003,
+      "end": 3451.5769999999998
+    },
+    {
+      "start": 3470.69975,
+      "end": 3471.020854
+    },
+    {
+      "start": 3535.542563,
+      "end": 3535.8849999999998
+    },
+    {
+      "start": 3538.2804170000004,
+      "end": 3538.4947709999997
+    },
+    {
+      "start": 3582.0198330000003,
+      "end": 3583.604229
+    },
+    {
+      "start": 3599.475021,
+      "end": 3601.207938
+    },
+    {
+      "start": 3608.107354,
+      "end": 3611.000708
+    },
+    {
+      "start": 3615.1731870000003,
+      "end": 3615.621812
+    },
+    {
+      "start": 3630.7727290000003,
+      "end": 3631.395896
+    },
+    {
+      "start": 3633.2972710000004,
+      "end": 3642.9251249999998
+    },
+    {
+      "start": 3647.1059370000003,
+      "end": 3647.6154579999998
+    },
+    {
+      "start": 3657.728167,
+      "end": 3658.652687
+    },
+    {
+      "start": 3665.9908960000002,
+      "end": 3667.126812
+    },
+    {
+      "start": 3670.4166250000003,
+      "end": 3698.118563
+    },
+    {
+      "start": 3709.3393960000003,
+      "end": 3709.5998959999997
+    },
+    {
+      "start": 3727.297896,
+      "end": 3729.188229
+    },
+    {
+      "start": 3745.223,
+      "end": 3747.692333
+    },
+    {
+      "start": 3754.600042,
+      "end": 3759.2364169999996
+    },
+    {
+      "start": 3770.862625,
+      "end": 3774.727062
+    },
+    {
+      "start": 3777.5641250000003,
+      "end": 3778.101083
+    },
+    {
+      "start": 3781.740792,
+      "end": 3785.4237289999996
+    },
+    {
+      "start": 3788.174313,
+      "end": 3790.0592079999997
+    },
+    {
+      "start": 3806.261667,
+      "end": 3806.2676039999997
+    },
+    {
+      "start": 3808.114708,
+      "end": 3809.795521
+    },
+    {
+      "start": 3814.5323120000003,
+      "end": 3815.0908959999997
+    },
+    {
+      "start": 3837.927083,
+      "end": 3838.513833
+    },
+    {
+      "start": 3842.0723120000002,
+      "end": 3842.6430419999997
+    },
+    {
+      "start": 3854.2498960000003,
+      "end": 3854.305292
+    },
+    {
+      "start": 3861.999729,
+      "end": 3862.8520209999997
+    },
+    {
+      "start": 3931.5672710000003,
+      "end": 3932.1855419999997
+    },
+    {
+      "start": 3949.765312,
+      "end": 3950.327417
+    },
+    {
+      "start": 3977.8010000000004,
+      "end": 3978.520604
+    },
+    {
+      "start": 3995.4532710000003,
+      "end": 3997.1408749999996
+    },
+    {
+      "start": 4028.854479,
+      "end": 4029.651125
+    },
+    {
+      "start": 4067.160146,
+      "end": 4067.257479
+    },
+    {
+      "start": 4081.5206670000002,
+      "end": 4082.828708
+    },
+    {
+      "start": 4122.928813,
+      "end": 4123.207896
+    },
+    {
+      "start": 4136.529542,
+      "end": 4139.619896
+    },
+    {
+      "start": 4141.4383960000005,
+      "end": 4142.082083
+    },
+    {
+      "start": 4145.4198750000005,
+      "end": 4145.837625
+    },
+    {
+      "start": 4210.729833,
+      "end": 4210.956354
+    },
+    {
+      "start": 4236.597062,
+      "end": 4236.655479
+    },
+    {
+      "start": 4283.004417,
+      "end": 4283.841542
+    },
+    {
+      "start": 4292.417854,
+      "end": 4292.632104
+    },
+    {
+      "start": 4300.771958,
+      "end": 4301.813271
+    },
+    {
+      "start": 4311.783521,
+      "end": 4314.351083
+    },
+    {
+      "start": 4332.679896000001,
       "end": 4343.67
     }
   ],
   "kept": [
     {
       "start": 0.0,
-      "end": 5.133958
+      "end": 1.970312
     },
     {
-      "start": 8.515520999999998,
-      "end": 23.500458000000002
+      "start": 2.296021,
+      "end": 5.083958
     },
     {
-      "start": 24.420541999999998,
-      "end": 37.222812999999995
+      "start": 5.091938,
+      "end": 6.82825
     },
     {
-      "start": 39.07035400000001,
-      "end": 46.908604
+      "start": 6.973792,
+      "end": 13.779583
     },
     {
-      "start": 47.767604000000006,
-      "end": 60.065645999999994
+      "start": 14.230146,
+      "end": 17.755125
     },
     {
-      "start": 63.91354200000001,
-      "end": 70.50433299999999
+      "start": 17.939937,
+      "end": 23.450458
     },
     {
-      "start": 71.27710400000001,
-      "end": 106.68145799999999
+      "start": 24.470542,
+      "end": 28.936479000000002
     },
     {
-      "start": 108.694979,
-      "end": 116.091437
+      "start": 29.203374999999998,
+      "end": 37.172813
     },
     {
-      "start": 144.611125,
-      "end": 154.64510400000003
+      "start": 39.120354000000006,
+      "end": 46.858604
     },
     {
-      "start": 167.06431199999997,
-      "end": 173.53137500000003
+      "start": 47.817604,
+      "end": 54.423728999999994
     },
     {
-      "start": 179.153125,
-      "end": 182.55747900000003
+      "start": 54.820021000000004,
+      "end": 56.847417
     },
     {
-      "start": 188.98847899999998,
-      "end": 350.66952100000003
+      "start": 58.247521000000006,
+      "end": 60.015646
     },
     {
-      "start": 355.40268699999996,
-      "end": 420.01052100000004
+      "start": 60.40025,
+      "end": 62.196957999999995
     },
     {
-      "start": 420.823083,
-      "end": 458.927708
+      "start": 63.963542000000004,
+      "end": 70.45433299999999
     },
     {
-      "start": 459.39260399999995,
-      "end": 526.9640209999999
+      "start": 71.327104,
+      "end": 106.631458
     },
     {
-      "start": 528.2051040000001,
-      "end": 553.5058329999999
+      "start": 108.744979,
+      "end": 116.041437
     },
     {
-      "start": 554.1503960000001,
-      "end": 593.4650629999999
+      "start": 144.661125,
+      "end": 147.808875
     },
     {
-      "start": 595.110667,
-      "end": 754.733354
+      "start": 147.954458,
+      "end": 154.59510400000002
     },
     {
-      "start": 755.5993330000001,
-      "end": 757.8546869999999
+      "start": 167.11431199999998,
+      "end": 173.481375
     },
     {
-      "start": 764.4852710000001,
-      "end": 775.1671869999999
+      "start": 179.203125,
+      "end": 182.50747900000002
     },
     {
-      "start": 778.3256670000001,
-      "end": 868.8940829999999
+      "start": 182.607271,
+      "end": 184.389937
     },
     {
-      "start": 870.480125,
-      "end": 972.303104
+      "start": 186.09814599999999,
+      "end": 187.899958
     },
     {
-      "start": 973.1592710000001,
-      "end": 1245.1940419999999
+      "start": 189.038479,
+      "end": 191.06247900000002
     },
     {
-      "start": 1249.117375,
-      "end": 1253.396792
+      "start": 191.17272899999998,
+      "end": 230.364396
     },
     {
-      "start": 1262.772208,
-      "end": 1267.382375
+      "start": 230.54633299999998,
+      "end": 267.778104
     },
     {
-      "start": 1278.1756460000001,
-      "end": 1294.7472289999998
+      "start": 267.905042,
+      "end": 300.882271
     },
     {
-      "start": 1296.6923960000001,
-      "end": 1308.521833
+      "start": 301.160083,
+      "end": 350.619521
     },
     {
-      "start": 1309.021729,
-      "end": 1312.111708
+      "start": 355.45268699999997,
+      "end": 391.090937
     },
     {
-      "start": 1313.639333,
-      "end": 1330.7862499999999
+      "start": 391.274604,
+      "end": 419.960521
     },
     {
-      "start": 1338.520125,
-      "end": 1341.496854
+      "start": 420.873083,
+      "end": 458.877708
     },
     {
-      "start": 1342.250187,
-      "end": 1429.479688
+      "start": 459.44260399999996,
+      "end": 466.32975
     },
     {
-      "start": 1430.448042,
-      "end": 1441.398271
+      "start": 466.80725,
+      "end": 526.9140209999999
     },
     {
-      "start": 1442.7010830000002,
-      "end": 1788.7540829999998
+      "start": 528.2551040000001,
+      "end": 553.455833
     },
     {
-      "start": 1789.229583,
-      "end": 1836.006271
+      "start": 555.151687,
+      "end": 567.672146
     },
     {
-      "start": 1842.8485420000002,
-      "end": 1850.611958
+      "start": 567.796375,
+      "end": 593.4150629999999
     },
     {
-      "start": 1851.615062,
-      "end": 1857.777271
+      "start": 595.160667,
+      "end": 648.963125
     },
     {
-      "start": 1858.223271,
-      "end": 1863.2823119999998
+      "start": 649.281604,
+      "end": 675.9737289999999
     },
     {
-      "start": 1863.8446250000002,
-      "end": 1867.772937
+      "start": 676.584875,
+      "end": 754.683354
     },
     {
-      "start": 1871.818583,
-      "end": 1874.5513329999999
+      "start": 755.6493330000001,
+      "end": 757.804687
     },
     {
-      "start": 1881.128375,
-      "end": 1888.5793119999998
+      "start": 764.5352710000001,
+      "end": 774.26725
     },
     {
-      "start": 1889.429208,
-      "end": 1920.3843539999998
+      "start": 778.375667,
+      "end": 780.7397709999999
     },
     {
-      "start": 1924.2883960000001,
-      "end": 1998.613917
+      "start": 780.8963120000001,
+      "end": 785.271271
     },
     {
-      "start": 1999.7717710000002,
-      "end": 2007.06025
+      "start": 785.3150420000001,
+      "end": 795.132312
     },
     {
-      "start": 2007.648562,
-      "end": 2016.2342919999999
+      "start": 796.474688,
+      "end": 868.844083
     },
     {
-      "start": 2020.478229,
-      "end": 2025.8893329999999
+      "start": 870.530125,
+      "end": 906.3608539999999
     },
     {
-      "start": 2026.3184580000002,
-      "end": 2028.632604
+      "start": 906.685646,
+      "end": 938.188667
     },
     {
-      "start": 2033.257687,
-      "end": 2072.260521
+      "start": 938.206583,
+      "end": 952.3340629999999
     },
     {
-      "start": 2072.8336039999995,
-      "end": 2081.0966880000005
+      "start": 952.680521,
+      "end": 962.851896
     },
     {
-      "start": 2081.6809789999998,
-      "end": 2084.9043960000004
+      "start": 963.665917,
+      "end": 972.253104
     },
     {
-      "start": 2098.1652919999997,
-      "end": 2188.5613330000006
+      "start": 973.2092710000001,
+      "end": 1168.644229
     },
     {
-      "start": 2188.9789169999995,
-      "end": 2198.0602080000003
+      "start": 1168.801958,
+      "end": 1242.28475
     },
     {
-      "start": 2198.8170419999997,
-      "end": 2202.5500830000005
+      "start": 1242.624958,
+      "end": 1245.144042
     },
     {
-      "start": 2204.5783749999996,
-      "end": 2207.8971870000005
+      "start": 1249.167375,
+      "end": 1253.346792
     },
     {
-      "start": 2208.4274579999997,
-      "end": 2322.3467080000005
+      "start": 1262.822208,
+      "end": 1267.332375
     },
     {
-      "start": 2323.8857289999996,
-      "end": 2326.5069370000006
+      "start": 1278.225646,
+      "end": 1293.4295829999999
     },
     {
-      "start": 2329.2326249999996,
-      "end": 2334.5678330000005
+      "start": 1296.742396,
+      "end": 1308.471833
     },
     {
-      "start": 2336.2352709999996,
-      "end": 2397.083062
+      "start": 1309.071729,
+      "end": 1311.3224579999999
     },
     {
-      "start": 2397.5349169999995,
-      "end": 2450.53675
+      "start": 1313.689333,
+      "end": 1325.955104
     },
     {
-      "start": 2457.802875,
-      "end": 2460.1642500000003
+      "start": 1326.085583,
+      "end": 1330.73625
     },
     {
-      "start": 2485.275562,
-      "end": 2493.6579580000002
+      "start": 1334.1795,
+      "end": 1335.869146
     },
     {
-      "start": 2494.0842499999994,
-      "end": 2556.816063
+      "start": 1338.570125,
+      "end": 1341.446854
     },
     {
-      "start": 2557.8737289999995,
-      "end": 2567.9766460000005
+      "start": 1342.300187,
+      "end": 1345.472437
     },
     {
-      "start": 2568.5497079999996,
-      "end": 2654.6573540000004
+      "start": 1347.456917,
+      "end": 1411.822563
     },
     {
-      "start": 2659.4949579999998,
-      "end": 2661.889708
+      "start": 1412.467042,
+      "end": 1429.429688
     },
     {
-      "start": 2663.9998749999995,
-      "end": 2869.491104
+      "start": 1430.498042,
+      "end": 1441.348271
     },
     {
-      "start": 2872.660208,
-      "end": 2945.1051460000003
+      "start": 1442.751083,
+      "end": 1596.8377289999999
     },
     {
-      "start": 2945.807896,
-      "end": 3036.7073330000003
+      "start": 1597.432292,
+      "end": 1684.365083
     },
     {
-      "start": 3037.403563,
-      "end": 3053.5495210000004
+      "start": 1684.481833,
+      "end": 1691.095125
     },
     {
-      "start": 3058.7720419999996,
-      "end": 3063.104521
+      "start": 1691.1496670000001,
+      "end": 1788.7040829999999
     },
     {
-      "start": 3066.6338329999994,
-      "end": 3084.6925420000002
+      "start": 1789.279583,
+      "end": 1835.956271
     },
     {
-      "start": 3086.1420419999995,
-      "end": 3095.2856670000006
+      "start": 1842.8985420000001,
+      "end": 1845.743792
     },
     {
-      "start": 3098.592687,
-      "end": 3190.3564370000004
+      "start": 1845.940188,
+      "end": 1850.561958
     },
     {
-      "start": 3206.835687,
-      "end": 3210.2336040000005
+      "start": 1851.665062,
+      "end": 1857.727271
     },
     {
-      "start": 3212.5570829999997,
-      "end": 3218.7017080000005
+      "start": 1859.051688,
+      "end": 1863.2323119999999
     },
     {
-      "start": 3220.0826669999997,
-      "end": 3382.581375
+      "start": 1863.8946250000001,
+      "end": 1867.722937
     },
     {
-      "start": 3393.7601039999995,
-      "end": 3403.1589580000004
+      "start": 1869.884021,
+      "end": 1871.686687
     },
     {
-      "start": 3420.4537499999997,
-      "end": 3426.9747500000003
+      "start": 1871.868583,
+      "end": 1874.501333
     },
     {
-      "start": 3427.4026249999997,
-      "end": 3430.4641670000005
+      "start": 1881.178375,
+      "end": 1888.529312
     },
     {
-      "start": 3439.3859379999994,
-      "end": 3450.0306040000005
+      "start": 1889.479208,
+      "end": 1895.560146
     },
     {
-      "start": 3451.5269999999996,
-      "end": 3599.5250210000004
+      "start": 1895.750875,
+      "end": 1920.3343539999998
     },
     {
-      "start": 3601.157938,
-      "end": 3608.1573540000004
+      "start": 1924.338396,
+      "end": 1984.435333
     },
     {
-      "start": 3610.950708,
-      "end": 3630.8227290000004
+      "start": 1984.480958,
+      "end": 1988.724375
     },
     {
-      "start": 3642.8751249999996,
-      "end": 3647.1559370000004
+      "start": 1989.110021,
+      "end": 1998.563917
     },
     {
-      "start": 3647.5654579999996,
-      "end": 3670.4666250000005
+      "start": 1999.8217710000001,
+      "end": 2007.01025
     },
     {
-      "start": 3677.1102079999996,
-      "end": 3679.3742920000004
+      "start": 2008.199979,
+      "end": 2012.214708
     },
     {
-      "start": 3698.068563,
-      "end": 3727.347896
+      "start": 2012.488104,
+      "end": 2016.184292
     },
     {
-      "start": 3727.8973329999994,
-      "end": 3745.273
+      "start": 2018.340396,
+      "end": 2020.055187
     },
     {
-      "start": 3747.642333,
-      "end": 3752.943333
+      "start": 2020.528229,
+      "end": 2025.839333
     },
     {
-      "start": 3754.5533749999995,
-      "end": 3757.017083
+      "start": 2026.3684580000001,
+      "end": 2028.582604
     },
     {
-      "start": 3759.1864169999994,
-      "end": 3770.9126250000004
+      "start": 2033.307687,
+      "end": 2037.399958
     },
     {
-      "start": 3774.6770619999998,
-      "end": 3777.6141250000005
+      "start": 2037.7526460000001,
+      "end": 2047.68475
     },
     {
-      "start": 3778.051083,
-      "end": 3781.7907920000002
+      "start": 2048.108812,
+      "end": 2068.249542
     },
     {
-      "start": 3785.3737289999995,
-      "end": 3788.224313
+      "start": 2068.777479,
+      "end": 2072.210521
     },
     {
-      "start": 3790.0092079999995,
-      "end": 3814.5823120000005
+      "start": 2073.7008539999997,
+      "end": 2081.0466880000004
     },
     {
-      "start": 3815.0408959999995,
-      "end": 3837.977083
+      "start": 2081.730979,
+      "end": 2084.854396
     },
     {
-      "start": 3838.463833,
-      "end": 3842.1223120000004
+      "start": 2098.215292,
+      "end": 2118.233208
     },
     {
-      "start": 3842.5930419999995,
-      "end": 3862.0497290000003
+      "start": 2119.1222289999996,
+      "end": 2182.4435620000004
     },
     {
-      "start": 3862.8020209999995,
-      "end": 3931.6172710000005
+      "start": 2182.9404379999996,
+      "end": 2188.5113330000004
     },
     {
-      "start": 3932.1355419999995,
-      "end": 3949.815312
+      "start": 2189.0289169999996,
+      "end": 2198.010208
     },
     {
-      "start": 3950.277417,
-      "end": 3977.8510000000006
+      "start": 2198.867042,
+      "end": 2202.5000830000004
     },
     {
-      "start": 3978.4706039999996,
-      "end": 3995.5032710000005
+      "start": 2204.628375,
+      "end": 2207.8471870000003
     },
     {
-      "start": 3997.0908749999994,
-      "end": 4136.579542
+      "start": 2208.477458,
+      "end": 2221.2027500000004
     },
     {
-      "start": 4139.569896,
-      "end": 4300.821958
+      "start": 2221.2271459999997,
+      "end": 2246.674188
     },
     {
-      "start": 4301.240521,
-      "end": 4311.8335210000005
+      "start": 2247.442979,
+      "end": 2276.7209380000004
     },
     {
-      "start": 4314.301082999999,
-      "end": 4332.729896000001
+      "start": 2278.1301249999997,
+      "end": 2315.443771
+    },
+    {
+      "start": 2316.6009999999997,
+      "end": 2322.2967080000003
+    },
+    {
+      "start": 2323.935729,
+      "end": 2326.4569370000004
+    },
+    {
+      "start": 2329.282625,
+      "end": 2334.5178330000003
+    },
+    {
+      "start": 2336.2852709999997,
+      "end": 2397.033062
+    },
+    {
+      "start": 2397.5849169999997,
+      "end": 2447.2865420000003
+    },
+    {
+      "start": 2447.3889169999998,
+      "end": 2450.48675
+    },
+    {
+      "start": 2457.852875,
+      "end": 2460.11425
+    },
+    {
+      "start": 2463.134604,
+      "end": 2465.211771
+    },
+    {
+      "start": 2485.325562,
+      "end": 2487.8435000000004
+    },
+    {
+      "start": 2487.9812079999997,
+      "end": 2493.607958
+    },
+    {
+      "start": 2494.1342499999996,
+      "end": 2499.172583
+    },
+    {
+      "start": 2499.947917,
+      "end": 2506.2810210000002
+    },
+    {
+      "start": 2507.1822709999997,
+      "end": 2556.766063
+    },
+    {
+      "start": 2557.9237289999996,
+      "end": 2567.9266460000003
+    },
+    {
+      "start": 2568.5997079999997,
+      "end": 2586.6056040000003
+    },
+    {
+      "start": 2586.6537919999996,
+      "end": 2605.4139790000004
+    },
+    {
+      "start": 2605.487208,
+      "end": 2620.5891880000004
+    },
+    {
+      "start": 2621.135625,
+      "end": 2648.992521
+    },
+    {
+      "start": 2649.1504579999996,
+      "end": 2654.607354
+    },
+    {
+      "start": 2659.544958,
+      "end": 2661.839708
+    },
+    {
+      "start": 2664.0498749999997,
+      "end": 2698.660042
+    },
+    {
+      "start": 2698.9147289999996,
+      "end": 2703.9112920000002
+    },
+    {
+      "start": 2704.356958,
+      "end": 2708.0959380000004
+    },
+    {
+      "start": 2708.465687,
+      "end": 2761.253396
+    },
+    {
+      "start": 2761.824854,
+      "end": 2788.362312
+    },
+    {
+      "start": 2789.480354,
+      "end": 2866.513604
+    },
+    {
+      "start": 2866.551833,
+      "end": 2868.424687
+    },
+    {
+      "start": 2872.710208,
+      "end": 2913.98075
+    },
+    {
+      "start": 2914.1452289999997,
+      "end": 2945.055146
+    },
+    {
+      "start": 2945.857896,
+      "end": 2990.2436460000004
+    },
+    {
+      "start": 2990.662542,
+      "end": 3002.053479
+    },
+    {
+      "start": 3002.152771,
+      "end": 3036.657333
+    },
+    {
+      "start": 3039.326271,
+      "end": 3042.073146
+    },
+    {
+      "start": 3044.104583,
+      "end": 3053.499521
+    },
+    {
+      "start": 3053.707583,
+      "end": 3055.458375
+    },
+    {
+      "start": 3060.4003329999996,
+      "end": 3063.054521
+    },
+    {
+      "start": 3067.1896039999997,
+      "end": 3084.642542
+    },
+    {
+      "start": 3086.1920419999997,
+      "end": 3095.2356670000004
+    },
+    {
+      "start": 3098.642687,
+      "end": 3190.306437
+    },
+    {
+      "start": 3206.885687,
+      "end": 3210.1836040000003
+    },
+    {
+      "start": 3212.607083,
+      "end": 3215.352083
+    },
+    {
+      "start": 3215.532042,
+      "end": 3218.6517080000003
+    },
+    {
+      "start": 3220.132667,
+      "end": 3225.502667
+    },
+    {
+      "start": 3226.339563,
+      "end": 3241.3818330000004
+    },
+    {
+      "start": 3242.169208,
+      "end": 3247.0216250000003
+    },
+    {
+      "start": 3247.060688,
+      "end": 3259.3477080000002
+    },
+    {
+      "start": 3260.079167,
+      "end": 3262.3582920000003
+    },
+    {
+      "start": 3263.082979,
+      "end": 3269.842833
+    },
+    {
+      "start": 3270.1449169999996,
+      "end": 3335.652312
+    },
+    {
+      "start": 3335.827229,
+      "end": 3357.234958
+    },
+    {
+      "start": 3358.666229,
+      "end": 3378.199375
+    },
+    {
+      "start": 3378.3492079999996,
+      "end": 3382.531375
+    },
+    {
+      "start": 3391.9721459999996,
+      "end": 3400.4150210000003
+    },
+    {
+      "start": 3420.50375,
+      "end": 3422.742271
+    },
+    {
+      "start": 3422.811875,
+      "end": 3426.92475
+    },
+    {
+      "start": 3427.452625,
+      "end": 3430.4141670000004
+    },
+    {
+      "start": 3433.874896,
+      "end": 3435.960458
+    },
+    {
+      "start": 3440.2767919999997,
+      "end": 3443.151083
+    },
+    {
+      "start": 3443.62075,
+      "end": 3446.252833
+    },
+    {
+      "start": 3446.309625,
+      "end": 3449.9806040000003
+    },
+    {
+      "start": 3451.5769999999998,
+      "end": 3470.69975
+    },
+    {
+      "start": 3471.020854,
+      "end": 3535.542563
+    },
+    {
+      "start": 3535.8849999999998,
+      "end": 3538.2804170000004
+    },
+    {
+      "start": 3538.4947709999997,
+      "end": 3582.0198330000003
+    },
+    {
+      "start": 3583.604229,
+      "end": 3599.475021
+    },
+    {
+      "start": 3601.207938,
+      "end": 3608.107354
+    },
+    {
+      "start": 3611.000708,
+      "end": 3615.1731870000003
+    },
+    {
+      "start": 3615.621812,
+      "end": 3630.7727290000003
+    },
+    {
+      "start": 3631.395896,
+      "end": 3633.2972710000004
+    },
+    {
+      "start": 3642.9251249999998,
+      "end": 3647.1059370000003
+    },
+    {
+      "start": 3647.6154579999998,
+      "end": 3657.728167
+    },
+    {
+      "start": 3658.652687,
+      "end": 3665.9908960000002
+    },
+    {
+      "start": 3667.126812,
+      "end": 3670.4166250000003
+    },
+    {
+      "start": 3698.118563,
+      "end": 3709.3393960000003
+    },
+    {
+      "start": 3709.5998959999997,
+      "end": 3727.297896
+    },
+    {
+      "start": 3729.188229,
+      "end": 3745.223
+    },
+    {
+      "start": 3747.692333,
+      "end": 3754.600042
+    },
+    {
+      "start": 3759.2364169999996,
+      "end": 3770.862625
+    },
+    {
+      "start": 3774.727062,
+      "end": 3777.5641250000003
+    },
+    {
+      "start": 3778.101083,
+      "end": 3781.740792
+    },
+    {
+      "start": 3785.4237289999996,
+      "end": 3788.174313
+    },
+    {
+      "start": 3790.0592079999997,
+      "end": 3806.261667
+    },
+    {
+      "start": 3806.2676039999997,
+      "end": 3808.114708
+    },
+    {
+      "start": 3809.795521,
+      "end": 3814.5323120000003
+    },
+    {
+      "start": 3815.0908959999997,
+      "end": 3837.927083
+    },
+    {
+      "start": 3838.513833,
+      "end": 3842.0723120000002
+    },
+    {
+      "start": 3842.6430419999997,
+      "end": 3854.2498960000003
+    },
+    {
+      "start": 3854.305292,
+      "end": 3861.999729
+    },
+    {
+      "start": 3862.8520209999997,
+      "end": 3931.5672710000003
+    },
+    {
+      "start": 3932.1855419999997,
+      "end": 3949.765312
+    },
+    {
+      "start": 3950.327417,
+      "end": 3977.8010000000004
+    },
+    {
+      "start": 3978.520604,
+      "end": 3995.4532710000003
+    },
+    {
+      "start": 3997.1408749999996,
+      "end": 4028.854479
+    },
+    {
+      "start": 4029.651125,
+      "end": 4067.160146
+    },
+    {
+      "start": 4067.257479,
+      "end": 4081.5206670000002
+    },
+    {
+      "start": 4082.828708,
+      "end": 4122.928813
+    },
+    {
+      "start": 4123.207896,
+      "end": 4136.529542
+    },
+    {
+      "start": 4139.619896,
+      "end": 4141.4383960000005
+    },
+    {
+      "start": 4142.082083,
+      "end": 4145.4198750000005
+    },
+    {
+      "start": 4145.837625,
+      "end": 4210.729833
+    },
+    {
+      "start": 4210.956354,
+      "end": 4236.597062
+    },
+    {
+      "start": 4236.655479,
+      "end": 4283.004417
+    },
+    {
+      "start": 4283.841542,
+      "end": 4292.417854
+    },
+    {
+      "start": 4292.632104,
+      "end": 4300.771958
+    },
+    {
+      "start": 4301.813271,
+      "end": 4311.783521
+    },
+    {
+      "start": 4314.351083,
+      "end": 4332.679896000001
     }
   ]
 }
