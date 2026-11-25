@@ -176,23 +176,32 @@ class TestMarkerPlacement:
 
             placed = timeline.GetMarkers()
             assert len(placed) == len(markers)
-            # Markers are anchored onto the timeline's own start frame.
+            # Markers are anchored onto the timeline's own start frame: the
+            # first join sits one segment in, so the marker is at
+            # tl_start + first_boundary, not at tl_start itself. Asserting
+            # tl_start here was wrong and only passed while Resolve was down.
             tl_start = timeline.GetStartFrame()
-            assert tl_start in placed
-            assert placed[tl_start]["color"] == "Green"
-            # Find the cut marker rather than recomputing its frame: the
-            # second boundary rounds differently in export than it does here.
-            cut_markers = [
-                (f, v) for f, v in placed.items() if v["color"] == "Red"
-            ]
-            assert cut_markers, "no red CUT marker landed"
-            cut_frame, cut_value = cut_markers[0]
-            assert "CUT" in cut_value["name"]
-            # It sits inside the middle third of the timeline, where the
-            # synthetic silent interval was placed.
-            assert tl_start + round(third * 30) - 1 <= cut_frame <= tl_start + round(
-                third * 30
-            ) + 1, f"cut marker at {cut_frame}, expected near the 1/3 point"
+            first_join = tl_start + markers[0]["frame_id"]
+            assert first_join in placed, (
+                f"first join marker at {first_join} missing from {sorted(placed)}"
+            )
+            assert placed[first_join]["color"] == "Red"
+            # Every output marker is red and named JOIN: on the edited
+            # timeline the cut is gone, so what remains is the join where two
+            # kept spans now meet. Expecting "CUT" here described the deleted
+            # source-time marker function.
+            red = [(f, v) for f, v in placed.items() if v["color"] == "Red"]
+            assert red, "no red marker landed"
+            cut_frame, cut_value = red[0]
+            assert "JOIN" in cut_value["name"], cut_value["name"]
+            # It sits exactly on the plan's first boundary, offset by the
+            # timeline's start frame. Recomputing `third * 30` here is wrong:
+            # the plan's kept spans are derived from rounded frame boundaries,
+            # so the join is not at the unrounded third.
+            expected_first = tl_start + markers[0]["frame_id"]
+            assert cut_frame == expected_first, (
+                f"first join marker at {cut_frame}, plan says {expected_first}"
+            )
         finally:
             project.GetMediaPool().DeleteTimelines([timeline])
 
@@ -612,13 +621,14 @@ class TestMarkerSpread:
             end = timeline.GetEndFrame()
             timeline_seconds = (end - start) / 30.0
             step = max(1.0, timeline_seconds / 20.0)
-            # Twenty alternating kept spans give nineteen joins.
+            # Ten alternating cuts leave ten kept spans and ten joins. The
+            # plan is bound so the assertions can measure against the OUTPUT
+            # length rather than the source, which the cuts shorten.
             cuts = [
                 (i * step, (i + 1) * step) for i in range(20) if i % 2 == 0
             ]
-            markers = markers_from_output_plan(
-                plan_from_cuts(cuts, 20 * step), fps=30
-            )
+            spread_plan = plan_from_cuts(cuts, 20 * step)
+            markers = markers_from_output_plan(spread_plan, fps=30)
             add_markers_to_timeline(timeline, markers, fps=30)
 
             placed = sorted(timeline.GetMarkers().keys())
@@ -631,18 +641,26 @@ class TestMarkerSpread:
                 f"visible range {start}-{end}: {outside[:5]}"
             )
 
-            # The first marker sits at the timeline start, not before it.
-            assert placed[0] == start, (
-                f"first marker at {placed[0]}, expected the timeline start {start}"
+            # The first marker sits at the FIRST JOIN, not at the timeline
+            # start: twenty alternating spans produce ten joins and the first
+            # is one segment in. Asserting `start` described a marker-per-cut
+            # scheme that no longer exists.
+            first_join = start + markers[0]["frame_id"]
+            assert placed[0] == first_join, (
+                f"first marker at {placed[0]}, expected the first join "
+                f"{first_join}"
             )
 
-            # Markers reach into the last third of the timeline. A uniform
-            # offset error compresses them all into the first few percent.
-            span = end - start
-            assert placed[-1] - start > span * 0.6, (
+            # Markers reach into the last third of the OUTPUT. This fixture
+            # cuts every other span, so half the source is gone and the last
+            # join sits at ~45% of the SOURCE span -- which is correct. The old
+            # assertion compared output frames against the source range and so
+            # measured the fixture's own cut fraction, not the placement.
+            output_span = round(spread_plan.output_duration * 30)
+            assert placed[-1] - start > output_span * 0.6, (
                 f"markers stop at {placed[-1]}, only "
-                f"{(placed[-1]-start)/span:.0%} into a {span}-frame timeline; "
-                "they are clumped at the start"
+                f"{(placed[-1]-start)/output_span:.0%} into a {output_span}-frame "
+                "output; they are clumped at the start"
             )
         finally:
             project.GetMediaPool().DeleteTimelines([timeline])

@@ -64,10 +64,19 @@ class TestTheVerdictOnlyCountsRequiredChecks:
 
 
 class TestTheCommand:
-    def test_json_output_names_every_failure(self, capsys):
+    def test_json_output_names_every_failure(self, monkeypatch, capsys):
+        """The payload names the failure, whatever the real environment is.
+
+        This test used to assume Resolve was down. Resolve is up on the dev
+        host, so the assertion inverted and the test failed for the wrong
+        reason. Pinning the environment is the only way it means anything.
+        """
         from vosilence import cli
 
-        # Exit 1 on a broken environment, and the reason is in the payload.
+        monkeypatch.setattr(
+            "vosilence.doctor.check_resolve",
+            lambda: doctor.Check("resolve", False, "down", "start Resolve"),
+        )
         assert cli.main(["doctor", "--json", "--no-timeline"]) == 1
         payload = json.loads(capsys.readouterr().out)
         assert payload["ok"] is False
@@ -84,11 +93,14 @@ class TestTheCommand:
         assert cli.main(["doctor", "--no-timeline"]) == 0
         assert "OK" in capsys.readouterr().out
 
-    def test_a_broken_environment_exits_nonzero(self, capsys):
+    def test_a_broken_environment_exits_nonzero(self, monkeypatch, capsys):
         from vosilence import cli
 
-        code = cli.main(["doctor", "--json", "--no-timeline"])
-        assert code == 1
+        monkeypatch.setattr(
+            "vosilence.doctor.check_resolve",
+            lambda: doctor.Check("resolve", False, "down"),
+        )
+        assert cli.main(["doctor", "--no-timeline"]) == 1
 
     def test_the_plan_check_runs_when_asked(self, tmp_path, capsys):
         from vosilence import cli

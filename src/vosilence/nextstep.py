@@ -35,17 +35,34 @@ def _cmd(argv: list[str], why: str) -> dict:
     return {"argv": argv, "why": why}
 
 
-def after_detect(file: str, plan_path: str | None = None) -> dict:
-    """Next steps once silence has been detected but nothing written."""
+def after_detect(
+    file: str,
+    plan_path: str | None = None,
+    options: list[str] | None = None,
+) -> dict:
+    """Next steps once silence has been detected but nothing written.
+
+    Args:
+        file: The media that was analysed.
+        plan_path: Where the plan will be written.
+        options: The detection flags the caller actually used, verbatim.
+
+    The options are carried through because a suggested command that drops them
+    produces a *different* plan. Measured on the 72-minute sample:
+    `--min-silence 0.5` gives 211 cuts and `--min-silence 1.0` gives 105, so an
+    agent that follows a hint without its flags silently cuts the wrong amount.
+    """
+    opts = list(options or [])
     return {
         "step": "detected",
         "commands": [
             _cmd(
-                ["vosilence", "plan", file, "-o", plan_path or "cutplan.json"],
+                ["vosilence", "plan", file, *opts, "-o",
+                 plan_path or "cutplan.json"],
                 "write the plan so the cut is inspectable before anything acts",
             ),
             _cmd(
-                ["vosilence", "resolve", file],
+                ["vosilence", "resolve", file, *opts],
                 "skip the plan file and cut the active timeline directly",
             ),
         ],

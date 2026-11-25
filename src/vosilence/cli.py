@@ -198,6 +198,31 @@ def _build(args, *, verbose: bool = True):
     return plan, profile, intervals
 
 
+def _detection_options(args) -> list[str]:
+    """The detection flags the caller used, as argv a next step can carry.
+
+    A suggested command must reproduce the plan that was just described. If it
+    drops `--min-silence`, the follow-up silently produces a different one:
+    measured on the 72-minute sample, 0.5s gives 211 cuts and 1.0s gives 105.
+    """
+    opts: list[str] = []
+    if getattr(args, "threshold", None) is not None:
+        opts += ["--threshold", str(args.threshold)]
+    if getattr(args, "min_silence", None) is not None:
+        opts += ["--min-silence", str(args.min_silence)]
+    if getattr(args, "padding", None) is not None:
+        opts += ["--padding", str(args.padding)]
+    if getattr(args, "fps", None) is not None:
+        opts += ["--fps", str(args.fps)]
+    if getattr(args, "profile", None) not in (None, "speech"):
+        opts += ["--profile", str(args.profile)]
+    if getattr(args, "filler_transcript", None):
+        opts += ["--filler-transcript", str(args.filler_transcript)]
+    for word in getattr(args, "filler_words", None) or []:
+        opts += ["--filler-word", word]
+    return opts
+
+
 def _filler_cuts(args, intervals, profile) -> list[tuple[float, float]]:
     """Filler spans from `--filler-transcript`, or [] when not asked for.
 
@@ -331,7 +356,9 @@ def cmd_detect(args: argparse.Namespace) -> int:
         from vosilence.nextstep import after_detect
 
         payload = plan.to_dict()
-        payload["next"] = after_detect(args.file)
+        payload["next"] = after_detect(
+            args.file, options=_detection_options(args)
+        )
         print(json.dumps(payload, indent=2))
     else:
         print(to_table(intervals))

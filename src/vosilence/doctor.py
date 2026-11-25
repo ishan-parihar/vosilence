@@ -195,14 +195,17 @@ def check_timeline(plan_path: str | Path | None = None) -> Check:
             "timeline",
             True,
             f"{report.timeline_name}: verified, {report.video_clips} clip(s)",
-            required=False,
+            # Required when a plan was supplied: the caller asked to be told
+            # whether this timeline matches that plan, and "no it does not" is
+            # the answer, not an optional finding.
+            required=True,
         )
     return Check(
         "timeline",
         False,
         "; ".join(report.problems),
         "re-run: vosilence cut <plan>",
-        required=False,
+        required=True,
     )
 
 
