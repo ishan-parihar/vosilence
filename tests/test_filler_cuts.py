@@ -6,11 +6,11 @@ side and drops it when the result is empty. At the default 0.3s that erases any
 cut shorter than 0.6s, and a filler word is 0.2-0.5s.
 """
 
-from vosilence.config import load_profiles
+from vosilence import refine
 from vosilence.build import build_plan, merge_cut_ranges, plan_from_cuts
+from vosilence.config import load_profiles
 from vosilence.detect import Interval, Intervals
 from vosilence.plan import Action, Reason, Source
-from vosilence import refine
 
 PROFILE = load_profiles()["speech"]
 

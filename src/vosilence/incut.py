@@ -356,6 +356,35 @@ def cut_active_timeline(
             f"video clips={video_clips}, audio clips={audio_clips}"
         )
 
+    # Read the whole timeline back and check every invariant, not just the span.
+    # A count that is short is dropped material; a gap is a hole that plays as
+    # black. Neither is visible in the span, and both are silent in Resolve.
+    from vosilence.verify import verify_timeline
+
+    report = verify_timeline(
+        timeline,
+        expected_frames=expected,
+        expected_video_clips=segments,
+        expected_audio_clips=segments,
+        video_track=track_index,
+        audio_track=track_index,
+    )
+    if report.gaps:
+        raise CutError(
+            f"timeline {name!r} has {report.gaps} gap(s) between clips: the "
+            "edit has holes that would play as black"
+        )
+    if report.video_clips != segments:
+        raise CutError(
+            f"timeline {name!r} holds {report.video_clips} video clips but the "
+            f"plan places {segments}; material was dropped"
+        )
+    if report.audio_clips != segments:
+        raise CutError(
+            f"timeline {name!r} holds {report.audio_clips} audio clips but the "
+            f"plan places {segments}; the edit has picture and no sound"
+        )
+
     if markers:
         # Markers are cleared before the append (see above), so anything added
         # here is this run's work. Without that clear, a correct re-run placed

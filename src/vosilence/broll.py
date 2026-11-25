@@ -1,0 +1,207 @@
+"""Place b-roll over the active timeline without rebuilding it.
+
+This is the second thing the operator asked for: "adding videos/photos, at
+certain places for auto-editing". The constraint is L1 -- the in-place edit on
+the active timeline is the product, so b-roll is an *overlay* on a higher video
+track, never a replacement timeline.
+
+What was measured on Resolve Studio 21.0.4.5 before this module was written:
+
+- `MediaPool.AppendToTimeline` with `trackIndex: 2` on a timeline that has one
+  video track returns `[None]`, places nothing, and raises no error. That is a
+  silent no-op, and it is the failure this module exists to catch.
+- `Timeline.AddTrack("video")` returns True and the track count goes 1 -> 2.
+- With the track present, the same append places the clip at the requested
+  absolute `recordFrame`, and track 1 is untouched.
+
+So the sequence is: ensure the track exists, append, then **re-read the track**
+and assert the item is where it was asked to be. Trusting the append's return
+value is exactly the mistake the Resolve MCP's own `_snapshot_track_item_counts`
+comment warns about, and the same rule as L4.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from vosilence.incut import VIDEO_MEDIA_TYPE, CutError
+
+
+@dataclass(frozen=True)
+class BrollCue:
+    """One b-roll placement, in source-media seconds.
+
+    `at_source` is where the cue sits in the *source* media, before any cut.
+    The caller maps it to an output frame with `CutPlan.output_offset`, because
+    after the silence cut every source instant after the first cut sits earlier
+    in the timeline by the total length of the cuts before it.
+    """
+
+    media_path: str
+    at_source: float
+    duration: float = 2.0
+    track_index: int = 2
+
+
+@dataclass
+class BrollResult:
+    """What was placed, and the evidence."""
+
+    timeline_name: str
+    placed: int = 0
+    failed: list[str] = field(default_factory=list)
+    track_index: int = 2
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def verified(self) -> bool:
+        """True only if every cue landed and nothing failed."""
+        return self.placed > 0 and not self.failed
+
+
+def ensure_video_track(timeline, track_index: int) -> bool:
+    """Make sure `track_index` exists. True if it already did.
+
+    Resolve silently ignores an append to a track that does not exist, so this
+    is not an optimisation -- without it the append is a no-op that reports
+    nothing.
+    """
+    existing = timeline.GetTrackCount("video")
+    if existing >= track_index:
+        return True
+    added = timeline.AddTrack("video")
+    if not added:
+        raise CutError(
+            f"could not add video track {track_index}: the timeline has "
+            f"{existing} and AddTrack refused"
+        )
+    if timeline.GetTrackCount("video") < track_index:
+        raise CutError(
+            f"AddTrack reported success but the timeline still has "
+            f"{timeline.GetTrackCount('video')} video tracks, need {track_index}"
+        )
+    return False
+
+
+def place_broll(
+    cues: list[BrollCue],
+    output_frames: list[int],
+    resolve=None,
+    timeline=None,
+    media_pool=None,
+) -> BrollResult:
+    """Overlay b-roll on the active timeline at the given output frames.
+
+    Args:
+        cues: The b-roll to place. `cues[i]` is placed at `output_frames[i]`.
+        output_frames: Absolute timeline frames, already mapped out of source
+            time by the caller (see `BrollCue.at_source`).
+        resolve: Resolve handle. Defaults to a fresh connection.
+        timeline: Timeline to place on. Defaults to the active one.
+        media_pool: Media pool. Defaults to the current project's.
+
+    Returns:
+        A `BrollResult`. `verified` is True only if every cue landed.
+
+    Raises:
+        CutError: If Resolve is unreachable, the track cannot be created, or a
+            cue's media cannot be imported.
+    """
+    from vosilence.resolve import get_current_timeline, get_media_pool, get_resolve
+
+    if len(cues) != len(output_frames):
+        raise CutError(
+            f"{len(cues)} cue(s) but {len(output_frames)} frame(s): every cue "
+            "needs exactly one position"
+        )
+
+    if resolve is None:
+        try:
+            resolve = get_resolve()
+        except (RuntimeError, ConnectionError) as exc:
+            raise CutError(f"Resolve is not reachable: {exc}") from exc
+
+    if timeline is None:
+        timeline = get_current_timeline(resolve)
+    if not timeline:
+        raise CutError("no active timeline: open the timeline to place b-roll on")
+
+    if media_pool is None:
+        media_pool = get_media_pool(resolve)
+    if not media_pool:
+        raise CutError("no media pool")
+
+    result = BrollResult(timeline_name=timeline.GetName())
+
+    # Group cues by track so each track is ensured once.
+    by_track: dict[int, list[tuple[BrollCue, int]]] = {}
+    for cue, frame in zip(cues, output_frames, strict=True):
+        by_track.setdefault(cue.track_index, []).append((cue, frame))
+
+    for track_index, items in by_track.items():
+        ensure_video_track(timeline, track_index)
+
+        infos = []
+        for cue, frame in items:
+            path = Path(cue.media_path)
+            if not path.exists():
+                raise CutError(f"b-roll media not found: {path}")
+            imported = media_pool.ImportMedia(str(path))
+            if not imported:
+                raise CutError(f"could not import b-roll media: {path}")
+            item = imported[0] if isinstance(imported, list) else imported
+
+            frames = int(item.GetClipProperty("Frames") or 0)
+            if frames <= 0:
+                raise CutError(
+                    f"{path} reports {frames} frames; refusing to place a clip "
+                    "with no duration"
+                )
+            # A still has no audio stream. Asking for one is what makes the
+            # append fail silently, so only video is requested here.
+            infos.append({
+                "mediaPoolItem": item,
+                "startFrame": 0,
+                "endFrame": min(int(cue.duration * 30), frames),
+                "recordFrame": int(frame),
+                "trackIndex": track_index,
+                "mediaType": VIDEO_MEDIA_TYPE,
+            })
+
+        placed = media_pool.AppendToTimeline(infos)
+        # Resolve returns one entry per info. A None means that clip was not
+        # placed. This is the silent no-op measured on 21.0.4, and it must be
+        # loud here.
+        missing = sum(1 for entry in (placed or []) if entry is None)
+        if placed is None or missing:
+            result.failed.append(
+                f"track {track_index}: {missing or len(infos)} of {len(infos)} "
+                "clip(s) were not placed (AppendToTimeline returned no item)"
+            )
+            continue
+
+        # Verify by re-reading the track, not by trusting the append.
+        on_track = timeline.GetItemListInTrack("video", track_index) or []
+        before = len(on_track) - len(infos)
+        for cue, frame in items:
+            expected_end = frame + min(int(cue.duration * 30), 999999)
+            hit = any(
+                it.GetStart() == frame and it.GetEnd() > frame
+                for it in on_track
+            )
+            if not hit:
+                result.failed.append(
+                    f"{Path(cue.media_path).name} at frame {frame} is not on "
+                    f"track {track_index} (expected end near {expected_end})"
+                )
+            else:
+                result.placed += 1
+
+        if before < 0:
+            result.warnings.append(
+                f"track {track_index} holds fewer items than were placed; "
+                "something else may have been removed"
+            )
+
+    return result
