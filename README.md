@@ -82,9 +82,10 @@ text plus the measured phrase windows, split proportionally inside each window.
 # 2. detect the silences you already detect
 vosilence detect "recording.mov" --json > sil.json
 
-# 3. derive word timings
+# 3. derive word timings, and the SRT that plan reads
 vosilence words --transcript transcript.txt \
-  --silences sil.json --duration 4320 --out words.json
+  --silences sil.json --duration 4320 \
+  --out words.json --srt words.srt
 ```
 
 Accuracy is 0.1-0.3s: the window boundaries are measured, only the split inside
@@ -93,10 +94,11 @@ answer "where did they talk about X" and to cut a reel at the right sentence,
 which is what an agent driving this needs.
 
 The output is `(id, start_ms, end_ms, text)`, the shape the filler detector
-already reads, so derived timings feed the existing cutter:
+already reads, so derived timings feed the existing cutter with no translation
+step:
 
 ```bash
-vosilence plan "recording.mov" --filler-transcript words.json
+vosilence plan "recording.mov" --filler-transcript words.srt
 ```
 
 ### Custom settings

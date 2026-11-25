@@ -975,6 +975,10 @@ def main(argv: list[str] | None = None) -> int:
             "of the whole sentence."
         ),
     )
+    words_parser.add_argument(
+        "--json", action="store_true",
+        help="Emit the result as JSON, with a `next` block of runnable argv",
+    )
 
     plan_parser = subparsers.add_parser(
         "plan", help="Write the cut plan to a JSON file"

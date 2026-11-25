@@ -5,6 +5,8 @@ makes a cut land in the wrong place; an overlap cuts the same audio twice. Both
 are silent, so both are tested directly.
 """
 
+import json
+
 import pytest
 
 from vosilence.wordtime import (
@@ -252,3 +254,29 @@ class TestWordSrt:
 
         words = split_window("hi", 3661.5, 3662.0)
         assert "01:01:01,500 --> 01:01:02,000" in to_word_srt(words)
+
+
+class TestWordsJson:
+    """An agent drives this from --json alone, so the flag must exist.
+
+    Found by trying to: `words` had no --json, so it was the one command that
+    could not hand an agent its next step.
+    """
+
+    def test_json_carries_a_next_argv(self, tmp_path, capsys):
+        from vosilence.cli import main
+
+        (tmp_path / "t.txt").write_text("um hello", encoding="utf-8")
+        (tmp_path / "s.json").write_text("[[5, 10]]", encoding="utf-8")
+        srt = tmp_path / "w.srt"
+        code = main([
+            "words", "--transcript", str(tmp_path / "t.txt"),
+            "--silences", str(tmp_path / "s.json"), "--duration", "10",
+            "--out", str(tmp_path / "w.json"), "--srt", str(srt), "--json",
+        ])
+        assert code == 0
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["next"][0]["argv"][:2] == ["vosilence", "plan"]
+        assert str(srt) in payload["next"][0]["argv"], (
+            "the next step must point at the SRT, not the JSON"
+        )
