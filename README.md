@@ -78,20 +78,27 @@ Speech-to-text on this host gives text and no times. `words` derives them:
 text plus the measured phrase windows, split proportionally inside each window.
 
 ```bash
-# 1. transcribe (handy, chunked -- the 72-min file crashes it whole)
+# 1. transcribe in fixed-length chunks (handy crashes on a 72-min file whole)
+#    each chunk yields an anchor: [seconds, words_before]
 # 2. detect the silences you already detect
 vosilence detect "recording.mov" --json > sil.json
 
 # 3. derive word timings, and the SRT that plan reads
 vosilence words --transcript transcript.txt \
-  --silences sil.json --duration 4320 \
+  --silences sil.json --duration 4320 --anchors anchors.json \
   --out words.json --srt words.srt
 ```
 
-Accuracy is 0.1-0.3s: the window boundaries are measured, only the split inside
-a window is estimated. That is a sentence boundary, not a frame. It is enough to
-answer "where did they talk about X" and to cut a reel at the right sentence,
-which is what an agent driving this needs.
+Accuracy is 0.1-0.3s *within a chunk*: the window boundaries are measured, only
+the split inside is estimated. That is a sentence boundary, not a frame.
+
+Pass `--anchors` on anything longer than a few minutes. Without them the words
+are spread evenly, which assumes speech density is constant; it is not. On the
+72-minute test recording the first five minutes run 0.66 words/sec and minutes
+15-20 run 0.24, and the even spread put audio from 5:15 at 7:32 -- 117 seconds
+late. Anchors give each stretch its own measured rate, and the error stops
+accumulating. The JSON reports which mode it used, because the two accuracies
+are not comparable.
 
 The output is `(id, start_ms, end_ms, text)`, the shape the filler detector
 already reads, so derived timings feed the existing cutter with no translation
