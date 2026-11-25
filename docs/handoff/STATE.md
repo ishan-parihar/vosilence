@@ -31,7 +31,7 @@ The one capability vosilence has that openscript does not: **the in-place edit o
 the active timeline, verified by reading it back.** openscript builds new
 timelines; vosilence edits the one the operator is looking at.
 
-**Test state:** <!-- derived:tests -->316<!-- --> collected, 281 pass, 1 skip.
+**Test state:** <!-- derived:tests -->323<!-- --> collected, 281 pass, 1 skip.
 ruff clean. 16 modules, 8 subcommands.
 
 **Blocked, unchanged:** word timings (C-1). Environment decision, not code.

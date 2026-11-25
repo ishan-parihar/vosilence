@@ -322,3 +322,30 @@ class TestAnchors:
                                               (60.0, 60)])
         for a, b in zip(timed, timed[1:], strict=False):
             assert a.end == pytest.approx(b.start), "no gap, no overlap"
+
+
+class TestWordsTranscribe:
+    """`--transcribe` measures timings instead of deriving them."""
+
+    def test_missing_asr_is_a_clear_refusal(self, tmp_path, capsys, monkeypatch):
+        from vosilence import asr
+        from vosilence.cli import main
+
+        monkeypatch.setattr(asr, "available", lambda: False)
+        media = tmp_path / "m.wav"
+        media.write_bytes(b"")
+        code = main([
+            "words", "--transcribe", "--media", str(media),
+            "--duration", "10", "--out", str(tmp_path / "w.json"),
+        ])
+        assert code == 1
+        assert "faster-whisper" in capsys.readouterr().err
+
+    def test_no_source_at_all_is_refused(self, tmp_path, capsys):
+        from vosilence.cli import main
+
+        code = main([
+            "words", "--duration", "10", "--out", str(tmp_path / "w.json"),
+        ])
+        assert code == 1
+        assert "nothing to time" in capsys.readouterr().err

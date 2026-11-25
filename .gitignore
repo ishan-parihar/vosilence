@@ -46,3 +46,7 @@ Thumbs.db
 # Config with secrets
 vosilence.yaml
 vosilence.json
+
+# Upstream repos, cloned for reference. Not vendored: track upstream, do not
+# copy code in (see docs/decisions on hyperframes/remotion/OpenMontage).
+external-repos/

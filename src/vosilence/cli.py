@@ -21,7 +21,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from vosilence import wordtime
+from vosilence import asr, wordtime
 from vosilence.config import get_profile
 from vosilence.detect import detect_silence
 from vosilence.export import to_table
@@ -755,7 +755,71 @@ def cmd_words(args: argparse.Namespace) -> int:
     about how much speech there is: a transcript with far more words than the
     audio can hold would stretch every word into the next window.
     """
-    transcript = Path(args.transcript).read_text(encoding="utf-8").strip()
+    transcript_path = getattr(args, "transcript", None)
+    measured = None
+    if getattr(args, "transcribe", False):
+        media = getattr(args, "media", None) or transcript_path
+        if not media:
+            raise SystemExit("--transcribe needs --media or a media path")
+        try:
+            measured = asr.transcribe_words(media, getattr(args, "model", "base.en"))
+        except RuntimeError as exc:
+            raise SystemExit(str(exc)) from exc
+        timed = [
+            wordtime.TimedWord(w.word, w.start, w.end) for w in measured
+        ]
+        payload = {
+            "words": [
+                {"i": i, "start": round(w.start, 3),
+                 "end": round(w.end, 3), "word": w.word,
+                 "probability": measured[i].probability}
+                for i, w in enumerate(timed)
+            ],
+            "count": len(timed),
+            "speech_windows": 0,
+            "duration": args.duration,
+            "anchored": False,
+            "method": "measured",
+            "accuracy": "measured against the audio by faster-whisper",
+        }
+        Path(args.out).write_text(
+            json.dumps(payload, indent=2), encoding="utf-8"
+        )
+        srt_path = getattr(args, "srt", None)
+        if srt_path:
+            Path(srt_path).write_text(to_word_srt(timed), encoding="utf-8")
+        if getattr(args, "json", False):
+            payload["out"] = str(args.out)
+            payload["next"] = [
+                {
+                    "why": "cut filler words using the measured timings",
+                    "argv": [
+                        "vosilence", "plan", "--filler-transcript",
+                        str(srt_path or args.out),
+                    ],
+                }
+            ]
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"{len(timed)} words measured from {media}\n"
+                f"  {args.out}\n"
+                f"  accuracy: {payload['accuracy']}"
+            )
+        return 0
+
+    if not transcript_path:
+        raise SystemExit(
+            "nothing to time: pass --transcript, or --transcribe to measure "
+            "timings from the audio"
+        )
+
+    if not getattr(args, "silences", None):
+        raise SystemExit(
+            "--silences is required unless --transcribe is given"
+        )
+
+    transcript = Path(transcript_path).read_text(encoding="utf-8").strip()
     silences = json.loads(Path(args.silences).read_text(encoding="utf-8"))
     if isinstance(silences, dict):
         silences = silences.get("silences", [])
@@ -967,17 +1031,21 @@ def main(argv: list[str] | None = None) -> int:
     )
     words_parser.add_argument(
         "--transcript",
-        required=True,
+        default=None,
         metavar="TXT",
-        help="Plain-text transcript (one continuous stream of words)",
+        help=(
+            "Plain-text transcript (one continuous stream of words). "
+            "Required unless --transcribe is given."
+        ),
     )
     words_parser.add_argument(
         "--silences",
-        required=True,
+        default=None,
         metavar="JSON",
         help=(
             "Silence spans as [[start, end], ...] in seconds, from "
-            "`vosilence detect --json`. Inverted into the phrase windows."
+            "`vosilence detect --json`. Inverted into the phrase windows. "
+            "Required unless --transcribe is given."
         ),
     )
     words_parser.add_argument(
@@ -995,6 +1063,23 @@ def main(argv: list[str] | None = None) -> int:
             "reads. One cue per word, so a filler gets its own span instead "
             "of the whole sentence."
         ),
+    )
+    words_parser.add_argument(
+        "--transcribe", action="store_true",
+        help=(
+            "Measure word timings from the audio with local faster-whisper "
+            "instead of deriving them from text. Needs faster-whisper "
+            "installed; slower but accurate to the word. `--transcript` is "
+            "then not required."
+        ),
+    )
+    words_parser.add_argument(
+        "--model", default="base.en", metavar="NAME",
+        help="faster-whisper model for --transcribe (default: base.en)",
+    )
+    words_parser.add_argument(
+        "--media", default=None, metavar="FILE",
+        help="Media to transcribe with --transcribe (default: the file given)",
     )
     words_parser.add_argument(
         "--anchors", default=None, metavar="JSON",
