@@ -29,8 +29,8 @@ archive_form = "flat"      # or "generations" (archive/<generation>/ + README ma
 living_plans = []          # plans that evolve (phase rows, a 'Resume here' section)
 # resume = "docs/plans/<living-plan>.md#Resume here"   # what `genome wake` shows
 budgets = {}               # e.g. { "AGENTS.md" = 60000 } — bytes; entry surfaces stay cheap to read
-emitters = []              # extra commands `genome close` runs to regenerate derived files
-checklist = []             # judgement items `genome close` reminds you of
+emitters = ["python3 scripts/doc_counts.py"]  # derived counts: tests, modules, cli commands
+checklist = ["doc counts current (python3 scripts/doc_counts.py --check)"]
 never_commit = []          # globs `genome close` leaves out of the named-path commit list
 
 [records]

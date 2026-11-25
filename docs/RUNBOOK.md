@@ -6,12 +6,15 @@
 | refresh generated zones | `./scripts/genome emit` | stale until re-run: a zone shows old counts after entity writes, and hand-editing one is E006 |
 | run the linter | `./scripts/genome lint` | must be green before `genome close` |
 | check project state | `./scripts/genome wake` | shows current state, resume point, operator asks |
-| run the full test suite | `python3 -m pytest tests/ -q` | 193 tests; live Resolve tests skip themselves if Resolve is down |
+| run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->230<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
 | is Resolve reachable? | `vosilence check` | exit 0 = connected, 1 = not; Resolve must be running with scripting on Local |
 | detect silence, print plan | `vosilence detect "<file>" --min-silence 1.0` | ffmpeg must be on PATH; ~2.3s on a 72-min file |
 | detect and emit JSON | `vosilence detect "<file>" --json` | stdout is JSON; the progress lines go to stderr |
-| send cuts to Resolve | `vosilence resolve "<file>" --min-silence 1.0 --fps 30` | Resolve must be running; creates a `vosilence_auto` timeline with 2 markers per region |
+| send cuts to Resolve | `vosilence resolve "<file>" --min-silence 1.0 --fps 30` | Resolve must be running; cuts the **active** timeline in place and marks it (it does not create a timeline) |
 | tune the threshold | `vosilence detect "<file>" --threshold -40 --min-silence 1.0` | lower dB = more sensitive; quiet speech below the threshold is cut as silence |
+| write the plan without touching Resolve | `vosilence plan "<file>" -o cutplan.json` | the input to `cut`/`render`; safe to run any time |
+| cut the active timeline from a plan | `vosilence cut cutplan.json` | cuts the timeline the operator is looking at, in place, and verifies the result |
+| render a plan to a file | `vosilence render cutplan.json -o cut.mov` | ffmpeg path; PCM audio in a MOV, because Resolve here cannot read AAC |
 | use the interview profile | `vosilence detect "<file>" --profile interview` | reserved and inactive: refuses with exit 1 by design |
 
 ## Verified run (2026-11-23, Resolve Studio 21.0.4.5)
@@ -25,12 +28,13 @@ Cut plan: 105 silence region(s)
 Duration: 01:12:23.670 -> 01:05:55.661 (cut 06:28.009, 8.9%)
 
 $ vosilence resolve "Impromptu Google Meet Meeting - Nov 22 2026_dr.mov" --min-silence 1.0 --fps 30
-  Timeline: vosilence_auto, Markers added: 210
+  Timeline: Timeline 1, Markers added: 210
 ```
 
-The resulting `vosilence_auto` timeline spans frames 108000-238311 (130311 frames =
-4343.7s at 30fps), holds 210 markers (105 Red CUT + 105 Green KEEP), and its earliest
-marker sits exactly at the timeline start frame.
+The resulting timeline holds 210 markers (one per join) and its earliest marker sits
+exactly at the timeline start frame. Re-running is idempotent: the second run produces
+the same timeline, because the cut is planned from the source media, not from whatever
+the previous run left behind.
 
 ## Capabilities and tools
 
@@ -44,11 +48,16 @@ What this project provides and consumes, and the tool that does each.
 | Cut plan export | vosilence.export | JSON, table, and Resolve timeline format |
 | Resolve integration | DaVinci Resolve Python API | Connects to running Resolve via `/opt/resolve/Developer/Scripting/Modules/` |
 | Config management | vosilence.config | `vosilence.yaml` at repo root or `~/.config/vosilence/config.yaml` |
+| Filler detection | vosilence.filler | word/phrase scan over a transcript; pure function |
+| Filler cuts | vosilence.build.plan_from_cuts | filler spans become cut spans in the same plan |
+| B-roll placement | vosilence.broll | second video track, verified by re-reading the track |
+| Live verification | vosilence.verify | reads the timeline back and asserts span, counts and gaps |
 
 ## Not available here
 
 - **No video encoding**: Vosilence never re-encodes video. Final render is Resolve's job.
 - **No audio processing**: No denoising, normalization, or EQ. Audio passes through untouched.
-- **No multi-track support**: Only the first audio and video stream are processed.
+- **No multi-track *ingest***: only the first audio and video stream are processed.
+  B-roll is the exception -- `vosilence broll` places media on a higher video track.
 - **No live input**: Batch processing of files only; pipes/stdin are not supported.
 - **No DaVinci Resolve without Studio**: The scripting API requires a Studio license.
