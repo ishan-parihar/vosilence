@@ -69,75 +69,13 @@ def _format_time(seconds: float) -> str:
         return f"{s:06.3f}s"
 
 
-def to_resolve_markers(intervals: Intervals, fps: int = 30) -> list[dict]:
-    """Convert intervals to DaVinci Resolve marker data.
-
-    Each marker has:
-    - frame_id: frame number (assuming 30fps)
-    - color: marker color
-    - name: marker name
-    - note: marker note
-
-    Returns a list of marker dicts ready for Resolve's AddMarker API.
-    """
-    markers = []
-    for iv in intervals.intervals:
-        if iv.is_silent:
-            # Red marker at silence start = cut point
-            markers.append({
-                "frame_id": int(iv.start * fps),  # frame rate configurable
-                "color": "Red",
-                "name": f"CUT {iv.start:.1f}s-{iv.end:.1f}s",
-                "note": f"Silence: {iv.duration:.1f}s (cut)",
-            })
-        else:
-            # Green marker at audible start = keep point
-            markers.append({
-                "frame_id": int(iv.start * fps),
-                "color": "Green",
-                "name": f"KEEP {iv.start:.1f}s-{iv.end:.1f}s",
-                "note": f"Audible: {iv.duration:.1f}s (keep)",
-            })
-    return markers
-
-
-def markers_from_cut_plan(cut_plan, fps: int = 30) -> list[dict]:
-    """Convert a CutPlan to Resolve markers.
-
-    This is the authority-backed counterpart to `to_resolve_markers`. It exists
-    because the two disagreed: `to_resolve_markers` floors each segment start
-    with `int(start * fps)`, while `CutPlan.cut_frames` rounds it. On the real
-    recording that put 52 of 105 red markers one frame before the frame ffmpeg
-    actually cuts at, so the review surface showed a cut one frame early and
-    nothing in either output said so.
-
-    Frames come from `CutPlan.cut_frames` / the keeps beside them, so the
-    marker a reviewer scrubs to is the frame the renderer trims at.
-    """
-    markers: list[dict] = []
-    for segment in cut_plan.segments:
-        frame_id = round(segment.start * cut_plan.fps)
-        if segment.is_cut:
-            markers.append({
-                "frame_id": frame_id,
-                "color": "Red",
-                "name": f"CUT {segment.start:.1f}s-{segment.end:.1f}s",
-                "note": f"{segment.reason.value}: {segment.duration:.1f}s (cut)",
-            })
-        else:
-            markers.append({
-                "frame_id": frame_id,
-                "color": "Green",
-                "name": f"KEEP {segment.start:.1f}s-{segment.end:.1f}s",
-                "note": f"{segment.reason.value}: {segment.duration:.1f}s (keep)",
-            })
-    return markers
-
-
 def markers_from_output_plan(cut_plan, fps: int = 30) -> list[dict]:
     """Markers for a timeline built on the *rendered* file.
 
-    `markers_from_cut_plan` marks the source media, where a cut is a span.
+    This is the only marker authority. Two older functions
+    (`to_resolve_markers`, `markers_from_cut_plan`) marked the *source* media,
+    where a cut is a span; both were deleted on 2026-11-25 because nothing in
+    `src/` called them and their frame arithmetic disagreed with the plan.
     Once the file is rendered the cut is gone, so what a reviewer needs is the
     join: one marker where two kept spans now meet. Those positions are in
     output time (see `CutPlan.output_offset`), not source time; using source

@@ -1,21 +1,21 @@
 """The Resolve review surface and the ffmpeg render must agree on the cut.
 
-AD-004 makes `CutPlan` the single authority for where a cut lands. Two
-backends consume it, and for one session they consumed two different things:
-`render.py` read the plan's rounded frames while `resolve.py` read raw
-intervals through `to_resolve_markers`, which floors each start with
-`int(start * fps)`. On the real recording 52 of 105 red markers landed one
-frame before the frame ffmpeg actually trimmed at.
+AD-004 makes `CutPlan` the single authority for where a cut lands. For one
+session two backends consumed two different things: `render.py` read the plan's
+rounded frames while a marker path floored each start with `int(start * fps)`.
+On the real recording 52 of 105 red markers landed one frame before the frame
+ffmpeg actually trimmed at, and nothing failed loudly.
 
-Nothing failed loudly. Both outputs were produced, both looked correct, and
-the disagreement was only visible by comparing the two marker lists
-frame by frame. These tests exist so that comparison happens automatically.
+Both of those marker functions were deleted on 2026-11-25: nothing in `src/`
+called either, and `markers_from_output_plan` is now the only one. These tests
+pin the surviving authority's arithmetic, so a second derivation cannot come
+back quietly.
 """
 
 
 import pytest
 
-from vosilence.export import markers_from_cut_plan
+from vosilence.export import markers_from_output_plan
 from vosilence.plan import Action, CutPlan, Reason, Segment, Source
 
 
@@ -39,104 +39,31 @@ def _alternating(starts, fps=30):
     return CutPlan(source_path="x.mp4", segments=segments, fps=fps)
 
 
-class TestMarkersFollowThePlan:
-    def test_every_marker_frame_equals_the_plans_own_frame(self):
-        """A marker must sit on the frame the plan says the cut is at.
+class TestOneMarkerAuthority:
+    """There is exactly one marker function, and the cut uses it.
 
-        `CutPlan.cut_frames` is what the renderer trims at, so a marker frame
-        that differs from it points the reviewer at a different instant than
-        the one that gets removed.
-        """
-        plan = _alternating([0.0, 1.234, 2.5, 3.777, 9.01])
-        markers = markers_from_cut_plan(plan, fps=plan.fps)
-        planned = [round(s.start * plan.fps) for s in plan.segments]
-        assert [m["frame_id"] for m in markers] == planned
+    Two older functions marked the *source* media and disagreed with the plan by
+    a frame. They were deleted; these tests keep a second derivation from
+    returning as the default.
+    """
 
-    def test_frames_are_rounded_not_floored(self):
-        """The exact bug: floor(1.234 * 30) is 37, round is 37 too, but
-        2.5 * 30 = 75.0 both ways; use a value where they differ."""
-        plan = _alternating([37.222813])
-        marker = markers_from_cut_plan(plan, fps=30)[0]
-        assert marker["frame_id"] == 1117        # round
-        assert int(37.222813 * 30) == 1116       # what the old path did
-
-    def test_one_marker_per_segment(self):
-        plan = _alternating([0.0, 5.0, 6.0, 7.5, 8.0, 30.0])
-        assert len(markers_from_cut_plan(plan, fps=30)) == len(plan.segments)
-
-    def test_cuts_are_red_and_keeps_are_green(self):
-        plan = _alternating([0.0, 5.0, 6.0])
-        colors = [m["color"] for m in markers_from_cut_plan(plan, fps=30)]
-        assert colors == ["Red", "Green", "Red"]
-
-    def test_marker_note_names_the_reason(self):
-        """The note carries why, not just that: a filler-word cut and a
-        silence cut must not look identical to a reviewer."""
-        plan = CutPlan(
-            source_path="x.mp4",
-            segments=[
-                Segment(start=1.0, end=2.0, action=Action.CUT,
-                        source=Source.SPEECH, reason=Reason.FILLER),
-            ],
-            fps=30,
-        )
-        marker = markers_from_cut_plan(plan, fps=30)[0]
-        assert "filler" in marker["note"]
-
-    def test_marker_names_carry_source_timecodes(self):
-        plan = _alternating([12.5, 20.0])
-        marker = markers_from_cut_plan(plan, fps=30)[0]
-        assert "12.5s" in marker["name"] and "20.0s" in marker["name"]
-
-
-class TestBackendsAgree:
-    def test_render_frames_and_marker_frames_are_identical(self):
-        """The property that matters: what is marked is what is cut.
-
-        `CutPlan.cut_frames` feeds the ffmpeg filter graph and
-        `markers_from_cut_plan` feeds Resolve. If these two ever disagree,
-        the review surface lies about the deliverable.
-        """
-        plan = _alternating([0.0, 1.234, 2.5, 3.777, 9.01, 44.44])
-        red = [m["frame_id"] for m in markers_from_cut_plan(plan, fps=30)
-               if m["color"] == "Red"]
-        assert red == [start for start, _ in plan.cut_frames()]
-
-    def test_keeps_and_cuts_partition_every_segment(self):
-        plan = _alternating([0.0, 5.0, 6.0, 7.5])
-        markers = markers_from_cut_plan(plan, fps=30)
-        assert len(markers) == len(plan.cuts) + len(plan.keeps)
-
-
-class TestNoSecondFrameDerivation:
-    def test_the_marker_function_is_the_one_the_cut_uses(self):
-        """The CLI computes markers from the plan before calling the cut.
-
-        There used to be a floor-based marker path in `export` and a plan-based
-        one in `resolve`, and they disagreed by a frame. Pinning that the cut
-        is driven from the plan-based function keeps a second derivation from
-        coming back as the default. The cut layer takes the markers as an
-        argument, so the derivation lives in the CLI, not in `incut`.
-        """
-        import inspect
-
-        import vosilence.cli as cli
+    def test_export_exposes_only_the_output_marker_function(self):
         import vosilence.export as export
 
-        assert hasattr(export, "markers_from_cut_plan")
+        assert hasattr(export, "markers_from_output_plan")
+        assert not hasattr(export, "markers_from_cut_plan"), (
+            "a source-time marker function is back; it drifts by every earlier cut"
+        )
+        assert not hasattr(export, "to_resolve_markers"), (
+            "the floor-based marker function is back; it disagreed with the plan"
+        )
 
-        src = inspect.getsource(cli)
-        assert "markers_from_output_plan" in src
+    def test_the_cut_commands_mark_in_output_time(self):
+        """`resolve` and `cut` apply the cut first, so they mark the result.
 
-    def test_the_output_marker_function_is_the_only_one_the_cut_uses(self):
-        """`resolve` marks the edited timeline, so it must not use source time.
-
-        The two marker functions describe different things: `markers_from_cut_plan`
-        marks spans on the un-cut media, `markers_from_output_plan` marks joins on
-        the edited output. A command that cuts and marks in one run applies the
-        cut first, so it must use the output function. Using the source function
-        there drifts by every earlier cut and pushes the tail markers off the end
-        of the shortened timeline, where they are dropped and the run fails.
+        Marking source spans there drifts by every earlier cut and pushes the
+        tail markers off the end of the shortened timeline, where they are
+        dropped and the run fails.
         """
         import inspect
 
@@ -152,13 +79,22 @@ class TestNoSecondFrameDerivation:
                 "every earlier cut"
             )
 
+    def test_marker_frames_are_rounded_not_floored(self):
+        """The original bug, stated against the surviving function.
+
+        The output boundary frames come from the plan's rounded arithmetic. A
+        floor-based derivation put 52 of 105 markers one frame early.
+        """
+        plan = _alternating([0.0, 1.234, 2.5, 3.777, 9.01])
+        markers = markers_from_output_plan(plan, fps=plan.fps)
+        assert [m["frame_id"] for m in markers] == plan.output_boundary_frames()
+
 
 class TestOutputMarkers:
     """Markers for the timeline built on the rendered file.
 
-    These are a different thing from `markers_from_cut_plan`: that one marks
-    the source media, where a cut is a span. On the edited file the cut is
-    gone, so what remains is the join where two kept spans now meet.
+    On the edited file the cut is gone, so what remains is the join where two
+    kept spans now meet.
     """
 
     def _real_plan(self):

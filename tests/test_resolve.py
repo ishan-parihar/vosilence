@@ -21,8 +21,8 @@ import sys
 
 import pytest
 
-from vosilence.detect import Interval, Intervals
-from vosilence.export import to_resolve_markers
+from vosilence.build import plan_from_cuts
+from vosilence.export import markers_from_output_plan
 from vosilence.resolve import (
     RESOLVE_SCRIPT_API,
     RESOLVE_SCRIPT_MODULES,
@@ -156,15 +156,21 @@ class TestMarkerPlacement:
                 f"test media produced a {span_frames}-frame timeline, too short "
                 f"to place three markers in"
             )
+            # Four kept spans separated by three short cuts, so three joins and
+            # therefore three markers. The marker authority works from a plan,
+            # not from raw intervals, and a plan with no cuts has no joins.
             third = span_seconds / 3.0
-            intervals = Intervals(
-                [
-                    Interval(0.0, third, is_silent=False),
-                    Interval(third, third * 2, is_silent=True),
-                    Interval(third * 2, span_seconds, is_silent=False),
-                ]
+            cuts = [
+                (third - 0.1, third),
+                (third * 2 - 0.1, third * 2),
+                (span_seconds - 0.2, span_seconds - 0.1),
+            ]
+            markers = markers_from_output_plan(
+                plan_from_cuts(cuts, span_seconds), fps=30
             )
-            markers = to_resolve_markers(intervals, fps=30)
+            assert len(markers) == 3, (
+                f"fixture produced {len(markers)} markers, expected 3"
+            )
             added = add_markers_to_timeline(timeline, markers, fps=30)
             assert added == len(markers), f"{added} of {len(markers)} markers landed"
 
@@ -606,13 +612,13 @@ class TestMarkerSpread:
             end = timeline.GetEndFrame()
             timeline_seconds = (end - start) / 30.0
             step = max(1.0, timeline_seconds / 20.0)
-            intervals = Intervals(
-                [
-                    Interval(i * step, (i + 1) * step, is_silent=bool(i % 2))
-                    for i in range(20)
-                ]
+            # Twenty alternating kept spans give nineteen joins.
+            cuts = [
+                (i * step, (i + 1) * step) for i in range(20) if i % 2 == 0
+            ]
+            markers = markers_from_output_plan(
+                plan_from_cuts(cuts, 20 * step), fps=30
             )
-            markers = to_resolve_markers(intervals, fps=30)
             add_markers_to_timeline(timeline, markers, fps=30)
 
             placed = sorted(timeline.GetMarkers().keys())

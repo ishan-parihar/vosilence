@@ -8,3 +8,4 @@ drifts from it is a row that lies.
 |---|---|---|---|---|
 
 | `docs/plans/remaining-gaps-2026-11-25.md` | open | — | — | 2026-11-25T03:53 |
+| `docs/plans/2026-11-24-agentic-resolve-upgrade.md` | open | — | — | 2026-11-25T03:54 |

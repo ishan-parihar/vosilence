@@ -116,9 +116,13 @@ def place_broll(
             "needs exactly one position"
         )
 
-    if resolve is None:
+    # The connection is only needed for the pieces that were not injected.
+    # Connecting first would make a caller that supplies its own timeline and
+    # media pool (every test, and any embedding) depend on Resolve running
+    # even though it passes everything the function uses.
+    if timeline is None or media_pool is None:
         try:
-            resolve = get_resolve()
+            resolve = get_resolve() if resolve is None else resolve
         except (RuntimeError, ConnectionError) as exc:
             raise CutError(f"Resolve is not reachable: {exc}") from exc
 

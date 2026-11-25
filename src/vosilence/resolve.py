@@ -373,7 +373,7 @@ def add_markers_to_timeline(
 
     Args:
         timeline: The Resolve timeline object
-        markers: List of marker dicts from export.to_resolve_markers()
+        markers: List of marker dicts from export.markers_from_output_plan()
         fps: Frame rate the frame_ids were computed at
 
     Returns:
