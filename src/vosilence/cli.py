@@ -19,12 +19,45 @@ import argparse
 import json
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 from vosilence.config import get_profile
 from vosilence.detect import detect_silence
 from vosilence.export import to_table
+from vosilence.plan import Reason, Source
 from vosilence.refine import refine_intervals
 from vosilence.resolve import check_resolve_available
+
+
+def _add_filler_args(parser: argparse.ArgumentParser) -> None:
+    """Add the transcript-driven filler options.
+
+    Off by default on purpose: which speech categories are cuts is the
+    operator's decision, not a default the tool makes silently. Passing a
+    transcript opts in.
+    """
+    parser.add_argument(
+        "--filler-transcript",
+        default=None,
+        metavar="SRT",
+        help=(
+            "Cut filler words found in this SRT transcript, in addition to "
+            "silence. Word-level SRT gives each filler its own span; "
+            "sentence-level SRT marks the whole sentence."
+        ),
+    )
+    parser.add_argument(
+        "--filler-word",
+        action="append",
+        default=None,
+        dest="filler_words",
+        metavar="WORD",
+        help=(
+            "Extra word to treat as a filler. Repeatable. The built-in list "
+            "covers unambiguous disfluencies; context-dependent words like "
+            "'so' and 'like' are opt-in."
+        ),
+    )
 
 
 def _add_common_args(parser: argparse.ArgumentParser) -> None:
@@ -140,6 +173,17 @@ def _build(args, *, verbose: bool = True):
 
     intervals = refine_intervals(intervals, profile)
 
+    filler_cuts = _filler_cuts(args, intervals, profile)
+    if filler_cuts:
+        # A filler cut and a silence cut can overlap: a long pause that
+        # contains "um" is both. The union is taken so no span is cut twice,
+        # which would produce a zero-frame sliver and a gap in the tiling.
+        return (
+            _plan_with_filler(args, intervals, filler_cuts),
+            profile,
+            intervals,
+        )
+
     plan = build_plan(
         intervals,
         source_path=args.file,
@@ -152,6 +196,100 @@ def _build(args, *, verbose: bool = True):
         },
     )
     return plan, profile, intervals
+
+
+def _filler_cuts(args, intervals, profile) -> list[tuple[float, float]]:
+    """Filler spans from `--filler-transcript`, or [] when not asked for.
+
+    Returns second pairs. The transcript is word-level SRT when the caller has
+    it; sentence-level SRT gives every filler in a sentence the whole sentence,
+    so the parser's output is used as given rather than guessed at.
+    """
+    path = getattr(args, "filler_transcript", None)
+    if not path:
+        return []
+    from vosilence.filler import (
+        detect_filler_words,
+        fillers_to_cuts,
+        parse_srt,
+    )
+
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        raise SystemExit(f"Error: cannot read transcript {path}: {e}") from e
+    try:
+        segments = parse_srt(text)
+    except ValueError as e:
+        raise SystemExit(f"Error: {path}: {e}") from e
+
+    extra = getattr(args, "filler_words", None) or None
+    fillers = detect_filler_words(segments, extra_words=extra)
+    return fillers_to_cuts(fillers)
+
+
+def _merge_cut_spans(
+    spans: list[tuple[float, float, Reason, Source]],
+) -> list[tuple[float, float, Reason, Source]]:
+    """Union overlapping cut spans, keeping the filler reason on a collision.
+
+    A filler inside a long pause is both silent and a filler. Cutting it twice
+    would be a zero-frame sliver that breaks the tiling guarantee, so the spans
+    are unioned and the audible label wins: "this was a filler word" is more
+    use to a reviewer scrubbing the timeline than "this was quiet".
+
+    Args:
+        spans: `(start, end, reason, source)` tuples, any order.
+
+    Returns:
+        Sorted, non-overlapping spans.
+    """
+    merged: list[tuple[float, float, Reason, Source]] = []
+    for start, end, reason, source in sorted(spans):
+        if merged and start < merged[-1][1] - 1e-6:
+            prev_start, prev_end, prev_reason, prev_source = merged[-1]
+            wins_filler = reason is Reason.FILLER or prev_reason is Reason.FILLER
+            merged[-1] = (
+                prev_start,
+                max(prev_end, end),
+                Reason.FILLER if wins_filler else prev_reason,
+                Source.SPEECH if wins_filler else prev_source,
+            )
+        else:
+            merged.append((start, end, reason, source))
+    return merged
+
+
+def _plan_with_filler(args, intervals, filler_cuts):
+    """One plan holding both silence and filler cuts, each with its reason.
+
+    `plan_from_cuts` applies a single reason to every cut, which would label a
+    silence cut as a filler cut or the reverse. `plan_from_reasons` keeps them
+    distinct, which is the whole point of `Reason` existing.
+    """
+    from vosilence.build import plan_from_reasons
+
+    silence = [
+        (iv.start, iv.end, Reason.SILENCE, Source.SILENCE)
+        for iv in intervals.intervals
+        if iv.is_silent
+    ]
+    filler = [
+        (start, end, Reason.FILLER, Source.SPEECH)
+        for start, end in filler_cuts
+    ]
+
+    return plan_from_reasons(
+        _merge_cut_spans(silence + filler),
+        intervals.duration,
+        source_path=args.file,
+        fps=args.fps,
+        profile=args.profile,
+        params={
+            "filler_transcript": getattr(args, "filler_transcript", None),
+            "filler_cuts": len(filler_cuts),
+        },
+    )
 
 
 def _add_cut_options(parser: argparse.ArgumentParser) -> None:
@@ -418,6 +556,7 @@ def main(argv: list[str] | None = None) -> int:
         "detect", help="Detect silence and print cut plan"
     )
     _add_common_args(detect_parser)
+    _add_filler_args(detect_parser)
     detect_parser.add_argument(
         "--resolve",
         action="store_true",
@@ -429,6 +568,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Detect silence, then cut the active Resolve timeline in place",
     )
     _add_common_args(resolve_parser)
+    _add_filler_args(resolve_parser)
     # `resolve` always cuts; set the flag the shared handler reads.
     resolve_parser.set_defaults(resolve=True)
     _add_cut_options(resolve_parser)
@@ -439,6 +579,7 @@ def main(argv: list[str] | None = None) -> int:
         "plan", help="Write the cut plan to a JSON file"
     )
     _add_common_args(plan_parser)
+    _add_filler_args(plan_parser)
     plan_parser.add_argument(
         "--output",
         "-o",

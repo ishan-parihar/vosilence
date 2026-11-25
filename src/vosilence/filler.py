@@ -29,6 +29,7 @@ opt-in through `EXTRA_FILLER_WORDS` rather than on by default.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 # Unambiguous disfluencies. These are fillers in essentially every context.
@@ -162,3 +163,92 @@ def filler_ratio(words: list[FillerWord], total_words: int) -> float:
     if total_words <= 0:
         return 0.0
     return len(words) / total_words
+
+
+_SRT_TIME = re.compile(
+    r"(?P<h>\d{1,2}):(?P<m>\d{2}):(?P<s>\d{2})[,.](?P<ms>\d{1,3})"
+)
+
+
+def parse_srt(text: str) -> list[tuple[str, int, int, str]]:
+    """Parse SRT into `(segment_id, start_ms, end_ms, text)` tuples.
+
+    This is the input `detect_filler_words` wants. Word-level SRT (one cue per
+    word) gives a filler its own span; sentence-level SRT gives every filler in
+    a sentence the whole sentence, which is why the caller should prefer
+    word-level input when it has it.
+
+    Args:
+        text: SRT file contents.
+
+    Returns:
+        Segments in file order. Cues that do not parse are skipped rather than
+        raising: a malformed cue in a long transcript must not lose the rest.
+
+    Raises:
+        ValueError: If no cue parses at all, which means the file is not SRT.
+    """
+    segments: list[tuple[str, int, int, str]] = []
+    # Cues are separated by blank lines; the index line is optional in practice.
+    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip()):
+        lines = [ln for ln in block.split("\n") if ln.strip()]
+        if not lines:
+            continue
+        # Drop a leading numeric index line.
+        if lines[0].strip().isdigit() and len(lines) > 1:
+            lines = lines[1:]
+        if len(lines) < 2:
+            continue
+        timing = _SRT_TIME.search(lines[0])
+        if not timing:
+            continue
+        start_ms = (
+            int(timing.group("h")) * 3600000
+            + int(timing.group("m")) * 60000
+            + int(timing.group("s")) * 1000
+            + int(timing.group("ms").ljust(3, "0"))
+        )
+        # The end time is the second timestamp on the same line.
+        end_match = _SRT_TIME.search(lines[0], timing.end())
+        if not end_match:
+            continue
+        end_ms = (
+            int(end_match.group("h")) * 3600000
+            + int(end_match.group("m")) * 60000
+            + int(end_match.group("s")) * 1000
+            + int(end_match.group("ms").ljust(3, "0"))
+        )
+        body = " ".join(lines[1:]).strip()
+        if not body:
+            continue
+        segments.append((f"s{len(segments)}", start_ms, end_ms, body))
+
+    if not segments:
+        raise ValueError("no SRT cues parsed: the file is not readable SRT")
+    return segments
+
+
+def fillers_to_cuts(
+    fillers: list[FillerWord], fps: float = 30.0
+) -> list[tuple[float, float]]:
+    """Turn fillers into `(start, end)` second pairs to remove.
+
+    Args:
+        fillers: Output of `detect_filler_words`.
+        fps: Unused for the arithmetic; accepted so a caller can pass the
+            project rate without a second conversion step. Milliseconds are
+            exact, so no frame rounding happens here.
+
+    Returns:
+        Cut spans in seconds, sorted and non-overlapping. Overlapping fillers
+        (a word that is both a filler and part of a phrase) collapse into one
+        span, because cutting the same audio twice is a zero-frame sliver.
+    """
+    spans = sorted((f.start_ms / 1000.0, f.end_ms / 1000.0) for f in fillers)
+    merged: list[tuple[float, float]] = []
+    for start, end in spans:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged

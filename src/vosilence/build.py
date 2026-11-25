@@ -224,3 +224,71 @@ def merge_cut_ranges(*cut_sets) -> list[tuple[float, float]]:
         else:
             merged.append((start, end))
     return merged
+
+
+def plan_from_reasons(
+    cuts: list[tuple[float, float, Reason, Source]],
+    source_duration: float,
+    **meta,
+) -> CutPlan:
+    """Build a plan where each cut carries its own reason and source.
+
+    `plan_from_cuts` applies one reason to every cut, which is right for a
+    single layer but wrong when silence and filler cuts land in the same plan:
+    a reviewer scrubbing the timeline needs to tell "this was quiet" from "this
+    was a filler word", and the plan is where that distinction has to survive.
+
+    Args:
+        cuts: `(start, end, reason, source)` tuples. Need not be sorted.
+        source_duration: Total media length.
+        **meta: Forwarded to `CutPlan` (source_path, fps, profile, params).
+
+    Returns:
+        A validated plan whose cuts are exactly the requested ranges, each
+        keeping its own reason.
+
+    Raises:
+        ValueError: If a cut falls outside the media or two cuts overlap.
+        PlanError: If the resulting segments do not tile the source.
+    """
+    ordered = sorted((float(a), float(b), r, s) for a, b, r, s in cuts)
+
+    segments: list[Segment] = []
+    cursor = 0.0
+    for start, end, reason, source in ordered:
+        if start < cursor - 1e-6:
+            raise ValueError(
+                f"cut {start:.3f}-{end:.3f} overlaps the previous cut "
+                f"ending at {cursor:.3f}"
+            )
+        if start < 0 or end > source_duration + 1e-6:
+            raise ValueError(
+                f"cut {start:.3f}-{end:.3f} falls outside the media "
+                f"[0, {source_duration:.3f}]"
+            )
+        if end <= start:
+            raise ValueError(f"cut {start:.3f}-{end:.3f} is empty or inverted")
+
+        if start > cursor + 1e-6:
+            segments.append(
+                Segment(
+                    start=cursor,
+                    end=start,
+                    action=Action.KEEP,
+                    source=Source.SPEECH,
+                    reason=Reason.SILENCE,
+                )
+            )
+        segments.append(
+            Segment(start=start, end=end, action=Action.CUT,
+                    source=source, reason=reason)
+        )
+        cursor = end
+
+    if cursor < source_duration - 1e-6:
+        segments.append(
+            Segment(start=cursor, end=source_duration, action=Action.KEEP,
+                    source=Source.SPEECH, reason=Reason.SILENCE)
+        )
+
+    return CutPlan.from_segments(segments, source_duration, **meta)
