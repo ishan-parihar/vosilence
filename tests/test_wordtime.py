@@ -270,17 +270,20 @@ class TestWordsJson:
         (tmp_path / "t.txt").write_text("um hello", encoding="utf-8")
         (tmp_path / "s.json").write_text("[[5, 10]]", encoding="utf-8")
         srt = tmp_path / "w.srt"
+        media = tmp_path / "rec.mov"
+        media.write_bytes(b"")
         code = main([
             "words", "--transcript", str(tmp_path / "t.txt"),
             "--silences", str(tmp_path / "s.json"), "--duration", "10",
-            "--out", str(tmp_path / "w.json"), "--srt", str(srt), "--json",
+            "--out", str(tmp_path / "w.json"), "--srt", str(srt),
+            "--media", str(media), "--json",
         ])
         assert code == 0
         payload = json.loads(capsys.readouterr().out)
-        assert payload["next"][0]["argv"][:2] == ["vosilence", "plan"]
-        assert str(srt) in payload["next"][0]["argv"], (
-            "the next step must point at the SRT, not the JSON"
-        )
+        argv = payload["next"]["commands"][0]["argv"]
+        assert argv[:3] == ["vosilence", "plan", str(media)], argv
+        assert str(srt) in argv, "the next step must point at the SRT"
+        assert "--json" in argv, "the hint must keep the chain machine-readable"
 
 
 class TestAnchors:

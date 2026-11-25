@@ -789,16 +789,10 @@ def cmd_words(args: argparse.Namespace) -> int:
         if srt_path:
             Path(srt_path).write_text(to_word_srt(timed), encoding="utf-8")
         if getattr(args, "json", False):
+            from vosilence.nextstep import after_words
+
             payload["out"] = str(args.out)
-            payload["next"] = [
-                {
-                    "why": "cut filler words using the measured timings",
-                    "argv": [
-                        "vosilence", "plan", "--filler-transcript",
-                        str(srt_path or args.out),
-                    ],
-                }
-            ]
+            payload["next"] = after_words(str(srt_path or args.out), media)
             print(json.dumps(payload, indent=2))
         else:
             print(
@@ -900,16 +894,13 @@ def cmd_words(args: argparse.Namespace) -> int:
         )
 
     if getattr(args, "json", False):
+        from vosilence.nextstep import after_words
+
         payload["out"] = str(args.out)
-        payload["next"] = [
-            {
-                "why": "cut filler words using the derived timings",
-                "argv": [
-                    "vosilence", "plan", "--filler-transcript",
-                    str(srt_path or args.out),
-                ],
-            }
-        ]
+        payload["next"] = after_words(
+            str(srt_path or args.out),
+            getattr(args, "media", None) or transcript_path or "",
+        )
         print(json.dumps(payload, indent=2))
     else:
         print(
@@ -1079,7 +1070,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     words_parser.add_argument(
         "--media", default=None, metavar="FILE",
-        help="Media to transcribe with --transcribe (default: the file given)",
+        help=(
+            "The recording these timings describe. Required unless "
+            "--transcribe is given (which supplies it). The next-step argv "
+            "names it, so omitting it leaves the hint pointing at the "
+            "transcript instead of the audio."
+        ),
     )
     words_parser.add_argument(
         "--anchors", default=None, metavar="JSON",

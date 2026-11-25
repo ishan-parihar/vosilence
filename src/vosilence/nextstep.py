@@ -176,6 +176,26 @@ def after_broll(verified: bool) -> dict:
     }
 
 
+def after_words(transcript: str, media: str) -> dict:
+    """Next steps once word timings have been written.
+
+    The suggested `plan` needs the media file as a positional and `--json`, because
+    an agent runs this argv verbatim: without the positional it exits 2 on a
+    missing required argument, and without --json the next hop returns prose the
+    caller would then have to parse. Only flags `plan` actually accepts are
+    carried over, for the same reason.
+
+    Args:
+        transcript: The word-level SRT just written, for --filler-transcript.
+        media: The recording the timings describe.
+    """
+    argv = ["vosilence", "plan", media, "--filler-transcript", transcript, "--json"]
+    return {
+        "step": "words_written",
+        "commands": [_cmd(argv, "cut the filler words using these timings")],
+    }
+
+
 def after_check(ok: bool) -> dict:
     return {
         "step": "checked",

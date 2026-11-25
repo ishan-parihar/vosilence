@@ -135,3 +135,29 @@ class TestTheChainOnRealMedia:
         assert seen[0] == "detected"
         assert "planned" in seen
         assert payload["cuts"] >= 1
+
+    def test_words_hint_is_an_actual_command(self):
+        """The words -> plan hint must be runnable, not just well-formed.
+
+        Measured: the hint was `vosilence plan --filler-transcript w.srt`, which
+        exits 2 because `plan` requires a file positional. An agent following
+        next.argv verbatim dead-ends at exactly the step that produced the
+        timings.
+        """
+        from vosilence import nextstep
+
+        block = nextstep.after_words("w.srt", "rec.mov")
+        argv = block["commands"][0]["argv"]
+        assert argv[:3] == ["vosilence", "plan", "rec.mov"], argv
+        assert "--json" in argv
+        assert argv.index("rec.mov") < argv.index("--filler-transcript"), (
+            "the media must be the positional, not another flag"
+        )
+
+    def test_words_hint_never_names_the_transcript_as_media(self):
+        """The derived path has no audio argument, so it must not guess one."""
+        from vosilence import nextstep
+
+        block = nextstep.after_words("w.srt", "")
+        argv = block["commands"][0]["argv"]
+        assert "w.srt" not in argv[:3], argv
