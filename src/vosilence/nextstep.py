@@ -1,0 +1,146 @@
+"""Tell an agent what to do next, in fields rather than prose.
+
+The objective's requirement: "the agent would know when it needs to do work,
+and how". Today it has to read the runbook to learn that the chain is
+`detect -> plan -> cut`, and nothing in the output says which step it is on.
+
+So every command that emits `--json` also emits a `next` block:
+
+    {"next": {"step": "plan_written",
+              "commands": [{"argv": ["vosilence", "cut", "cutplan.json"],
+                            "why": "..."}]}}
+
+Fields, not sentences, because a caller has to act on them. `argv` is a real
+command line, so an agent can run it without parsing anything.
+
+The step names are the pipeline's own vocabulary (`docs/OUTLINE.md`), so a
+caller that has seen one output has seen them all.
+"""
+
+from __future__ import annotations
+
+# The pipeline, in order. A command reports the step it just completed and the
+# commands that follow it.
+STEPS = (
+    "detected",
+    "planned",
+    "cut",
+    "rendered",
+    "broll_placed",
+    "checked",
+)
+
+
+def _cmd(argv: list[str], why: str) -> dict:
+    return {"argv": argv, "why": why}
+
+
+def after_detect(file: str, plan_path: str | None = None) -> dict:
+    """Next steps once silence has been detected but nothing written."""
+    return {
+        "step": "detected",
+        "commands": [
+            _cmd(
+                ["vosilence", "plan", file, "-o", plan_path or "cutplan.json"],
+                "write the plan so the cut is inspectable before anything acts",
+            ),
+            _cmd(
+                ["vosilence", "resolve", file],
+                "skip the plan file and cut the active timeline directly",
+            ),
+        ],
+    }
+
+
+def after_plan(plan_path: str, file: str = "") -> dict:
+    """Next steps once a plan file exists."""
+    commands = [
+        _cmd(
+            ["vosilence", "cut", plan_path],
+            "cut the active Resolve timeline in place from this plan",
+        ),
+        _cmd(
+            ["vosilence", "render", plan_path, "-o", "cut.mov"],
+            "produce a media file instead of editing Resolve",
+        ),
+    ]
+    if file:
+        commands.append(
+            _cmd(
+                ["vosilence", "broll", plan_path, "--cues", "cues.json"],
+                "overlay b-roll above the cut once it is placed",
+            )
+        )
+    return {"step": "planned", "commands": commands}
+
+
+def after_cut(plan_path: str, verified: bool) -> dict:
+    """Next steps once the timeline has been cut.
+
+    A failed verification says so, because the next step is to fix it rather
+    than to continue as if the edit landed.
+    """
+    if not verified:
+        return {
+            "step": "cut",
+            "verified": False,
+            "commands": [
+                _cmd(
+                    ["vosilence", "doctor"],
+                    "the timeline did not verify; find out which check failed",
+                )
+            ],
+        }
+    return {
+        "step": "cut",
+        "verified": True,
+        "commands": [
+            _cmd(
+                ["vosilence", "broll", plan_path, "--cues", "cues.json"],
+                "add b-roll above the cut, if the edit needs it",
+            ),
+            _cmd(
+                ["vosilence", "render", plan_path, "-o", "cut.mov"],
+                "render the edited timeline to a file, if a deliverable is due",
+            ),
+        ],
+    }
+
+
+def after_render(output: str) -> dict:
+    return {
+        "step": "rendered",
+        "commands": [
+            _cmd(
+                ["vosilence", "doctor"],
+                "confirm the render decodes and Resolve can read it",
+            )
+        ],
+        "output": output,
+    }
+
+
+def after_broll(verified: bool) -> dict:
+    return {
+        "step": "broll_placed",
+        "verified": verified,
+        "commands": [] if verified else [
+            _cmd(
+                ["vosilence", "doctor"],
+                "a cue did not land; find out which",
+            )
+        ],
+    }
+
+
+def after_check(ok: bool) -> dict:
+    return {
+        "step": "checked",
+        "ok": ok,
+        "commands": [] if ok else [
+            _cmd(
+                ["vosilence", "detect", "<file>"],
+                "Resolve is down; detection and planning still work",
+            )
+        ],
+    }

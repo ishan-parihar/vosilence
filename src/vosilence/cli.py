@@ -328,7 +328,11 @@ def cmd_detect(args: argparse.Namespace) -> int:
     plan, _profile, intervals = _build(args)
 
     if args.json:
-        print(json.dumps(plan.to_dict(), indent=2))
+        from vosilence.nextstep import after_detect
+
+        payload = plan.to_dict()
+        payload["next"] = after_detect(args.file)
+        print(json.dumps(payload, indent=2))
     else:
         print(to_table(intervals))
         _plan_summary(plan)
@@ -404,6 +408,26 @@ def cmd_plan(args: argparse.Namespace) -> int:
     with open(args.output, "w", encoding="utf-8") as fh:
         json.dump(plan.to_dict(), fh, indent=2)
         fh.write("\n")
+
+    if getattr(args, "json", False):
+        # The plan itself goes to the file; stdout carries the status and the
+        # next step, so a caller can chain without reading the plan back.
+        from vosilence.nextstep import after_plan
+
+        print(
+            json.dumps(
+                {
+                    "plan": args.output,
+                    "cuts": len(plan.cuts),
+                    "removed_seconds": round(plan.cut_seconds, 3),
+                    "kept_seconds": round(plan.output_duration, 3),
+                    "next": after_plan(args.output, args.file),
+                },
+                indent=2,
+            )
+        )
+        return 0
+
     _plan_summary(plan)
     print(f"  plan written to {args.output}", file=sys.stderr)
     return 0
@@ -461,7 +485,11 @@ def cmd_render(args: argparse.Namespace) -> int:
         return 1
 
     if args.json:
-        print(json.dumps(result.to_dict(), indent=2))
+        from vosilence.nextstep import after_render
+
+        payload = result.to_dict()
+        payload["next"] = after_render(result.output_path)
+        print(json.dumps(payload, indent=2))
     else:
         print(
             f"Rendered {result.output_path}\n"
@@ -479,6 +507,17 @@ def cmd_render(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     """Check if DaVinci Resolve is available."""
     available, message = check_resolve_available()
+    if getattr(args, "json", False):
+        from vosilence.nextstep import after_check
+
+        print(
+            json.dumps(
+                {"ok": available, "message": message,
+                 "next": after_check(available)},
+                indent=2,
+            )
+        )
+        return 0 if available else 1
     if available:
         print(f"OK  {message}")
     else:
@@ -515,7 +554,11 @@ def cmd_cut(args: argparse.Namespace) -> int:
         return 1
 
     if args.json:
-        print(json.dumps(result.to_dict(), indent=2))
+        from vosilence.nextstep import after_cut
+
+        payload = result.to_dict()
+        payload["next"] = after_cut(args.plan_file, result.verified)
+        print(json.dumps(payload, indent=2))
     else:
         print(
             f"Cut {result.timeline_name}\n"
@@ -591,7 +634,11 @@ def cmd_broll(args: argparse.Namespace) -> int:
         return 1
 
     if args.json:
-        print(json.dumps(result.__dict__, indent=2))
+        from vosilence.nextstep import after_broll
+
+        payload = dict(result.__dict__)
+        payload["next"] = after_broll(result.verified)
+        print(json.dumps(payload, indent=2))
     else:
         print(
             f"B-roll on {result.timeline_name}\n"
@@ -642,7 +689,12 @@ def main(argv: list[str] | None = None) -> int:
     resolve_parser.set_defaults(resolve=True)
     _add_cut_options(resolve_parser)
 
-    subparsers.add_parser("check", help="Check if DaVinci Resolve is available")
+    check_parser = subparsers.add_parser(
+        "check", help="Check if DaVinci Resolve is available"
+    )
+    check_parser.add_argument(
+        "--json", action="store_true", help="Emit status and next steps as JSON"
+    )
 
     broll_parser = subparsers.add_parser(
         "broll",
