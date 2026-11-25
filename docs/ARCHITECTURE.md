@@ -10,7 +10,7 @@ document or the code, and say which in the worklog.
 |---|---|---|
 | `vosilence.detect` | Silence detection via `ffmpeg silencedetect`, interval optimization (merge, stretch, combine) | Does not render video or touch Resolve |
 | `vosilence.refine` | Session-type-aware refinement rules: speech profile, interview profile (reserved), segment protection | Does not detect silence; consumes `Intervals` from detect |
-| `vosilence.export` | Output formats: JSON cut plan, human-readable table, DaVinci Resolve timeline integration | Does not detect or refine |
+| `vosilence.export` | Output formats: JSON cut plan, human-readable table, marker derivation | Does not detect, refine, or touch Resolve |
 | `vosilence.resolve` | DaVinci Resolve Python API bridge: connect, import media, create timeline, place markers | Does not detect silence; consumes cut plans from export |
 | `vosilence.cli` | CLI entry point, argument parsing, config loading, profile selection | Does not implement core logic; delegates to modules |
 
@@ -22,6 +22,8 @@ document or the code, and say which in the worklog.
    tuples. Any consumer (JSON, Resolve, future formats) works from this list.
 3. **Resolve integration is optional**: The tool must work without Resolve running. The
    `--resolve` flag is opt-in; JSON/table output works standalone.
+   **[SUPERSEDED by AD-005]** The in-place edit on the active timeline is now the
+   product. What is optional is the *file render*, not the Resolve integration.
 4. **Audio/video sync**: Cut ranges apply to both audio and video equally. We never offset one
    without the other.
 5. **Profile system is pluggable**: New session types (interview, meditation, Q&A) are added
@@ -57,16 +59,29 @@ document or the code, and say which in the worklog.
 
 ## Command surface
 
-The CLI exposes three subcommands:
+The CLI exposes six subcommands. (This section said "three" until 2026-11-25; the
+doc had not been updated when `plan`, `render` and `cut` landed.)
 
-- `vosilence detect <file>` — detect silence and print a cut plan (table or `--json`)
-- `vosilence resolve <file>` — detect silence and place markers on the DaVinci Resolve timeline
+- `vosilence detect <file>` — detect silence and print a cut plan (table or `--json`).
+  With `--resolve` it also cuts the active timeline.
+- `vosilence plan <file>` — write the cut plan to JSON and touch nothing else.
+- `vosilence render <plan>` — render a plan to a media file with ffmpeg. This is
+  the file-deliverable escape hatch, **not** the product: the in-place cut is.
+- `vosilence cut <plan>` — cut the active Resolve timeline in place from a plan.
+- `vosilence resolve <file>` — detect, then cut the active timeline in one command.
 - `vosilence check` — report whether Resolve is reachable, exit 0/1
 
 Shared flags on detect and resolve: `--threshold` (dB, default -35), `--min-silence`
 (seconds, default 0.5), `--padding` (seconds, default 0.3), `--profile`
 (speech|interview, default speech), `--json`, `--config`, `--fps` (default 30).
-`detect` additionally takes `--resolve` to send to Resolve in the same run.
+
+`cut` and `resolve` share `--no-markers` and `--replace`; `cut` also takes `--json`
+because it reads a plan file rather than detecting.
+
+**Invariant 3 below is stale and should be read as superseded.** "Resolve
+integration is optional" was true when the tool only placed markers. Since
+AD-005 the in-place edit *is* the product, and the file render is the optional
+part. See `docs/decisions/AD-005-*.md`.
 
 Installed as a console script (`pip install -e .`), so it runs as `vosilence` on
 PATH and as `python -m vosilence.cli` from a checkout.

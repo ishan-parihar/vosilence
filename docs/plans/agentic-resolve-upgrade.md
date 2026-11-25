@@ -1,6 +1,8 @@
 # Plan: agentic Resolve editing on top of vosilence
 
-Status: proposed, pending the hydrogen round (`research/audits/context-pack-2026-11-24-agentic-resolve`).
+Status: revised after the hydrogen round (`research/audits/context-pack-2026-11-24-agentic-resolve/VERIFIED.md`).
+The reviewer's findings were re-verified against the artefacts before adoption; five of
+my own claims in the first draft were wrong and are corrected below.
 Every claim below is tagged with the artefact it rests on. Where a claim is
 measured on this host it says so; where it is inference it says that too.
 
@@ -66,10 +68,18 @@ produce timings (E4). So the filler feature has no timestamp source today.
 3. **Only if a timestamp-capable model is wanted** would a download be
    justified, and that is a separate decision with a cost, not a default.
 
-**Fallback if the openscript path is unavailable:** phrase-level timings plus
-proportional interpolation within each phrase. openscript itself treats word
-timings as best-effort (`Option<String>`, "if word alignment succeeded", E5), so
-this is the same trade openscript already accepted.
+**The fallback I first wrote here is dead.** I proposed forced alignment of handy's
+text against the audio. The reviewer caught that handy **deletes** disfluencies
+rather than transcribing them: the measured run turned "...system, um, you know,
+basically" into "...system, you know, basically" (V3, re-verified live). There is
+nothing to align. So the only two paths are:
+
+- openscript's word SRT (unverified on this host — **the critical path**), or
+- a Resolve upgrade to >= 21.1 for `MediaPoolItem.GetTranscription`.
+
+If neither is available, the honest scope is **phrase-level `Reason.OBJECTIVE`
+cuts only**, with `Reason.FILLER` disabled until verbatim disfluency recall is
+proven on a ground-truth clip.
 
 **Exit criterion:** a `transcribe.py` that takes a media path and returns
 `[{text, start_ms, end_ms}]`, with the source of the timings named in the
@@ -109,6 +119,13 @@ takes the reason into account and does not shrink an interval whose reason is
 rule is not applied to it. That is correct: a filler word has no breath to
 preserve. Ordinary silence keeps the current behaviour unchanged.
 
+**A second edge the reviewer caught (V10), which I had missed.** At 30fps a 0.2s
+filler is 6 frames, and two fillers close together can leave a **0-frame kept
+sliver** between them. `incut.py` rejects that with
+`CutError("kept segment is empty")`. So the fix is not only an exemption: the
+plan must also **coalesce** adjacent cuts and drop 0-frame kept spans before
+placement.
+
 **Do not** add a third `Source` value. `Source` describes what the audio *is*;
 a filler word is `SPEECH`. The reason axis already carries "why we cut it".
 
@@ -134,6 +151,14 @@ returns `[None]`. That is exactly the L3/L4 rule applied to a new call site.
 **The move.** A `broll.py` that: ensures track N exists, builds clipInfos for a
 second `mediaPoolItem` at chosen `recordFrame`s, appends, and **verifies by
 re-reading the track** rather than trusting the return value.
+
+**Now measured, not inferred.** The reviewer correctly flagged this as unmeasured
+when the pack was sent. It has since been measured live on this host: with one
+video track, the append returns `[None]` and places nothing; after
+`AddTrack("video")` the same append lands the clip at the requested `recordFrame`
+with track 1 untouched. So C4 is feasible and the only new requirement is a loud
+failure when an append returns `[None]` — the L3/L4 rule applied to a new call
+site.
 
 **Exit criterion:** place a 2s still at 12.4s on track 2, re-read, assert 1 item
 at the expected frames and track 1 unchanged.
@@ -185,3 +210,23 @@ plan's own arithmetic:
 - **Whether the objective-cut rule set is the operator's or derived** — the
   operator said "based on the objective" without naming the objective. That is
   the one question in this plan I cannot answer from the artefacts.
+- **Whether openscript's HinglishGgml runs on this host and preserves "um"** —
+  the critical path for C1, unmeasured, and the one thing that decides whether
+  filler removal is in scope at all.
+
+## Corrections to my first draft (from the verified review)
+
+- **Q3 was the wrong question.** I asked whether the schema needs a third `Source`
+  value or a new axis. It does not: `Source.SPEECH` + `Action.CUT` +
+  `Reason.FILLER` already exist (V1). Only a *producer* and a padding exemption
+  are missing.
+- **`Interval.is_silent` is not the plan's schema.** The boolean lives in
+  `refine.py` only; `plan.py` has three separate axes (V2).
+- **Do not delete `render.py`.** The reviewer's "safest deletion" is live code:
+  `cli.py` imports it at two sites and 19 tests cover it (V8). It is a file
+  deliverable escape hatch, not a redundancy.
+- **Throughput is 6.4x, not 6.5x** (4.9x including model load), single
+  measurement (V4).
+- **The pre-cut frame count in my evidence table was wrong**, which made the
+  removal look inconsistent. It was not: 117,116 + 13,191 = 130,307, within
+  three frames of the 130,310-frame source (V5).

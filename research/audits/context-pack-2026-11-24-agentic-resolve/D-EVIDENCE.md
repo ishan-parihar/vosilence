@@ -8,7 +8,7 @@ line names another source. Each names its artefact so the reviewer can check it.
 | # | claim | value | artefact / command |
 |---|---|---|---|
 | E1 | Resolve version | 21.0.4 | `vosilence check` |
-| E2 | Active timeline before this session's run | "Timeline 1", 1 video + 1 audio clip, 0 markers, 128164 frames | Resolve API read |
+| E2 | Active timeline before this session's run | "Timeline 1", 1 video + 1 audio clip, 0 markers. **CORRECTED after review (V5):** the 128164-frame figure recorded here was a misread of a different timeline; the pre-cut length implied by E4+E5 is 130,307 frames, within 3 of the 130,310-frame source | Resolve API read |
 | E3 | Source media | `Impromptu Google Meet Meeting - Nov 22 2026_dr.mov`, 834,793,411 bytes, 1280x720, H.264, **Linear PCM** audio | `pool.GetClipProperty` |
 | E4 | Silence detection at defaults (-35dB, 0.5s, 0.3s padding) | 211 cuts, 439.7s removed, 3903.9s kept | `vosilence resolve` stderr |
 | E5 | Timeline after cut | 117116 frames (3903.867s), 211 video + 211 audio clips, 0 gaps | Resolve API read |
@@ -22,7 +22,7 @@ line names another source. Each names its artefact so the reviewer can check it.
 |---|---|---|---|
 | S1 | handy headless mode exists and works | exit 0, JSON to stdout | `handy --transcribe-file /tmp/speech16.wav --json` |
 | S2 | Model actually loaded | `handy-computer/canary-180m-flash-gguf/canary-180m-flash-Q8_0.gguf` | stderr |
-| S3 | Backend | CPU (Vulkan backend also registered; selected CPU), 4.558s audio in 0.709s = **6.5x real time** | stderr |
+| S3 | Backend | CPU (Vulkan backend also registered; selected CPU), 4.558s audio in 0.709s = **6.43x real time** (4.87x including `load_ms: 226`). **CORRECTED after review (V4):** 6.5x was an arithmetic slip | stderr |
 | S4 | Output fields | `{audio_secs, best_ms, bound_backend, load_ms, model, requested_device, rtf, text, transcribe_ms}` | stdout |
 | S5 | **No word or segment timings anywhere in the output** | — | stdout, inspected |
 | S6 | `handy --list-models --json` | **panics**, GTK backend init fails headless | stderr |
@@ -34,9 +34,13 @@ line names another source. Each names its artefact so the reviewer can check it.
 | S7 | Model catalogue size | 73 catalog models seeded into the registry | stderr |
 | S8 | Transcription quality on a synthetic line | input "hello this is a test of the transcription system, um, you know, basically" → output "The load is in a test on the transcription system, you know, basically." | stdout |
 
-Note on S8: the synthetic sentence's filler words ("um", "you know",
-"basically") were transcribed and survived into the text, but there is no
-timing attached to them, so no filler cut can be derived from this output alone.
+Note on S8, **CORRECTED after review (V3)**: I first wrote that the fillers
+"survived into the text". Re-run live, they do not: input
+"...system, um, you know, basically" returns
+"...system, you know, basically" -- **"um" is silently dropped**, and "hello
+this is" became "The load is". This is worse than a missing timestamp: a model
+that deletes disfluencies cannot be aligned against them, so forced alignment of
+this output is impossible, not merely unbuilt.
 
 ## Measured this session, from source reading
 
@@ -48,7 +52,7 @@ timing attached to them, so no filler cut can be derived from this output alone.
 | R4 | Resolve MCP main server size | 36,633 lines, 20 tools | `wc -l`, `grep name=` |
 | R5 | Resolve MCP has its own silence ripple | `edit_engine.plan_silence_ripple` + `execute_silence_ripple`, confirm-token gated | `src/server.py` |
 | R6 | Resolve MCP tool catalog shape | descriptors with `when_to_use`, `not_for`, `gate`, `mode ∈ {deterministic, resolve}` | `resolve-advanced/server/tool-catalog.mjs` |
-| R7 | vosilence tests | 196 pass, ruff clean | `python -m pytest -q` |
+| R7 | vosilence tests | 196 pass, 1 skipped, ruff clean | `python -m pytest -q` |
 
 ## Bounded, not measured
 
