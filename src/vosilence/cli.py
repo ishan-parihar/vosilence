@@ -409,20 +409,28 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_render(args: argparse.Namespace) -> int:
-    """Render a cut plan to a media file, then verify the result."""
+def _load_plan(path: str):
+    """Read a plan file, or raise SystemExit naming what is wrong with it.
+
+    Three commands read a plan and each had its own copy of this error
+    handling, which is how a message drifts out of agreement with the others.
+    """
     from vosilence.plan import CutPlan
-    from vosilence.render import RenderError, render_plan
 
     try:
-        with open(args.plan_file, encoding="utf-8") as fh:
-            plan = CutPlan.from_dict(json.load(fh))
+        with open(path, encoding="utf-8") as fh:
+            return CutPlan.from_dict(json.load(fh))
     except FileNotFoundError:
-        print(f"Error: plan file not found: {args.plan_file}", file=sys.stderr)
-        return 1
+        raise SystemExit(f"Error: plan file not found: {path}") from None
     except (json.JSONDecodeError, KeyError, ValueError) as e:
-        print(f"Error: {args.plan_file} is not a readable plan: {e}", file=sys.stderr)
-        return 1
+        raise SystemExit(f"Error: {path} is not a readable plan: {e}") from None
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    """Render a cut plan to a media file, then verify the result."""
+    from vosilence.render import RenderError, render_plan
+
+    plan = _load_plan(args.plan_file)
 
     if args.file:
         plan.source_path = args.file
@@ -485,20 +493,8 @@ def cmd_cut(args: argparse.Namespace) -> int:
     from the plan's kept segments. No render, no new timeline.
     """
     from vosilence.incut import CutError, cut_active_timeline
-    from vosilence.plan import CutPlan
 
-    try:
-        with open(args.plan_file, encoding="utf-8") as fh:
-            cut_plan = CutPlan.from_dict(json.load(fh))
-    except FileNotFoundError:
-        print(f"Error: plan file not found: {args.plan_file}", file=sys.stderr)
-        return 1
-    except (json.JSONDecodeError, KeyError, ValueError) as e:
-        print(
-            f"Error: {args.plan_file} is not a readable plan: {e}",
-            file=sys.stderr,
-        )
-        return 1
+    cut_plan = _load_plan(args.plan_file)
 
     markers = None
     if not args.no_markers:
@@ -538,6 +534,79 @@ def cmd_cut(args: argparse.Namespace) -> int:
     return 0 if result.verified else 1
 
 
+def cmd_broll(args: argparse.Namespace) -> int:
+    """Place b-roll on a higher video track of the active timeline.
+
+    The overlay half of the operator's request. The cut stays on track 1; b-roll
+    goes above it, so nothing already edited moves.
+
+    Cues come from a JSON file so a placement is inspectable and repeatable
+    rather than typed onto a command line:
+        [{"media": "shot.mov", "at": 12.5, "duration": 2.0, "track": 2}]
+    `at` is in *source* seconds and is mapped through the plan, because b-roll
+    lands on the timeline the cut produced.
+    """
+    from vosilence.broll import BrollCue, frames_for_cues, place_broll
+    from vosilence.incut import CutError
+
+    plan = _load_plan(args.plan_file)
+
+    try:
+        with open(args.cues, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except FileNotFoundError:
+        print(f"Error: cues file not found: {args.cues}", file=sys.stderr)
+        return 1
+    except json.JSONDecodeError as e:
+        print(f"Error: {args.cues} is not readable JSON: {e}", file=sys.stderr)
+        return 1
+
+    if not isinstance(raw, list) or not raw:
+        print(
+            f"Error: {args.cues} must hold a non-empty list of cues",
+            file=sys.stderr,
+        )
+        return 1
+
+    cues: list[BrollCue] = []
+    for i, entry in enumerate(raw):
+        try:
+            cues.append(
+                BrollCue(
+                    media_path=entry["media"],
+                    at_source=float(entry["at"]),
+                    duration=float(entry.get("duration", 2.0)),
+                    track_index=int(entry.get("track", args.track)),
+                )
+            )
+        except (KeyError, TypeError, ValueError) as e:
+            print(f"Error: cue {i} in {args.cues} is not usable: {e}", file=sys.stderr)
+            return 1
+
+    try:
+        frames = frames_for_cues(cues, plan)
+        result = place_broll(cues, frames)
+    except CutError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps(result.__dict__, indent=2))
+    else:
+        print(
+            f"B-roll on {result.timeline_name}\n"
+            f"  {result.placed}/{len(cues)} cue(s) placed, "
+            f"track {result.track_index}\n"
+            f"  verified: {result.verified}"
+        )
+        for warning in result.warnings:
+            print(f"  Warning: {warning}", file=sys.stderr)
+        for failure in result.failed:
+            print(f"  Failed: {failure}", file=sys.stderr)
+
+    return 0 if result.verified else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI and return a process exit code.
 
@@ -574,6 +643,37 @@ def main(argv: list[str] | None = None) -> int:
     _add_cut_options(resolve_parser)
 
     subparsers.add_parser("check", help="Check if DaVinci Resolve is available")
+
+    broll_parser = subparsers.add_parser(
+        "broll",
+        help="Place b-roll on a higher video track of the active timeline",
+    )
+    broll_parser.add_argument(
+        "plan_file",
+        nargs="?",
+        default="cutplan.json",
+        metavar="PLAN",
+        help="Plan the timeline was cut from (default: cutplan.json)",
+    )
+    broll_parser.add_argument(
+        "--cues",
+        required=True,
+        metavar="JSON",
+        help=(
+            "JSON list of cues: "
+            '[{"media": "shot.mov", "at": 12.5, "duration": 2.0}] '
+            "where `at` is source seconds"
+        ),
+    )
+    broll_parser.add_argument(
+        "--track",
+        type=int,
+        default=2,
+        help="Video track to place on (default: 2, above the cut)",
+    )
+    broll_parser.add_argument(
+        "--json", action="store_true", help="Emit the result as JSON"
+    )
 
     plan_parser = subparsers.add_parser(
         "plan", help="Write the cut plan to a JSON file"
@@ -667,6 +767,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_render(args)
         elif args.command == "cut":
             return cmd_cut(args)
+        elif args.command == "broll":
+            return cmd_broll(args)
         elif args.command == "check":
             return cmd_check(args)
         else:

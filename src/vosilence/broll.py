@@ -213,3 +213,44 @@ def place_broll(
             )
 
     return result
+
+
+def frames_for_cues(cues: list[BrollCue], cut_plan) -> list[int]:
+    """Map each cue's source time to an output frame on the cut timeline.
+
+    A cue's `at_source` is in source-media seconds, but b-roll is placed on the
+    timeline the cut produced. Every source instant after the first cut sits
+    earlier in the output by the total length of the cuts before it, so the cue
+    has to go through `CutPlan.output_offset` rather than being multiplied by
+    the frame rate directly.
+
+    Args:
+        cues: The cues to place.
+        cut_plan: The plan the timeline was cut from. Supplies the offset and
+            the frame rate.
+
+    Returns:
+        One absolute output frame per cue, in cue order.
+
+    Raises:
+        CutError: If a cue maps outside the cut timeline, which would place
+            b-roll past the end where nothing can see it.
+    """
+    fps = cut_plan.fps
+    out_duration = cut_plan.output_duration
+    frames: list[int] = []
+    for cue in cues:
+        if cue.at_source < 0 or cue.at_source > cut_plan.source_duration + 1e-6:
+            raise CutError(
+                f"cue at {cue.at_source}s falls outside the source media "
+                f"[0, {cut_plan.source_duration:.3f}]"
+            )
+        output_seconds = cut_plan.output_offset(cue.at_source)
+        frame = round(output_seconds * fps)
+        if output_seconds > out_duration + 1e-6:
+            raise CutError(
+                f"cue at {cue.at_source}s maps to {output_seconds:.3f}s in the "
+                f"output, past the {out_duration:.3f}s the cut produces"
+            )
+        frames.append(frame)
+    return frames
