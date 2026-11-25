@@ -7,8 +7,6 @@ runbook, and no output said which step the caller was on.
 
 import json
 
-import pytest
-
 from vosilence import nextstep
 
 
@@ -104,10 +102,10 @@ class TestTheJsonOutputCarriesNext:
         assert json.loads(json.dumps(payload))["next"]["step"] == "planned"
 
     def test_check_json_is_parseable(self):
-        from vosilence import cli
-
-        import io
         import contextlib
+        import io
+
+        from vosilence import cli
 
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

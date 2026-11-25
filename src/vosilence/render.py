@@ -152,6 +152,13 @@ def build_filter_graph(plan: CutPlan) -> tuple[str, list[str]]:
         )
 
     has_audio = "audio" in _stream_kinds(plan.source_path)
+    has_video = "video" in _stream_kinds(plan.source_path)
+
+    if not has_video and not has_audio:
+        raise RenderError(
+            f"{plan.source_path} has neither a video nor an audio stream, so "
+            "there is nothing to render"
+        )
 
     parts: list[str] = []
     labels: list[str] = []
@@ -159,22 +166,33 @@ def build_filter_graph(plan: CutPlan) -> tuple[str, list[str]]:
         # A tiny epsilon on the end keeps the last frame of each segment;
         # without it, boundary rounding drops a frame per cut.
         end = min(seg.end, plan.source_duration)
-        parts.append(
-            f"[0:v]trim=start={seg.start:.6f}:end={end:.6f},"
-            f"setpts=PTS-STARTPTS[v{i}]"
-        )
-        labels.append(f"[v{i}]")
+        # An audio-only source has no [0:v], and asking for one is a hard ffmpeg
+        # failure ("Stream specifier ':v' ... matches no streams"). The graph has
+        # to be built from what the file actually contains.
+        if has_video:
+            parts.append(
+                f"[0:v]trim=start={seg.start:.6f}:end={end:.6f},"
+                f"setpts=PTS-STARTPTS[v{i}]"
+            )
+            labels.append(f"[v{i}]")
         if has_audio:
             parts.append(
                 f"[0:a]atrim=start={seg.start:.6f}:end={end:.6f},"
                 f"asetpts=PTS-STARTPTS[a{i}]"
             )
-            labels[-1] = f"[v{i}][a{i}]"
+            # One concat input per segment: [v{i}][a{i}] when both exist, and a
+            # bare [a{i}] when the source has no video. Appending a second label
+            # here would give concat more inputs than segments.
+            if has_video:
+                labels[-1] = f"[v{i}][a{i}]"
+            else:
+                labels.append(f"[a{i}]")
 
     concat_inputs = "".join(labels)
-    out_labels = ["[vout]"] + (["[aout]"] if has_audio else [])
+    out_labels = (["[vout]"] if has_video else []) + (["[aout]"] if has_audio else [])
     parts.append(
-        f"{concat_inputs}concat=n={len(keeps)}:v=1:a={1 if has_audio else 0}"
+        f"{concat_inputs}concat=n={len(keeps)}"
+        f":v={1 if has_video else 0}:a={1 if has_audio else 0}"
         f"{''.join(out_labels)}"
     )
     return ";".join(parts), out_labels

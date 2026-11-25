@@ -18,6 +18,8 @@ document or the code, and say which in the worklog.
 | `vosilence.verify` | Reads the timeline back and asserts span, per-track counts and gaps | Does not decide what to cut |
 | `vosilence.filler` | Filler-word detection over a transcript; a pure function | Does not decide policy -- which categories are cuts is the operator's call |
 | `vosilence.broll` | Places b-roll on a higher video track, verified by re-reading the track | Does not touch track 1 or the cut itself |
+| `vosilence.doctor` | Reports every environment check with a remedy per failure | Does not fix anything; it only reports |
+| `vosilence.nextstep` | Emits the next runnable command as fields, not prose | Does not decide policy; it only names the next step |
 | `vosilence.render` | Renders a plan to a file with ffmpeg, then proves the result decodes | The escape hatch, not the product (AD-005) |
 | `vosilence.cli` | CLI entry point, argument parsing, config loading, profile selection | Does not implement core logic; delegates to modules |
 
@@ -64,13 +66,14 @@ document or the code, and say which in the worklog.
 
 | Surface | Declaration | Proof |
 |---|---|---|
-| CLI | `vosilence detect` / `resolve` / `plan` / `cut` / `render` / `check` | `tests/test_cli.py` |
+| CLI | `detect` / `resolve` / `plan` / `cut` / `render` / `broll` / `doctor` / `check` | `tests/test_cli.py`, `tests/test_broll_cli.py`, `tests/test_doctor.py` |
 | Library | `from vosilence import detect, refine, export, plan, build, incut, verify, filler, broll` | Python import test |
 | Live invariant | every cut re-reads the timeline before reporting success | `tests/test_incut_guards.py`, `vosilence/verify.py` |
+| Agent can chain unaided | every `--json` carries a `next` block of runnable `argv` | `tests/test_nextstep.py` |
 
 ## Command surface
 
-The CLI exposes <!-- derived:commands -->6<!-- --> subcommands. (This section said "three"
+The CLI exposes <!-- derived:commands -->8<!-- --> subcommands. (This section said "three"
 until 2026-11-25; the doc had not been updated when `plan`, `render` and `cut`
 landed.) 
 
@@ -83,8 +86,11 @@ landed.)
 - `vosilence resolve <file>` — detect, then cut the active timeline in one command.
 - `vosilence check` — report whether Resolve is reachable, exit 0/1
 
-`vosilence.broll` places b-roll on a higher video track and is verified by
-re-reading the track; it is a library entry point, not yet a subcommand.
+- `vosilence broll <plan> --cues JSON` — overlay b-roll on a higher video track.
+  Cue times are *source* seconds, mapped through the plan, because b-roll lands
+  on the timeline the cut produced.
+- `vosilence doctor [--plan P] [--transcript S]` — check ffmpeg, Resolve, the
+  plan, the active timeline and the transcript, each with a remedy.
 
 Shared flags on detect and resolve: `--threshold` (dB, default -35), `--min-silence`
 (seconds, default 0.5), `--padding` (seconds, default 0.3), `--profile`

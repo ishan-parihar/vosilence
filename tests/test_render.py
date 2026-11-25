@@ -224,3 +224,59 @@ class TestDurationTolerance:
             tolerance_seconds=12 / 30.0,
         )
         assert result.verified
+
+
+class TestAudioOnlySources:
+    """An audio-only source must render.
+
+    `build_filter_graph` always emitted a `[0:v]trim` for every segment. On a
+    WAV or MP3 there is no video stream, so ffmpeg failed with "Stream specifier
+    ':v' ... matches no streams" and the render could never succeed. The graph
+    has to be built from what the file actually contains.
+    """
+
+    def _plan(self, tmp_path, suffix):
+        from vosilence.build import plan_from_cuts
+
+        src = tmp_path / f"src{suffix}"
+        src.write_bytes(b"\x00" * 16)
+        return plan_from_cuts([(1.0, 2.0)], 10.0, source_path=str(src), fps=30)
+
+    def test_no_video_label_when_there_is_no_video(self, tmp_path, monkeypatch):
+        import vosilence.render as render
+
+        monkeypatch.setattr(render, "_stream_kinds", lambda p: {"audio"})
+        plan = self._plan(tmp_path, ".wav")
+        graph, labels = render.build_filter_graph(plan)
+        assert "[0:v]" not in graph, "asking for a video stream that is absent"
+        assert labels == ["[aout]"]
+        assert ":v=0:a=1" in graph
+
+    def test_both_labels_when_both_exist(self, tmp_path, monkeypatch):
+        import vosilence.render as render
+
+        monkeypatch.setattr(render, "_stream_kinds", lambda p: {"video", "audio"})
+        plan = self._plan(tmp_path, ".mov")
+        graph, labels = render.build_filter_graph(plan)
+        assert labels == ["[vout]", "[aout]"]
+        assert ":v=1:a=1" in graph
+        # One concat input per segment, not two.
+        assert graph.count("[v0][a0]") == 1
+
+    def test_video_only_still_works(self, tmp_path, monkeypatch):
+        import vosilence.render as render
+
+        monkeypatch.setattr(render, "_stream_kinds", lambda p: {"video"})
+        plan = self._plan(tmp_path, ".mov")
+        graph, labels = render.build_filter_graph(plan)
+        assert labels == ["[vout]"]
+        assert ":v=1:a=0" in graph
+
+    def test_a_file_with_neither_is_refused(self, tmp_path, monkeypatch):
+        import vosilence.render as render
+        from vosilence.render import RenderError
+
+        monkeypatch.setattr(render, "_stream_kinds", lambda p: set())
+        plan = self._plan(tmp_path, ".bin")
+        with pytest.raises(RenderError, match="neither a video nor an audio"):
+            render.build_filter_graph(plan)

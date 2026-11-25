@@ -67,7 +67,8 @@ class TestTheCommand:
     def test_json_output_names_every_failure(self, capsys):
         from vosilence import cli
 
-        code = cli.main(["doctor", "--json", "--no-timeline"])
+        # Exit 1 on a broken environment, and the reason is in the payload.
+        assert cli.main(["doctor", "--json", "--no-timeline"]) == 1
         payload = json.loads(capsys.readouterr().out)
         assert payload["ok"] is False
         assert "resolve" in payload["failed"]

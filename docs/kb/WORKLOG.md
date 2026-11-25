@@ -54,3 +54,112 @@ no longer on this host, so that path cannot be verified now.
 verified on a fresh clone, or (b) `openai-whisper` + `onnxruntime` are installed
 for `whisper_align.py`. Neither is a code change; both are environment decisions
 for the operator. Filler detection (C-2/C-3) is the honest scope without it.
+
+## 2026-11-25 — the remaining gaps, executed in plan order
+
+Plan: `docs/plans/remaining-gaps-2026-11-25.md`. Commits `f07522f`, `92773c8`,
+`143f821`, `9221ad7`, `5a0b682`, `35d94b1`, `2a318b2`.
+
+The gate was "only continue if gaps exist". They did, and the largest was not a
+missing feature: filler detection, filler cuts and b-roll were all built earlier
+this session and **none was reachable from the CLI**. Measured at the time: 6
+subcommands, zero mentions of filler or b-roll, and `build_plan` takes no filler
+argument, so `vosilence plan` could not emit a plan containing a filler cut.
+
+### G5 — counts derived, not typed
+
+`scripts/doc_counts.py` measures pytest's collected total, the module count and
+the CLI command count, and rewrites `<!-- derived:key -->N<!-- -->` markers.
+`--check` fails on drift and is registered as a genome emitter plus a
+close-checklist item, so a typed count cannot come back.
+
+Two real bugs found while writing it, both mine: the collect-only line is wrapped
+in `=` rules so the first regex matched nothing and reported 0 tests; and an
+optional closing group `(?P<close>-->)?` lets the engine skip the group, so the
+match ended before the closer and a rewrite left a stray `-->`. Fixed with two
+explicit patterns, closed form first, and a test that pins the regression.
+
+Stale docs fixed: RUNBOOK said 193 tests (truth now 272), omitted
+plan/cut/render, still described `resolve` as creating a timeline, and claimed no
+multi-track support. ARCHITECTURE listed 5 of 16 modules. `AGENTS.md` pointed at
+`docs/OUTLINE.md`, which did not exist.
+
+### G2 — one marker authority
+
+`export.py` held three marker functions; two had zero callers in `src/`, and
+`resolve.py`'s docstring still pointed readers at one of the dead ones. Deleted
+both. The agreement tests were retargeted rather than copied: the source-media
+invariants do not transfer to the output function, so asserting them would have
+meant asserting something false. Added a guard that the old functions stay
+deleted.
+
+### G3 — one definition of "verified"
+
+`incut` had a span check plus three bespoke raises, and
+`verify.assert_timeline_matches` had no caller anywhere. Now `incut` calls it and
+translates the `RuntimeError` into `CutError`, so every problem is named at once.
+
+### G1a — filler cuts from the CLI
+
+`filler.parse_srt`, `filler.fillers_to_cuts`, `build.plan_from_reasons` (per-cut
+reason, which `plan_from_cuts` cannot express), and `--filler-transcript` /
+`--filler-word` on detect, resolve and plan. Off by default: which speech
+categories are cuts is the operator's decision.
+
+Verified on a generated 4s file with a 2s gap: silence-only 1 cut, with a
+transcript 3 cuts, reasons distinct, tiling intact, and a filler inside the pause
+merges to one cut rather than two.
+
+### G1b — b-roll from the CLI
+
+`vosilence broll PLAN --cues JSON`. Cue `at` is *source* seconds mapped through
+`CutPlan.output_offset`, because b-roll lands on the timeline the cut produced;
+multiplying by the frame rate would misplace every cue after the first cut.
+Proven: source 5.0s with a 2s cut is frame 90, not 150.
+
+Also extracted `cli._load_plan`, replacing three copies of the plan-file error
+handling that render, cut and broll each had.
+
+### G4 — an agent can chain unaided
+
+`nextstep.py` emits `{"step", "commands": [{"argv", "why"}]}` on every `--json`.
+Fields, not prose, so a caller runs the command without parsing anything. The
+detail that matters: a **failed** cut points at `doctor`, not at `render`, so a
+caller chaining blindly cannot render a timeline that was never cut.
+
+`doctor.py` reports ffmpeg, Resolve, the plan, the active timeline and the
+transcript in one pass, each with a remedy, and counts only *required* checks in
+the verdict. `--plan` verifies the live timeline against the plan, which is the
+only way to know the edit landed without cutting again.
+
+### Found while running the suite
+
+`place_broll` connected to Resolve before checking whether a timeline and media
+pool had been injected, so a caller supplying everything the function uses still
+needed Resolve running. That was a live defect in the C4 code from earlier this
+session and it meant 9 of 11 b-roll tests could not run without Resolve. Fixed:
+connect only for what was not supplied.
+
+### State
+
+259 passed, 13 skipped (Resolve is down; those are the live tests), ruff clean.
+16 modules, 8 subcommands.
+
+### Found by running the chain end to end: audio-only sources could never render
+
+After wiring `nextstep` I ran the suggested chain exactly as an agent would, and
+`vosilence render` failed on a WAV. `build_filter_graph` emitted a `[0:v]trim`
+for every segment unconditionally, so on a file with no video stream ffmpeg
+died with "Stream specifier ':v' ... matches no streams". Confirmed pre-existing
+by stashing my changes and reproducing on the same file.
+
+This matters more than it looks: the render path is the escape hatch for anyone
+who does not have Resolve, and it was broken for every audio-only input. Fixed
+by building the graph from the streams the file actually has, refusing a file
+with neither, and keeping one concat input per segment (my first attempt appended
+a second label and gave concat more inputs than segments -- caught immediately by
+the video+audio render, which is why both paths are now tested).
+
+Verified live: WAV renders to 2.4999s against a 2.5s plan, audio-only output
+holds one audio stream; a generated video+audio file still renders with both
+streams and verifies.

@@ -21,11 +21,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The docs that hold a derived count, and the markers around it. A count is
-# written as a fenced marker so the rewrite is a targeted substitution rather
-# than a fragile whole-file re-render.
-COUNT_PATTERN = re.compile(
-    r"(<!--\s*derived:(?P<key>[a-z-]+)\s*-->)(?P<count>\d+)(-->)"
+# A count is written as `<!-- derived:key -->N<!-- -->`, or without the closing
+# comment as `<!-- derived:key -->N`. Both forms appear in the docs.
+#
+# Two patterns rather than one optional group: with `(?P<close>-->)?` the engine
+# prefers to skip the group, so the match ends before the closing marker and a
+# rewrite would leave a stray `-->` behind. Trying the closed form first and
+# falling back to the bare one is unambiguous.
+COUNT_PATTERNS = (
+    re.compile(
+        r"(?P<open><!--\s*derived:(?P<key>[a-z-]+)\s*-->)(?P<count>\d+)"
+        r"(?P<close>-->)"
+    ),
+    re.compile(
+        r"(?P<open><!--\s*derived:(?P<key>[a-z-]+)\s*-->)(?P<count>\d+)"
+    ),
 )
 
 
@@ -68,12 +78,12 @@ def current_counts() -> dict[str, int]:
 def _replace(text: str, counts: dict[str, int]) -> str:
     def sub(match: re.Match) -> str:
         key = match.group("key")
-        return (
-            f"{match.group(1)}{counts.get(key, match.group('count'))}"
-            f"{match.group(3)}"
-        )
+        close = match.groupdict().get("close") or ""
+        return f"{match.group('open')}{counts.get(key, match.group('count'))}{close}"
 
-    return COUNT_PATTERN.sub(sub, text)
+    # Closed form first, so a bare pattern cannot consume half of a closed one.
+    out = COUNT_PATTERNS[0].sub(sub, text)
+    return COUNT_PATTERNS[1].sub(sub, out)
 
 
 def rewrite(check_only: bool = False) -> int:
@@ -85,7 +95,7 @@ def rewrite(check_only: bool = False) -> int:
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8")
-        if not COUNT_PATTERN.search(text):
+        if not any(p.search(text) for p in COUNT_PATTERNS):
             continue
         updated = _replace(text, counts)
         if updated != text:
