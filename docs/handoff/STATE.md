@@ -3,40 +3,39 @@
 Current snapshot only (no history: that is the worklog). The first `## ` block is
 what `genome wake` shows.
 
-## State — 2026-11-25 (later)
+## State — 2026-11-25 (operationalization tested)
 
-**Status:** working, verified end to end on the real artefact.
+**Status:** working, verified end to end on the real artefact with Resolve up.
 
-**What it does now:** detect silence, cut it on the DaVinci Resolve timeline the
-operator is looking at, cut filler words from a transcript, overlay b-roll above
-the cut, and verify all of it by reading the timeline back. Every command
-reports the next runnable step in `--json`, and `doctor` reports the whole
-environment in one pass.
+**What was tested:** a driver that reads only `next.commands[].argv` from
+`--json` and runs it, against the live 72-minute sample (4343.7s, 211 clips, 210
+markers). It completed detect -> plan -> cut -> b-roll with exit 0 throughout.
+That is the operationalization claim, proven rather than asserted.
 
-**The CLI is now the whole product.** 8 subcommands: `detect`, `plan`, `cut`,
-`resolve`, `render`, `broll`, `doctor`, `check`. Anything the library can do, a
-command can do.
+**openscript, measured today** (107 tools, 9 crates, at
+`~/Documents/github/my-projects/agentic-utility/content-creation/openscript`):
 
-**Verified on this host today** (Resolve was down for most of it, so live checks
-are marked):
+| capability | openscript | vosilence |
+|---|---|---|
+| transcribe to word SRT | `transcribe` (HinglishGgml) | **blocked** -- no local model emits words |
+| silence detection | none (not its job) | `detect` (ffmpeg) |
+| filler detection | `segment.analyze` + b-roll keywords | `filler.detect_filler_words` |
+| filler cuts | no direct equivalent | `--filler-transcript` |
+| timeline build/validate | `timeline.build`/`.validate` | `cut` + `verify` |
+| b-roll | 9 `broll.*` tools | `broll` (single track, verified) |
+| render | `render`, `timeline.render` | `render` (ffmpeg) |
+| verification | `verify.{audio,captions,render,production}` | `verify` + `doctor` |
+| agent UX | `system.doctor`, `system.capabilities` | `doctor`, `check` |
 
-| claim | how |
-|---|---|
-| filler cuts reach the plan | live: generated 4s file, 1 cut becomes 3, reasons distinct |
-| a filler inside a pause merges | live: one cut, labelled filler |
-| b-roll maps source to output time | live: source 5.0s with a 2s cut is frame 90 |
-| every `--json` carries `next` | live: parsed back from stdout |
-| `doctor` names every failure | live: resolve FAIL with remedy, exit 1 |
-| doc counts cannot go stale | `scripts/doc_counts.py --check`, tested |
+The one capability vosilence has that openscript does not: **the in-place edit on
+the active timeline, verified by reading it back.** openscript builds new
+timelines; vosilence edits the one the operator is looking at.
 
-**Test state:** <!-- derived:tests -->282<!-- --> collected, 259 pass, 13 skip
-(Resolve down). ruff clean. 16 modules.
+**Test state:** <!-- derived:tests -->282<!-- --> collected, 281 pass, 1 skip.
+ruff clean. 16 modules, 8 subcommands.
 
-**Blocked, unchanged:** word-level timings (C-1). No installed STT model emits
-them, handy deletes the disfluency, HinglishGgml unverifiable. Environment
-decision, not code. Filler detection needs an SRT and works without it.
+**Blocked, unchanged:** word timings (C-1). Environment decision, not code.
 
-**Resume here:** run `vosilence doctor` first. If Resolve is down, detection,
-planning and rendering still work. The one input still missing is which speech
-categories are cuts vs protected -- `--filler-transcript` is opt-in and off by
-default until that is answered.
+**Resume here:** run `vosilence doctor` first. The one input still missing is
+which speech categories are cuts vs protected; `--filler-transcript` is opt-in
+and off by default until that is answered.
