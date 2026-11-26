@@ -338,3 +338,39 @@ otherwise. The positive invariant (frames come from
 | 14 | dedupe the two invariant tests | −20 | none |
 | 6 | delete `merge_cut_ranges`, `filler_ratio` | −56 | needs a ruling on the other three |
 | 2 | delete the timeline-building cluster | −180 (−248 test) | **operator ruling required** |
+---
+
+## Executed 2026-11-26
+
+Findings 3, 4, 7, 9, 10, 11, 12, 14 are done. Ten commits from `eaa4517`, ending
+at `d09aced`, gate **399 passed / 13 skipped, lint clean, `doc_counts.py --check`
+current**. Every fix was mutation-checked by reintroducing the defect and
+confirming a named test fails.
+
+| finding | what landed | the surprise |
+|---|---|---|
+| 7 (plus the loose `protected_word_spans`) | `build.merge_cut_ranges` is the one union. `cli._merge_cut_spans` calls it and re-attaches reasons per bucket; `filler.fillers_to_cuts` calls it too, which removed a fifth merge loop. The dead `wordtime.protected_word_spans` is gone, with a test that fails if a second sweep returns. | finding 7 said "the survivor is the CLI's". It was not: the CLI version needed the tie-break, so the module's became the geometry and the CLI kept the bookkeeping. Now `merge_cut_ranges` has two callers, not zero. |
+| 3 | `fps` dropped from `markers_from_output_plan` and both call sites. | The docstring-claimed footgun was real and reachable. Pinned by a signature test plus a 24fps stub that must still label 48 frames as 2.0s. |
+| 10 | `verify.timeline_span_frames`, one definition, three consumers. | The first version of the test asserted on a substring it then stripped, so it passed while the mutation was live. Now a regex on the *shape* of the arithmetic. |
+| 11 | `previous_timeline` became `previous_contents` (the pre-clear snapshot, already computed and thrown away) and reaches history; `BrollResult.track_index` names the track it landed on, None for several; `Segment.meta` is emitted only when filled, so the shipped plan lost 210 empty objects. | The audit proposed "assign or drop". `previous_timeline` was the case where the *name* was wrong: a timeline has one name, so the field had to become the material that was destroyed. |
+| 4 | `cmd_resolve` takes a precomputed plan; `detect --resolve` builds once. | The audit's cost figure was wrong by ~300x. Measured: `ffmpeg silencedetect` over the real 72-minute file is 0.43-0.48s on this host, not ~2.3s/min. Still a defect, not a saving. |
+| 9 | `verify_timeline(expected_markers=)` deleted, `fillers_to_cuts(fps=)` deleted, `--audio-codec` and `--audio-bitrate` wired so `render_plan`'s parameters are reachable. | Six of the audit's nine rows were already false: `after_detect(plan_path=)`, `_build(verbose=)`, `_plan_summary(stream=)`, `to_table(max_rows=)` and `cut_active_timeline`'s three are all live. `expected_markers` was the interesting one — markers are placed *after* verify runs, so passing it would have compared against zero and failed every cut that passed. |
+| 14 | The narrower of each duplicate pair deleted; the absence assertions kept once at the module. | Mutation-checked by reintroducing source-time marking; the surviving test catches it, so the narrower copy was truly redundant. |
+| 12 | Nine doc claims corrected, including a README test count that is now emitted by `scripts/doc_counts.py` rather than typed. | Two stale docs the emitter already owned (`RUNBOOK`, `STATE`) were fixed by the same run. |
+
+### Not executed, and why
+
+- **2** (the 180-line timeline-building cluster in `resolve.py`) — still needs the
+  operator ruling the audit asked for. It is a guarded seam: AD-005 makes the
+  in-place edit the product, and `test_builds_no_new_timeline` asserts no edit
+  command reaches a timeline-building call. Deleting is the smaller change, but
+  it is a public-surface decision.
+- **6**'s remaining three helpers — `words_from_windows` has a test and no caller;
+  `words_to_segments` is the documented `wordtime`→`filler` bridge;
+  `Intervals.audible/silent_intervals` are the read side of detection. Same ruling.
+- **8** (four merge loops of the same body) — pursued two of the five
+  (`cli._merge_cut_spans`, `build.merge_cut_ranges`, `filler.fillers_to_cuts`) and
+  stopped. The remaining three are `Interval` merges over a different type, and
+  hoisting them means an abstraction that the audit itself ruled out ("not
+  proposed as a new abstraction") with no measured defect to justify it. Recorded
+  here rather than done.
