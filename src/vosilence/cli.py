@@ -796,6 +796,35 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0 if available else 1
 
 
+def _record_run(args, result, plan, cut_error=None) -> None:
+    """Append one line to the run history, or warn and carry on.
+
+    A `cut` used to leave the operator with the timeline, the markers and a
+    stderr line. Nothing said which plan produced it or when, so half an hour
+    later "which plan made this" was unanswerable, and the diagnostics the cut
+    already knew -- skipped guards, destroyed markers, the pre-clear snapshot --
+    had nowhere to be read from. This is not undo; the Resolve API cannot
+    duplicate a timeline. It is the investigation that makes a failure
+    recoverable.
+
+    Best effort by design: a history that cannot be written must not fail the
+    cut that produced it.
+    """
+    from vosilence.history import RunRecord, append
+
+    record = RunRecord(
+        command="cut" if not cut_error else "cut (failed)",
+        plan_path=str(getattr(args, "plan_file", "") or ""),
+        timeline=result.timeline_name if result else "",
+        verified=result.verified if result else None,
+        span_frames=result.span_frames if result else None,
+        expected_frames=result.expected_frames if result else None,
+        warnings=[str(w) for w in (result.warnings if result else [])]
+        + ([cut_error] if cut_error else []),
+    )
+    append(record)
+
+
 def cmd_cut(args: argparse.Namespace) -> int:
     """Cut the active Resolve timeline in place from a plan.
 
@@ -822,7 +851,13 @@ def cmd_cut(args: argparse.Namespace) -> int:
         )
     except CutError as e:
         print(f"Error: {e}", file=sys.stderr)
+        _record_run(args, None, cut_plan, cut_error=str(e))
         return 1
+
+    # The record is written for a failure too: a run that raised has the most
+    # to explain later, and it is the one whose diagnostics are otherwise only
+    # on stderr.
+    _record_run(args, result, cut_plan)
 
     if args.json:
         from vosilence.nextstep import after_cut
