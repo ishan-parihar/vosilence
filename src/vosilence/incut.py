@@ -264,17 +264,25 @@ def cut_active_timeline(
     # that read past the end of a file instead of rejecting them, so cutting a
     # 72-minute plan onto a 20-second clip yields a 3955-second timeline of
     # frozen frames that passes every span check.
-    verify_media_matches_plan(cut_plan, media_pool_item)
+    length_checked = verify_media_matches_plan(cut_plan, media_pool_item)
 
     # R4: the plan's frames are only meaningful at the timeline's own rate.
     # 29.97 against a 30 plan is legitimate NTSC drop-frame territory, so it is
     # tolerated rather than refused; anything further apart is a real speed
     # error (a 24fps timeline playing a 30fps plan runs 25% fast).
     tl_fps = timeline_fps(timeline)
-    fps_note = None
-    if tl_fps is not None and abs(tl_fps - cut_plan.fps) > 0.01:
+    notes: list[str] = []
+    if tl_fps is None:
+        # A skipped guard is not a passed guard. Resolve may decline to report
+        # the rate, and the cut goes in either way, so say which check did not
+        # run rather than leaving an unverified edit looking like a clean one.
+        notes.append(
+            "could not read the timeline's frame rate: the plan's rate was "
+            "used unchecked, so the result may play at the wrong speed"
+        )
+    elif abs(tl_fps - cut_plan.fps) > 0.01:
         if abs(tl_fps - cut_plan.fps) < 0.1:
-            fps_note = (
+            notes.append(
                 f"timeline runs at {tl_fps:g}fps against a {cut_plan.fps}fps "
                 "plan; close enough to be the same rate (NTSC), continuing"
             )
@@ -284,6 +292,13 @@ def cut_active_timeline(
                 f"at {cut_plan.fps}fps; cutting would play the result at the "
                 "wrong speed. Re-plan the source at the timeline's rate."
             )
+
+    if not length_checked:
+        notes.append(
+            "could not read the media's length: the clips were not checked "
+            "against the end of the file, so Resolve may clamp them to a "
+            "frozen frame"
+        )
 
     name = timeline.GetName()
     expected = expected_span_frames(cut_plan)
@@ -340,8 +355,7 @@ def cut_active_timeline(
         expected_frames=expected,
     )
 
-    if fps_note:
-        result.warnings.append(fps_note)
+    result.warnings.extend(notes)
 
     if audio_clips == 0:
         result.warnings.append(
@@ -449,8 +463,13 @@ def verify_media_matches_plan(cut_plan, media_pool_item) -> None:
     one. Both are read from the item rather than assumed from its name.
 
     Raises:
-        CutError: If the item has no path, points somewhere else, or is too
+        CutError: If the item has no path, points somewhere else, is too
             short to satisfy the plan.
+
+    Returns:
+        True if the length was checked, False if Resolve would not report it
+        and the caller should say so. False never means "passed": a skipped
+        guard and a passed guard must not look the same to an agent.
     """
     actual_path = media_item_path(media_pool_item)
     if not actual_path:
@@ -470,11 +489,17 @@ def verify_media_matches_plan(cut_plan, media_pool_item) -> None:
         )
 
     frames = media_item_frames(media_pool_item)
-    if frames is not None:
-        needed = max((end for _, end in kept_frame_ranges(cut_plan)), default=0)
-        if needed > frames:
-            raise CutError(
-                f"the media has {frames} frames but the plan needs up to "
-                f"{needed}; cutting anyway would place clips past the end of "
-                "the file, which Resolve clamps to a frozen frame"
-            )
+    if frames is None:
+        # Resolve declining to report the length is not the same as the media
+        # being long enough. The cut proceeds either way, so the caller has to
+        # be told the check did not run: an unverified cut in the JSON reads
+        # exactly like a verified one.
+        return False
+    needed = max((end for _, end in kept_frame_ranges(cut_plan)), default=0)
+    if needed > frames:
+        raise CutError(
+            f"the media has {frames} frames but the plan needs up to "
+            f"{needed}; cutting anyway would place clips past the end of "
+            "the file, which Resolve clamps to a frozen frame"
+        )
+    return True

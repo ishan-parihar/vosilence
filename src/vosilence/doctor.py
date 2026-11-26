@@ -297,8 +297,11 @@ def run(
     report.checks.append(check_asr())
     if plan_path is not None:
         report.checks.append(check_plan(plan_path))
-        report.checks.append(check_transcript(transcript))
         if check_timeline_too:
             report.checks.append(check_timeline(plan_path))
+    # Outside the plan branch: `doctor --transcript x.srt` with no plan was
+    # accepted and then dropped, so a transcript that would not parse was
+    # never reported. The flag the caller passed is the check they asked for.
+    report.checks.append(check_transcript(transcript))
     return report
 

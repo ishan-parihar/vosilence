@@ -86,7 +86,20 @@ class FakeTimeline:
         return self._fps if key == "timelineFrameRate" else None
 
     def GetItemListInTrack(self, kind, track):
-        return self._video if (kind, track) == ("video", 1) else []
+        # Both media types live on track 1, and Resolve reports them from the
+        # same list; the audio entries carry mediaType 2 in the request.
+        if track != 1:
+            return []
+        if kind == "audio":
+            return [
+                i for i in self._video
+                if getattr(i, "media_type", None) == "audio"
+            ]
+        return [i for i in self._video if getattr(i, "media_type", None) != "audio"]
+
+    def _set_items(self, items):
+        """Replace the track contents, as an AppendToTimeline would."""
+        self._video = items
 
     def GetMarkers(self):
         return dict(self._markers)
@@ -408,3 +421,147 @@ class TestOneVerifiedDefinition:
             assert_timeline_matches(report)
         message = str(exc.value)
         assert "span" in message and "gap" in message and "clips" in message
+
+
+class MediaReportingNoLength(FakeMediaItem):
+    """Reports a path but no length: exactly what Resolve declining looks like."""
+
+    def GetClipProperty(self, key):
+        return None if "Frames" in key else super().GetClipProperty(key)
+
+
+class _ResolveStandIn:
+    """Stands in for the Resolve object the cut asks for once."""
+
+
+class _Placed:
+    """What Resolve hands back: a clip now on the timeline."""
+
+    def __init__(self, info, kind):
+        self._start = info["recordFrame"]
+        self._end = self._start + (info["endFrame"] - info["startFrame"])
+        self.media_type = kind
+
+    def GetStart(self):
+        return self._start
+
+    def GetEnd(self):
+        return self._end
+
+
+class FakeCutPool:
+    """Just enough media pool for `cut_active_timeline` to run.
+
+    `timeline` lets the pool install what it placed, so the read-back
+    afterwards sees the same items Resolve would report.
+    """
+
+    def __init__(self, timeline=None):
+        self.appended = []
+        self._timeline = timeline
+
+    def ImportMedia(self, path):
+        return [FakeMediaItem(path)]
+
+    def AppendToTimeline(self, infos):
+        self.appended.extend(infos)
+
+        placed = [
+            _Placed(i, "audio" if i["mediaType"] == 2 else "video")
+            for i in infos
+        ]
+        if self._timeline is not None:
+            self._timeline._set_items(placed)
+        return placed
+
+
+class TestSkippedGuardsAreNotPassedGuards:
+    """A guard that cannot run must be reported, not assumed.
+
+    `media_item_frames` and `timeline_fps` return None when Resolve declines to
+    answer, and both callers treated that as a pass. On this Resolve build it is
+    two GetClipProperty calls and one GetSetting away, so the guards are only as
+    strong as the version reporting them. An unattended agent cannot tell
+    "checked and clean" from "never checked", so the cut says which checks ran.
+    """
+
+    def _plan_on(self, tmp_path):
+        """A plan that keeps something, on a file we actually created."""
+        from vosilence.build import plan_from_cuts
+
+        src = tmp_path / "src.wav"
+        src.write_bytes(b"\x00" * 16)
+        # Cut 2-10 of a 10s source, so the plan keeps 0-2 and places material.
+        return plan_from_cuts([(2.0, 10.0)], 10.0, source_path=str(src), fps=30)
+
+
+    def test_a_silent_media_item_is_reported_as_unchecked(self, tmp_path):
+        from vosilence.incut import verify_media_matches_plan
+
+        silent = FakeMediaItem(str(tmp_path / "src.wav"))
+        silent.GetClipProperty = lambda key: (
+            None if "Frames" in key else str(tmp_path / "src.wav")
+        )
+        assert verify_media_matches_plan(self._plan_on(tmp_path), silent) is False
+
+    def test_a_reporting_item_still_reports_checked(self, tmp_path):
+        from vosilence.incut import verify_media_matches_plan
+
+        checked = verify_media_matches_plan(
+            self._plan_on(tmp_path),
+            FakeMediaItem(str(tmp_path / "src.wav"), frames=10_000),
+        )
+        assert checked is True
+
+    def test_the_skips_reach_the_result_warnings(self, monkeypatch, tmp_path):
+        """End to end: an unverifiable cut must say so, not look clean.
+
+        The note is worthless if it stops inside the guard. Run the real
+        `cut_active_timeline` against a timeline reporting neither a rate nor a
+        length and read the warnings the caller receives.
+        """
+        import vosilence.incut as incut
+        plan = self._plan_on(tmp_path)
+        media = FakeMediaItem(str(tmp_path / "src.wav"))
+        tl = FakeTimeline(name="declining", start=108000, end=108060)
+        tl.DeleteClips = lambda items: True
+
+        # `cut_active_timeline` imports these at call time, from resolve.
+        monkeypatch.setattr(res, "get_resolve", lambda: _ResolveStandIn())
+        monkeypatch.setattr(res, "get_current_timeline", lambda r: tl)
+        monkeypatch.setattr(res, "get_media_pool", lambda r: FakeCutPool(tl))
+        monkeypatch.setattr(res, "clear_markers", lambda t: None)
+        monkeypatch.setattr(incut, "timeline_fps", lambda t: None)
+        monkeypatch.setattr(incut, "media_item_frames", lambda m: None)
+        monkeypatch.setattr(incut, "_media_item_of", lambda t: media)
+
+        result = incut.cut_active_timeline(plan, media_pool_item=media)
+        joined = " ".join(result.warnings).lower()
+        assert "frame rate" in joined, (
+            f"an unreadable frame rate reached the cut as a clean run: "
+            f"{result.warnings}"
+        )
+        assert "length" in joined, (
+            f"an unreadable media length reached the cut as a clean run: "
+            f"{result.warnings}"
+        )
+
+    def test_a_clean_cut_carries_no_guard_warnings(self, monkeypatch, tmp_path):
+        """The notes are for skips, not noise on every run."""
+        import vosilence.incut as incut
+        plan = self._plan_on(tmp_path)
+        media = FakeMediaItem(str(tmp_path / "src.wav"), frames=10_000)
+        tl = FakeTimeline(name="reporting", start=108000, end=108060)
+        tl.DeleteClips = lambda items: True
+        tl.GetSetting = lambda key: 30.0 if "FrameRate" in key else None
+
+        monkeypatch.setattr(res, "get_resolve", lambda: _ResolveStandIn())
+        monkeypatch.setattr(res, "get_current_timeline", lambda r: tl)
+        monkeypatch.setattr(res, "get_media_pool", lambda r: FakeCutPool(tl))
+        monkeypatch.setattr(res, "clear_markers", lambda t: None)
+        monkeypatch.setattr(incut, "_media_item_of", lambda t: media)
+
+        result = incut.cut_active_timeline(plan, media_pool_item=media)
+        assert not [
+            w for w in result.warnings if "frame rate" in w or "length" in w
+        ], f"a fully checked cut reported guard skips: {result.warnings}"
