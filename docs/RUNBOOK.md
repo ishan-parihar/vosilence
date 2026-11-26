@@ -6,7 +6,7 @@
 | refresh generated zones | `./scripts/genome emit` | stale until re-run: a zone shows old counts after entity writes, and hand-editing one is E006 |
 | run the linter | `./scripts/genome lint` | must be green before `genome close` |
 | check project state | `./scripts/genome wake` | shows current state, resume point, operator asks |
-| run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->331<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
+| run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->412<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
 | is Resolve reachable? | `vosilence check` | exit 0 = connected, 1 = not; Resolve must be running with scripting on Local |
 | detect silence, print plan | `vosilence detect "<file>" --min-silence 1.0` | ffmpeg must be on PATH; ~2.3s on a 72-min file |
 | detect and emit JSON | `vosilence detect "<file>" --json` | stdout is JSON; the progress lines go to stderr |
@@ -28,13 +28,18 @@ Cut plan: 105 silence region(s)
 Duration: 01:12:23.670 -> 01:05:55.661 (cut 06:28.009, 8.9%)
 
 $ vosilence resolve "Impromptu Google Meet Meeting - Nov 22 2026_dr.mov" --min-silence 1.0 --fps 30
-  Timeline: Timeline 1, Markers added: 210
+  Timeline: Timeline 1, Markers added: 104
 ```
 
-The resulting timeline holds 210 markers (one per join) and its earliest marker sits
+The resulting timeline holds 104 markers (one per join) and its earliest marker sits
 exactly at the timeline start frame. Re-running is idempotent: the second run produces
 the same timeline, because the cut is planned from the source media, not from whatever
 the previous run left behind.
+
+The marker count is `keeps - 1`, not `cuts`. A plan for the sample above cuts 105 spans
+and keeps 105, and the last keep runs to the end of the file -- its boundary is the end
+of the edit, not a join between two kept spans, so 105 cuts give 104 markers. A cut at
+the very end of the media is a real thing (trailing silence) and it gets no marker.
 
 ## Capabilities and tools
 
@@ -55,7 +60,7 @@ What this project provides and consumes, and the tool that does each.
 
 ## Not available here
 
-- **No video encoding**: Vosilence never re-encodes video. Final render is Resolve's job.
+- **No video encoding on the edit path**: `cut` and `resolve` move existing frames inside Resolve and never re-encode. `render` is the separate file-deliverable path and it does encode (`libx264` by default); AD-005 made the in-place edit the product, it did not remove the render.
 - **No audio processing**: No denoising, normalization, or EQ. Audio passes through untouched.
 - **No multi-track *ingest***: only the first audio and video stream are processed.
   B-roll is the exception -- `vosilence broll` places media on a higher video track.

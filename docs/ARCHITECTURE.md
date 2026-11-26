@@ -59,16 +59,20 @@ document or the code, and say which in the worklog.
 | Claim | Invariant | Check | Evidence path |
 |---|---|---|---|
 | AC-1 | Detection is ffmpeg-only | `vosilence detect <file>` produces cut ranges matching `ffmpeg silencedetect` output | `tests/test_integration.py` |
-| AC-2 | Resolve integration is optional | `--resolve` is opt-in; without it, JSON/table output works | `tests/test_cli.py` |
-| AC-3 | Cut plans are declarative | JSON output has `kept` and `silences` arrays with start/end floats | `tests/test_export.py` |
+| AC-2 | Cut plans are declarative | JSON output has `kept` and `silences` arrays with start/end floats | `tests/test_export.py` |
 | AC-4 | Profile system is pluggable | Speech loads from config; interview is defined but inactive | `tests/test_config.py`, `tests/test_refine.py` |
 | AC-5 | Works with the real recording | `vosilence detect <72-min .mov>` reports 105 regions, 8.9% cut | `tests/test_resolve.py` (live) |
 | AC-6 | Interview profile protection | Protection rules apply to segment filtering | `tests/test_refine.py` |
 
+(An earlier AC-2 said "Resolve integration is optional, `--resolve` is opt-in" and is not
+repeated here: it is superseded by AD-005, which makes the in-place edit the product and
+the file render the optional part. AC-3 was renumbered AC-2. Both stay in git history
+rather than in the table a reader meets first.)
+
 | Surface | Declaration | Proof |
 |---|---|---|
 | CLI | `detect` / `resolve` / `plan` / `cut` / `render` / `broll` / `words` / `doctor` / `check` | `tests/test_cli.py`, `tests/test_broll_cli.py`, `tests/test_doctor.py`, `tests/test_wordtime.py` |
-| Library | `from vosilence import detect, refine, export, plan, build, incut, verify, filler, broll` | Python import test |
+| Library | `from vosilence import detect, refine, export, plan, build, incut, verify, filler, broll` | `tests/test_config.py::test_the_documented_library_surface_imports` |
 | Live invariant | every cut re-reads the timeline before reporting success | `tests/test_incut_guards.py`, `vosilence/verify.py` |
 | Agent can chain unaided | every `--json` carries a `next` block of runnable `argv` | `tests/test_nextstep.py` |
 

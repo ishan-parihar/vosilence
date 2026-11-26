@@ -37,7 +37,12 @@ record `Source.TRANSCRIPT` in the plan when a transcript is supplied.
 `vosilence cut` places the filler cut; an agent can complete the whole chain
 with exit codes alone.
 
-## G2 — redundancy: a second marker authority with no production caller
+## G2 — redundancy: a second marker authority with no production caller — **DONE**
+
+`to_resolve_markers` is gone from `src/` (only the historical note at `export.py:76`
+names it), the `resolve.py` docstring no longer points at it, and
+`test_marker_agreement.py` tests `markers_from_output_plan` directly. Measured on the
+artefact: 105 cuts, 105 keeps, 104 markers, one per join.
 
 `export.to_resolve_markers` has **zero** non-test callers (*measured*:
 `grep -rn` over `src/` finds only its own def and a docstring reference).
@@ -56,7 +61,14 @@ they disagreed, and it now guards a function nothing calls.
 **Acceptance:** one marker authority, one test file, no docstring naming a
 deleted function.
 
-## G3 — redundancy: `assert_timeline_matches` is dead code I wrote
+## G3 — redundancy: `assert_timeline_matches` is dead code I wrote — **DONE, the other way**
+
+The plan said "either use it in `incut` or delete it. Prefer using it" -- it was the
+second option, not the first: `incut.cut_active_timeline` calls it on the report from
+`verify_timeline` and converts its `RuntimeError` to a `CutError`. So `verified` is
+defined once, in `verify.assert_timeline_matches`, which is the acceptance criterion
+as written. The audit's later claim that it was dead was measured against a version
+older than the one that wired it.
 
 *Measured*: zero callers in `src/` and zero in `tests/`. `verify_timeline`
 returns a report and `incut` raises on the specific failures it cares about;
@@ -85,19 +97,30 @@ from `--json` alone.
 
 ## G5 — documentation is stale in ways that mislead
 
-| doc | says | truth | evidence |
-|---|---|---|---|
-| `RUNBOOK.md` | 193 tests | 229 | *measured* |
-| `RUNBOOK.md` | no `cut`/`plan`/`render` rows | all three exist | *measured*, 0 hits |
-| `RUNBOOK.md` | "creates a vosilence_auto timeline" | `resolve` cuts in place since `133e99a` | *measured* |
-| `RUNBOOK.md` | "No multi-track support" | b-roll places on V2 | *measured* live |
-| `ARCHITECTURE.md` | no filler/broll/verify | all three exist | *measured*, 0 hits |
+All five rows below are **resolved**. The counts are now emitted by
+`scripts/doc_counts.py` rather than typed, and the prose claims were corrected
+against the code on 2026-11-26.
 
-**Work:** regenerate both from the code. Counts must be generated, not typed —
-a typed count is stale the moment a test is added.
+| doc | said | now |
+|---|---|---|
+| `RUNBOOK.md` | 193 tests, typed | `<!-- derived:tests -->412<!-- -->`, emitted by `doc_counts.py` |
+| `RUNBOOK.md` | no `cut`/`plan`/`render` rows | all three documented |
+| `RUNBOOK.md` | "creates a vosilence_auto timeline" | `resolve` cuts the active timeline in place, since `133e99a` |
+| `RUNBOOK.md` | "No multi-track support" | "No multi-track ***ingest***", with b-roll's V2 as the stated exception |
+| `ARCHITECTURE.md` | no filler/broll/verify | all three are in the module table |
+| `README.md` | "imports the media, creates a timeline, red/green markers" | in-place cut, red join markers only, no keep marker |
+| `RUNBOOK.md` | "210 markers (one per join)" | 104, which is `keeps - 1` for the cited plan, with the arithmetic stated |
+| `RUNBOOK.md` / `INTENT.md` | "never re-encodes video" | true of the edit path; `render` does encode, and is named as the exception |
+| `ARCHITECTURE.md` | Library row proved by a "Python import test" | that test now exists: `tests/test_config.py::test_the_documented_library_surface_imports` |
+| `ARCHITECTURE.md` | a superseded AC-2 a reader meets first | renumbered; the old row stays in history |
 
-**Acceptance:** `./scripts/genome lint` green, and no doc states a number that
-`pytest --collect-only` contradicts.
+Stale rows still open when this was written, and since fixed: G2 and G3 above
+described deletions that had already happened and a wiring that had already been
+done.
+
+**Acceptance:** met -- `python scripts/doc_counts.py --check` reports
+`derived counts current`. A typed count is stale the moment a test is added, so
+the number in the README is not typed.
 
 ## Explicitly not doing
 

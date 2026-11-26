@@ -140,3 +140,43 @@ class TestProfileDataclass:
         )
         assert len(p.protected_ranges) == 2
         assert p.protected_ranges[0] == (10.0, 60.0)
+
+
+def test_the_documented_library_surface_imports():
+    """Every module the ARCHITECTURE Library row names, as it names them.
+
+    The row claims `from vosilence import detect, refine, export, plan, build,
+    incut, verify, filler, broll` and cites "Python import test" -- a test that
+    did not exist. A documented surface with no test is documentation of an
+    intention, so this is it: import each name in the row's own form.
+    """
+    from vosilence import (  # noqa: F401
+        broll,
+        build,
+        detect,
+        export,
+        filler,
+        incut,
+        plan,
+        refine,
+        verify,
+    )
+
+    # And the names the row promises each one carries, since an import proves
+    # the module exists and nothing about its surface.
+    for module, names in (
+        (detect, ("detect_silence", "Interval", "Intervals")),
+        (refine, ("refine_intervals",)),
+        (export, ("markers_from_output_plan", "to_table")),
+        (plan, ("CutPlan", "Segment")),
+        (build, ("build_plan", "merge_cut_ranges", "plan_from_reasons")),
+        (incut, ("cut_active_timeline",)),
+        (verify, ("verify_timeline", "assert_timeline_matches")),
+        (filler, ("detect_filler_words", "fillers_to_cuts")),
+        (broll, ("place_broll", "BrollCue")),
+    ):
+        for name in names:
+            assert hasattr(module, name), (
+                f"{module.__name__} lost {name}, which ARCHITECTURE.md "
+                "documents as library surface"
+            )

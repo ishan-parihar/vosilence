@@ -20,7 +20,9 @@ auto-generated timeline in DaVinci Resolve and renders the final cut.
 ## Non-goals
 
 - **Not a replacement for DaVinci Resolve**: Vosilence detects and marks; Resolve renders.
-  We do not re-encode video in Python — Resolve handles final delivery.
+  We do not re-encode video on the edit path -- Resolve handles final delivery of the cut
+  timeline. `vosilence render` is the one exception, a separate file deliverable that does
+  trim/concat and encode, and it is not the product path.
 - **Not a generic video editor**: No trimming, merging, color correction, titles, or transitions.
   The scope is: detect silence → place cuts on timeline.
 - **No audio processing**: We do not denoise, normalize, or EQ. Audio stays as-is.

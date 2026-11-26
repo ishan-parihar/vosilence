@@ -70,7 +70,7 @@ vosilence detect "recording.mov" --json
 vosilence plan "recording.mov" --json
 ```
 
-Resolve must be running with scripting enabled. Vosilence imports the media, creates a timeline, and adds color-coded markers (red = cut, green = keep) at every cut boundary.
+Resolve must be running with scripting enabled. Vosilence cuts the timeline you are looking at in place -- it does not import media, does not build a new timeline, and does not leave one behind. A red marker is placed at every join, one marker per cut boundary. There is no green marker: on an edited timeline every remaining frame is kept, so a keep marker would assert something that is not true.
 
 ### Word timings, for cutting by topic
 
@@ -202,7 +202,7 @@ pip install -e ".[dev]"
 python3 -m pytest tests/ -q
 ```
 
-**193 tests.** The suite includes live DaVinci Resolve tests that drive a real
+<!-- derived:tests -->412<!-- --> tests. The suite includes live DaVinci Resolve tests that drive a real
 Resolve Studio instance; they skip themselves when Resolve is not reachable, so
 the suite stays green on a machine without it. Run them on a machine with
 Resolve before trusting a change to `vosilence/resolve.py` or
