@@ -809,7 +809,7 @@ def cmd_broll(args: argparse.Namespace) -> int:
 
     try:
         frames = frames_for_cues(cues, plan)
-        result = place_broll(cues, frames)
+        result = place_broll(cues, frames, fps=plan.fps)
     except CutError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1

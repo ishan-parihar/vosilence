@@ -280,3 +280,77 @@ class TestAudioOnlySources:
         plan = self._plan(tmp_path, ".bin")
         with pytest.raises(RenderError, match="neither a video nor an audio"):
             render.build_filter_graph(plan)
+
+
+def _argv_of_render(plan, out, monkeypatch, **kwargs):
+    """The ffmpeg command `render_plan` would run, without running it.
+
+    The ffprobe and ffmpeg calls are both captured: the ffprobe one because a
+    source of `b"\x00" * 16` has no streams to report, and the render one so
+    the command can be read without encoding anything.
+    """
+    import vosilence.render as render
+
+    captured = {}
+
+    class FakeCompleted:
+        returncode = 0
+        stdout = ""
+        stderr = ""
+
+    def fake_run(cmd, **kw):
+        captured.setdefault("cmds", []).append(cmd)
+        return FakeCompleted()
+
+    monkeypatch.setattr(render.subprocess, "run", fake_run)
+    try:
+        render.render_plan(plan, out, overwrite=True, **kwargs)
+    except Exception:
+        pass  # the command was built before the failure; that is what we read
+    # ffprobe probes bracket the render, so pick the ffmpeg command itself.
+    renders = [c for c in captured.get("cmds", []) if "ffmpeg" in str(c[0])]
+    return renders[0] if renders else None
+
+
+class TestAudioOnlyEncoding:
+    """The audio encoder must be asked for whenever audio survives the cut.
+
+    `-c:a` was added only when two output labels were mapped, and an audio-only
+    source produces one, so the encoder was left to ffmpeg's default: AAC, which
+    this host's Resolve cannot read. Measured against the real command: an
+    audio-only render reported verified with an aac stream in the output.
+    """
+
+    def _plan(self, tmp_path, monkeypatch):
+        import vosilence.render as render
+        from vosilence.build import plan_from_cuts
+
+        src = tmp_path / "src.wav"
+        src.write_bytes(b"\x00" * 16)
+        monkeypatch.setattr(render, "_stream_kinds", lambda p: {"audio"})
+        return plan_from_cuts([(1.0, 2.0)], 10.0, source_path=str(src), fps=30)
+
+    def test_audio_only_still_asks_for_the_audio_encoder(
+        self, tmp_path, monkeypatch
+    ):
+        plan = self._plan(tmp_path, monkeypatch)
+        cmd = _argv_of_render(plan, str(tmp_path / "ao.mov"), monkeypatch)
+        assert cmd is not None and "-c:a" in cmd, (
+            f"no audio encoder on the command line, so ffmpeg picks AAC: {cmd}"
+        )
+        i = cmd.index("-c:a")
+        # pcm_s16le is the default the caller never got to see.
+        assert cmd[i + 1] == "pcm_s16le", cmd
+
+    def test_video_only_still_asks_for_no_audio_encoder(
+        self, tmp_path, monkeypatch
+    ):
+        import vosilence.render as render
+        from vosilence.build import plan_from_cuts
+
+        src = tmp_path / "src.mov"
+        src.write_bytes(b"\x00" * 16)
+        monkeypatch.setattr(render, "_stream_kinds", lambda p: {"video"})
+        plan = plan_from_cuts([(1.0, 2.0)], 10.0, source_path=str(src), fps=30)
+        cmd = _argv_of_render(plan, str(tmp_path / "vo.mov"), monkeypatch)
+        assert "-an" in cmd, f"a video-only render must not ask for audio: {cmd}"

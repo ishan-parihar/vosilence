@@ -90,6 +90,7 @@ def place_broll(
     resolve=None,
     timeline=None,
     media_pool=None,
+    fps: float = 30.0,
 ) -> BrollResult:
     """Overlay b-roll on the active timeline at the given output frames.
 
@@ -100,6 +101,9 @@ def place_broll(
         resolve: Resolve handle. Defaults to a fresh connection.
         timeline: Timeline to place on. Defaults to the active one.
         media_pool: Media pool. Defaults to the current project's.
+        fps: Frame rate of that timeline. The clip's own length is converted
+            with it, so a caller building a 24fps edit gets 24 frames per
+            second of b-roll rather than 30.
 
     Returns:
         A `BrollResult`. `verified` is True only if every cue landed.
@@ -164,10 +168,14 @@ def place_broll(
                 )
             # A still has no audio stream. Asking for one is what makes the
             # append fail silently, so only video is requested here.
+            # The clip's length goes through the timeline's own rate: 30 was
+            # hard-coded while every other frame in this module came from
+            # `plan.fps`, so a 24fps edit asked for 30 frames per second of
+            # b-roll and then verified against its own wrong request.
             infos.append({
                 "mediaPoolItem": item,
                 "startFrame": 0,
-                "endFrame": min(int(cue.duration * 30), frames),
+                "endFrame": min(int(cue.duration * fps), frames),
                 "recordFrame": int(frame),
                 "trackIndex": track_index,
                 "mediaType": VIDEO_MEDIA_TYPE,

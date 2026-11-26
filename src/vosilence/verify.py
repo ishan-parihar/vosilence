@@ -23,6 +23,9 @@ The invariants checked, and why each one earns its place:
 - **per-item start** -- catches a placement that landed at the wrong offset,
   which a count alone cannot see.
 - **gaps** -- a gap is a hole in the edit that plays as black.
+- **tail** -- a span that matches says nothing about the last item: the
+  timeline can be 200 frames with its final clip stopping at 197, and every
+  other invariant still passes.
 - **markers** -- a marker that did not land is a review surface that lies.
 """
 
@@ -43,6 +46,7 @@ class InvariantReport:
     audio_clips: int
     expected_audio_clips: int
     gaps: int = 0
+    tail_short: int = 0
     markers: int = 0
     expected_markers: int = 0
     problems: list[str] = field(default_factory=list)
@@ -135,11 +139,28 @@ def verify_timeline(
             f"{report.markers} markers, plan places {expected_markers}"
         )
 
-    report.gaps = count_gaps(_items(timeline, "video", video_track))
+    items = _items(timeline, "video", video_track)
+    report.gaps = count_gaps(items)
     if report.gaps:
         report.problems.append(
             f"{report.gaps} gap(s) between video clips: the edit has holes"
         )
+
+    # The span check compares the timeline's declared length to the plan's, so
+    # it passes whenever the two agree about how long the timeline *is*. It says
+    # nothing about whether the last clip reaches the end: a timeline ending at
+    # 200 whose final clip stops at 197 has a matching span, a matching count,
+    # no gap between its clips, and three frames of black at the tail. Measured
+    # on exactly that case, every check above passed and verified was True.
+    if items:
+        tail = max(int(i.GetEnd()) for i in items)
+        report.tail_short = max(0, int(timeline.GetEndFrame()) - tail)
+        if report.tail_short:
+            report.problems.append(
+                f"the last video clip ends at frame {tail} but the timeline runs "
+                f"to {int(timeline.GetEndFrame())}: {report.tail_short} frame(s) "
+                "of black at the tail"
+            )
 
     return report
 

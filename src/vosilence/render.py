@@ -336,6 +336,11 @@ def render_plan(
     ]
     if len(out_labels) > 1:
         cmd += ["-map", out_labels[1]]
+    if "[aout]" in out_labels:
+        cmd += ["-c:a", audio_codec, "-b:a", audio_bitrate]
+    else:
+        # No audio stream in the source, so do not ask for an encoder.
+        cmd += ["-an"]
     cmd += [
         "-c:v",
         video_codec,
@@ -344,11 +349,6 @@ def render_plan(
         "-crf",
         str(crf),
     ]
-    if len(out_labels) > 1:
-        cmd += ["-c:a", audio_codec, "-b:a", audio_bitrate]
-    else:
-        # No audio stream in the source, so do not ask for an encoder.
-        cmd += ["-an"]
     cmd.append(str(out))
 
     import time

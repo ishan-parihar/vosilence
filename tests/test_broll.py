@@ -263,3 +263,40 @@ def test_a_clip_placed_at_the_wrong_length_is_caught(media):
     )
     assert res.placed == 0
     assert res.failed, "a wrong-length clip must fail the read-back"
+
+
+def test_the_clip_length_uses_the_timelines_frame_rate(media):
+    """The length was hard-coded at 30 while the rest of the module used fps.
+
+    On a 24fps edit a 1.0s cue asked for 30 frames (1.25s of b-roll) and then
+    verified against its own request, so nothing reported the overrun. Pass the
+    plan's rate and the clip is the length that was asked for.
+    """
+    tl = FakeTimeline(tracks=2)
+    pool = FakePool(tl)
+    res = place_broll(
+        [BrollCue(media, at_source=0.0, duration=1.0)],
+        [0],
+        timeline=tl,
+        media_pool=pool,
+        fps=24.0,
+    )
+    assert res.verified, res.__dict__
+    placed = tl.GetItemListInTrack("video", 2)[0]
+    assert placed.GetEnd() - placed.GetStart() == 24, (
+        "a 1.0s cue on a 24fps timeline must be 24 frames, not 30"
+    )
+
+
+def test_the_default_still_matches_the_30fps_behaviour(media):
+    """Callers that never said a rate keep the behaviour they were tested on."""
+    tl = FakeTimeline(tracks=2)
+    pool = FakePool(tl)
+    place_broll(
+        [BrollCue(media, at_source=0.0, duration=1.0)],
+        [0],
+        timeline=tl,
+        media_pool=pool,
+    )
+    placed = tl.GetItemListInTrack("video", 2)[0]
+    assert placed.GetEnd() - placed.GetStart() == 30
