@@ -410,3 +410,72 @@ class TestDetectStaysReadOnly:
             assert main(["detect", path]) == 0
         finally:
             os.unlink(path)
+
+
+def _tiny_wav(tmp_path) -> str:
+    """A short PCM WAV, written by hand so detection has honest samples."""
+    import math
+    import struct
+    import wave
+
+    path = tmp_path / "tiny.wav"
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(8000)
+        for level, seconds in ((True, 1.0), (False, 1.0), (True, 1.0)):
+            n = int(seconds * 8000)
+            if level:
+                frames = b"".join(
+                    struct.pack("<h", int(12000 * math.sin(2 * math.pi * 500 * i / 8000)))
+                    for i in range(n)
+                )
+            else:
+                frames = b"\x00\x00" * n
+            f.writeframes(frames)
+    return str(path)
+
+
+class TestNoTracebackOnUnwritableOutput:
+    """AGENT_INTERFACE.md: exit non-zero with the reason, print no traceback.
+
+    Every write path handled `FileNotFoundError` on the read side only, so an
+    unwritable output printed a `PermissionError` traceback and exited 1. Four
+    commands did this, and the traceback is the one thing the contract forbids:
+    a caller parsing stderr gets a stack rather than a reason.
+    """
+
+    def test_plan_reports_the_reason_not_the_traceback(self, capsys, tmp_path):
+        code = main(["plan", str(_tiny_wav(tmp_path)),
+                     "--output", "/root/definitely/not/writable.json"])
+        err = capsys.readouterr().err
+        assert code != 0
+        assert "Traceback" not in err, err
+        assert "cannot write" in err, err
+
+    def test_render_reports_the_reason_not_the_traceback(self, capsys, tmp_path):
+        code = main([
+            "render", str(self._plan(tmp_path)),
+            "-o", "/root/definitely/not/writable.mov",
+        ])
+        err = capsys.readouterr().err
+        assert code != 0
+        assert "Traceback" not in err, err
+        assert "cannot write" in err, err
+
+    def test_broll_reports_an_unreadable_cues_file(self, capsys, tmp_path):
+        code = main(["broll", str(self._plan(tmp_path)), "--cues", "/root"])
+        err = capsys.readouterr().err
+        assert code != 0
+        assert "Traceback" not in err, err
+        assert "cannot read cues" in err, err
+
+    def _plan(self, tmp_path) -> str:
+        from vosilence.build import plan_from_cuts
+
+        src = tmp_path / "src.wav"
+        src.write_bytes(b"\x00" * 16)
+        path = tmp_path / "plan.json"
+        plan = plan_from_cuts([], 10.0, source_path=str(src), fps=30)
+        path.write_text(json.dumps(plan.to_dict()), encoding="utf-8")
+        return str(path)

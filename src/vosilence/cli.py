@@ -270,6 +270,7 @@ def _filler_cuts(args, intervals, profile) -> list[tuple[float, float]]:
     except ValueError as e:
         raise SystemExit(f"Error: {path}: {e}") from e
 
+
     extra = getattr(args, "filler_words", None) or None
     fillers = detect_filler_words(segments, extra_words=extra)
     return fillers_to_cuts(fillers)
@@ -411,6 +412,31 @@ def _topic_cuts(
     )
 
 
+def _write_json(path: str, payload) -> None:
+    """Write JSON, or exit with the reason instead of a traceback.
+
+    `AGENT_INTERFACE.md` says a command that cannot do the work exits non-zero
+    with the reason on stderr and prints no traceback. Every write path used to
+    handle only `FileNotFoundError` on the read side, so an unwritable output --
+    a directory that does not exist, a path under /root -- printed a
+    `PermissionError` traceback and exited 1. Four commands did this.
+    """
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=2)
+            fh.write("\n")
+    except OSError as e:
+        raise SystemExit(f"Error: cannot write {path}: {e}") from e
+
+
+def _write_text(path: str, text: str) -> None:
+    """The same contract for plain text: the reason, not a traceback."""
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError as e:
+        raise SystemExit(f"Error: cannot write {path}: {e}") from e
+
+
 def _add_cut_options(parser: argparse.ArgumentParser) -> None:
     """Add the options shared by `cut` and `resolve`.
 
@@ -526,9 +552,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     on it.
     """
     plan, _profile, _intervals = _build(args)
-    with open(args.output, "w", encoding="utf-8") as fh:
-        json.dump(plan.to_dict(), fh, indent=2)
-        fh.write("\n")
+    _write_json(args.output, plan.to_dict())
 
     if getattr(args, "json", False):
         # The plan itself goes to the file; stdout carries the status and the
@@ -778,6 +802,11 @@ def cmd_broll(args: argparse.Namespace) -> int:
     except json.JSONDecodeError as e:
         print(f"Error: {args.cues} is not readable JSON: {e}", file=sys.stderr)
         return 1
+    except OSError as e:
+        # A directory, or a path that cannot be opened, used to escape as an
+        # IsADirectoryError with a traceback.
+        print(f"Error: cannot read cues {args.cues}: {e}", file=sys.stderr)
+        return 1
 
     if not isinstance(raw, list) or not raw:
         print(
@@ -902,12 +931,10 @@ def cmd_words(args: argparse.Namespace) -> int:
             "method": "measured",
             "accuracy": "measured against the audio by faster-whisper",
         }
-        Path(args.out).write_text(
-            json.dumps(payload, indent=2), encoding="utf-8"
-        )
+        _write_json(args.out, payload)
         srt_path = getattr(args, "srt", None)
         if srt_path:
-            Path(srt_path).write_text(to_word_srt(timed), encoding="utf-8")
+            _write_text(srt_path, to_word_srt(timed))
         if getattr(args, "json", False):
             from vosilence.nextstep import after_words
 
@@ -1010,13 +1037,11 @@ def cmd_words(args: argparse.Namespace) -> int:
             "pass --anchors"
         ),
     }
-    Path(args.out).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    _write_json(args.out, payload)
 
     srt_path = getattr(args, "srt", None)
     if srt_path:
-        Path(srt_path).write_text(
-            to_word_srt(timed), encoding="utf-8"
-        )
+        _write_text(srt_path, to_word_srt(timed))
 
     if getattr(args, "json", False):
         from vosilence.nextstep import after_words

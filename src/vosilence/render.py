@@ -310,7 +310,12 @@ def render_plan(
         raise RenderError(
             f"{out} already exists and overwrite is off; nothing was written"
         )
-    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        # An unwritable output directory used to escape as a PermissionError
+        # traceback, against the no-traceback contract in AGENT_INTERFACE.md.
+        raise RenderError(f"cannot write to {out.parent}: {e}") from e
 
     ffmpeg = _require_tool("ffmpeg")
     filter_graph, out_labels = build_filter_graph(plan)
