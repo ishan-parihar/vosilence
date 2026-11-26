@@ -13,7 +13,7 @@ document or the code, and say which in the worklog.
 | `vosilence.export` | Output formats: JSON cut plan, human-readable table, marker derivation | Does not detect, refine, or touch Resolve |
 | `vosilence.resolve` | DaVinci Resolve Python API bridge: connect, import media, place markers | Does not detect silence; consumes cut plans from export |
 | `vosilence.plan` | The cut plan: the single authority for what gets cut and why | Does not read the timeline or the media |
-| `vosilence.build` | Assembles a `CutPlan` from intervals (`build_plan`) or from explicit cut spans (`plan_from_cuts`) | Does not touch Resolve or ffmpeg |
+| `vosilence.build` | Assembles a `CutPlan` from intervals (`build_plan`) or from explicit cut spans (`plan_from_reasons`, with `plan_from_cuts` as its one-reason form) | Does not touch Resolve or ffmpeg |
 | `vosilence.incut` | The in-place edit: places kept segments on the active timeline, then verifies | Does not detect silence; consumes a plan |
 | `vosilence.verify` | Reads the timeline back and asserts span, per-track counts and gaps | Does not decide what to cut |
 | `vosilence.filler` | Filler-word detection over a transcript; a pure function | Does not decide policy -- which categories are cuts is the operator's call |

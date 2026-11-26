@@ -49,7 +49,7 @@ What this project provides and consumes, and the tool that does each.
 | Resolve integration | DaVinci Resolve Python API | Connects to running Resolve via `/opt/resolve/Developer/Scripting/Modules/` |
 | Config management | vosilence.config | `vosilence.yaml` at repo root or `~/.config/vosilence/config.yaml` |
 | Filler detection | vosilence.filler | word/phrase scan over a transcript; pure function |
-| Filler cuts | vosilence.build.plan_from_cuts | filler spans become cut spans in the same plan |
+| Filler cuts | vosilence.build.plan_from_reasons | filler spans become cut spans in the same plan, each keeping its own reason |
 | B-roll placement | vosilence.broll | second video track, verified by re-reading the track |
 | Live verification | vosilence.verify | reads the timeline back and asserts span, counts and gaps |
 

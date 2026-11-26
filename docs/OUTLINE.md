@@ -18,7 +18,7 @@ flowchart LR
     B -->|refine| C[refined Intervals]
     C -->|build_plan| D[CutPlan]
     T[transcript] -->|filler.detect_filler_words| F[filler spans]
-    F -->|plan_from_cuts| D
+    F -->|plan_from_reasons| D
     D -->|incut.cut_active_timeline| E[active Resolve timeline]
     E -->|verify.verify_timeline| V[verified / loud failure]
     D -->|render.render_plan| R[media file]
@@ -42,9 +42,12 @@ flowchart LR
 
 - **From silence** — `build_plan(intervals)`: the common case. Intervals come
   from ffmpeg, get refined, and the kept spans are the complement.
-- **From explicit cuts** — `plan_from_cuts(cuts, duration)`: used by the
-  transcript path and by tests. Given the spans to remove, the kept spans are
-  whatever is left. This is why a word-level cut never has to re-derive silence
+- **From explicit cuts** — `plan_from_reasons(cuts_with_reasons, duration)` in
+  the CLI, since the transcript path carries `Reason.FILLER` alongside silences
+  and one reason for every cut would label them wrong. `plan_from_cuts` is the
+  one-reason form of the same call, kept for tests that build a plan from
+  `(start, end)` pairs. Given the spans to remove, the kept spans are whatever
+  is left. This is why a word-level cut never has to re-derive silence
   boundaries.
 
 Both produce the same `CutPlan`, so every downstream consumer is identical.

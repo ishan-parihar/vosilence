@@ -102,6 +102,12 @@ def plan_from_cuts(
 ) -> CutPlan:
     """Build a plan from explicit cut ranges.
 
+    A thin form of `plan_from_reasons` for the caller with no reasons to give.
+    The two bodies were byte-identical apart from the tuple shape here, and a
+    copy is how two definitions of "a plan tiles its source" drift; the guards
+    and the tiling now live in one place. Kept rather than deleted because tests
+    build plans from `(start, end)` pairs, which is a legitimate shape to hold.
+
     Used by the STT layer and by tests: given the spans to remove, the kept
     spans are whatever is left. This is the inverse of `build_plan` and it
     exists so a word-level cut does not have to re-derive silence boundaries.
@@ -125,60 +131,10 @@ def plan_from_cuts(
         ValueError: If a cut falls outside the media or two cuts overlap.
         PlanError: If the resulting segments do not tile the source.
     """
-    ordered = sorted((float(a), float(b)) for a, b in cuts)
-
-    segments: list[Segment] = []
-    cursor = 0.0
-    for start, end in ordered:
-        if start < cursor - 1e-6:
-            raise ValueError(
-                f"cut {start:.3f}-{end:.3f} overlaps the previous cut "
-                f"ending at {cursor:.3f}"
-            )
-        if start < 0 or end > source_duration + 1e-6:
-            raise ValueError(
-                f"cut {start:.3f}-{end:.3f} falls outside the media "
-                f"[0, {source_duration:.3f}]"
-            )
-        if end <= start:
-            raise ValueError(f"cut {start:.3f}-{end:.3f} is empty or inverted")
-
-        # Whatever sits between the last cut and this one is kept speech.
-        if start > cursor + 1e-6:
-            segments.append(
-                Segment(
-                    start=cursor,
-                    end=start,
-                    action=Action.KEEP,
-                    source=Source.SPEECH,
-                    reason=Reason.SILENCE,
-                )
-            )
-        segments.append(
-            Segment(
-                start=start,
-                end=end,
-                action=Action.CUT,
-                source=source,
-                reason=reason,
-            )
-        )
-        cursor = end
-
-    # The tail after the final cut is kept.
-    if cursor < source_duration - 1e-6:
-        segments.append(
-            Segment(
-                start=cursor,
-                end=source_duration,
-                action=Action.KEEP,
-                source=Source.SPEECH,
-                reason=Reason.SILENCE,
-            )
-        )
-
-    return CutPlan.from_segments(
-        segments, source_duration=source_duration, **meta
+    return plan_from_reasons(
+        [(float(a), float(b), reason, source) for a, b in cuts],
+        source_duration,
+        **meta,
     )
 
 
