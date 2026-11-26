@@ -82,7 +82,7 @@ class TestAFillerPlanKeepsItsReasons:
              (3.0, 4.0, Reason.SILENCE, Source.SILENCE)],
             10.0,
         )
-        reasons = {s.reason for s in plan.segments if s.is_cut} if False else {
+        reasons = {
             s.reason for s in plan.segments if s.action.value == "cut"
         }
         assert reasons == {Reason.FILLER, Reason.SILENCE}

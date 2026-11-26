@@ -161,3 +161,61 @@ class TestTheChainOnRealMedia:
         block = nextstep.after_words("w.srt", "")
         argv = block["commands"][0]["argv"]
         assert "w.srt" not in argv[:3], argv
+
+
+class TestResolveJsonIsNotSilent:
+    """`resolve` declared `--json` and then never read it.
+
+    `nextstep.after_detect` hands an agent `["vosilence", "resolve", file,
+    *opts, "--json"]` as the second suggested command, and AGENT_INTERFACE.md
+    promises every command that emits `--json` also emits a `next` block. An
+    agent following the tool's own suggestion got empty stdout and exit 0.
+    """
+
+    def test_resolve_json_emits_parseable_json(self, monkeypatch, capsys, tmp_path):
+        """The whole defect, in one assertion: stdout must be JSON."""
+        import argparse
+
+        import vosilence.cli as cli
+        from vosilence.cli import cmd_resolve
+        from vosilence.incut import CutResult
+
+        wav = tmp_path / "a.wav"
+        wav.write_bytes(b"\x00" * 16)
+
+        result = CutResult(
+            timeline_name="T",
+            segments_placed=1,
+            video_clips=2,
+            audio_clips=2,
+            span_frames=60,
+            expected_frames=60,
+            markers_added=1,
+            markers_expected=1,
+        )
+        # `cmd_resolve` imports these at call time, from their own modules.
+        import vosilence.export as export
+        import vosilence.incut as incut
+        from vosilence.build import plan_from_cuts
+
+        plan = plan_from_cuts([(0.0, 1.0)], 2.0, fps=30)
+        monkeypatch.setattr(cli, "_build", lambda a, **k: (plan, None, None))
+        monkeypatch.setattr(incut, "cut_active_timeline", lambda *a, **k: result)
+        monkeypatch.setattr(
+            export, "markers_from_output_plan", lambda *a, **k: []
+        )
+
+        args = argparse.Namespace(
+            file=str(wav), json=True, fps=30, plan="", no_markers=False,
+            replace=False, topic_spans=None, filler_transcript=None,
+            filler_words=None, threshold=None, min_silence=None, padding=None,
+            profile="speech", config=None,
+        )
+        assert cmd_resolve(args) == 0
+        out = capsys.readouterr().out
+        payload = json.loads(out)  # raises if stdout is not JSON
+        assert payload["verified"] is True
+        assert "next" not in payload, (
+            "no plan file exists after a fresh detect, so a next step naming "
+            "one hands the agent an argv that fails"
+        )

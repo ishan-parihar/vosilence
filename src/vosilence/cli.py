@@ -634,11 +634,24 @@ def cmd_resolve(args: argparse.Namespace) -> int:
         print(f"Error: {e}", file=sys.stderr)
         return 1
 
-    print(
-        f"  Timeline: {result.timeline_name}, "
-        f"Markers added: {result.markers_added}",
-        file=sys.stderr,
-    )
+    if getattr(args, "json", False):
+        payload = result.to_dict()
+        payload["plan_path"] = getattr(args, "plan", "") or ""
+        # `resolve` detects fresh, so there is no plan file to name and the
+        # generic next-step would hand an agent `render ""` -- an argv that
+        # fails. It only makes sense where a plan exists.
+        if payload["plan_path"]:
+            from vosilence.nextstep import after_cut
+
+            payload["next"] = after_cut(payload["plan_path"], result.verified)
+        print(json.dumps(payload, indent=2))
+    else:
+        print(
+            f"  Timeline: {result.timeline_name}, "
+            f"Markers added: {result.markers_added}",
+            file=sys.stderr,
+        )
+
     if not result.verified:
         print(
             f"Error: only {result.markers_added} of {result.markers_expected} "
