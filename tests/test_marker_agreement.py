@@ -86,7 +86,7 @@ class TestOneMarkerAuthority:
         floor-based derivation put 52 of 105 markers one frame early.
         """
         plan = _alternating([0.0, 1.234, 2.5, 3.777, 9.01])
-        markers = markers_from_output_plan(plan, fps=plan.fps)
+        markers = markers_from_output_plan(plan)
         assert [m["frame_id"] for m in markers] == plan.output_boundary_frames()
 
 
@@ -123,7 +123,7 @@ class TestOutputMarkers:
         from vosilence.export import markers_from_output_plan
 
         plan = self._real_plan()
-        markers = markers_from_output_plan(plan, fps=30)
+        markers = markers_from_output_plan(plan)
         assert len(markers) == len(plan.keeps) - 1, (
             f"{len(markers)} markers for {len(plan.keeps)} keeps: a cut with "
             "nothing after it is not a join"
@@ -134,7 +134,7 @@ class TestOutputMarkers:
         from vosilence.export import markers_from_output_plan
 
         plan = self._real_plan()
-        markers = markers_from_output_plan(plan, fps=30)
+        markers = markers_from_output_plan(plan)
         total = sum(
             round(s.end * plan.fps) - round(s.start * plan.fps)
             for s in plan.keeps
@@ -152,14 +152,14 @@ class TestOutputMarkers:
 
         plan = self._real_plan()
         assert all(m["color"] == "Red"
-                   for m in markers_from_output_plan(plan, fps=30))
+                   for m in markers_from_output_plan(plan))
 
     def test_frames_match_the_plan_boundaries(self):
         from vosilence.export import markers_from_output_plan
 
         plan = self._real_plan()
         frames = [m["frame_id"]
-                  for m in markers_from_output_plan(plan, fps=30)]
+                  for m in markers_from_output_plan(plan)]
         assert frames == plan.output_boundary_frames()
 
     def test_marker_names_are_seconds_not_frames(self):
@@ -168,7 +168,7 @@ class TestOutputMarkers:
         from vosilence.export import markers_from_output_plan
 
         plan = self._real_plan()
-        first = markers_from_output_plan(plan, fps=30)[0]
+        first = markers_from_output_plan(plan)[0]
         assert first["name"] == "JOIN 5.1s"
         assert "154.0s" not in first["name"]
 
@@ -178,3 +178,43 @@ class TestOutputMarkers:
         plan = self._real_plan()
         assert (plan.output_boundary_frames()
                 != [f for f, _ in plan.cut_frames()])
+
+
+def test_no_fps_argument_on_the_marker_authority():
+    """An `fps` parameter could only disagree with the plan's own.
+
+    The plan carries the frame rate it was built with and it is the plan the
+    timeline was cut from, so an `fps` argument is a chance to be wrong rather
+    than a setting: `cmd_detect --resolve` passed `args.fps`, so `--fps 24`
+    against a 30fps plan silently produced 30fps markers. Removing the parameter
+    makes that unstateable, and this stops it coming back.
+    """
+    import inspect
+
+    from vosilence.export import markers_from_output_plan
+
+    params = list(inspect.signature(markers_from_output_plan).parameters)
+    assert params == ["cut_plan"], (
+        f"markers_from_output_plan now takes {params}; the frame rate must "
+        "come from the plan, not from a caller who can be wrong"
+    )
+
+
+def test_markers_come_from_the_plan_fps_not_a_default():
+    """The same defect behaviourally, in case a default comes back.
+
+    A 24fps plan must produce 24fps markers whatever a caller would like.
+    """
+    from vosilence.export import markers_from_output_plan
+
+    class Stub:
+        fps = 24
+        cuts = []
+        cut_seconds = 1.0
+
+        def output_boundary_frames(self):
+            return [48, 96]
+
+    markers = markers_from_output_plan(Stub())
+    # 48 frames at 24fps is 2.0s, not the 1.6s a 30fps default would give.
+    assert markers[0]["name"] == "JOIN 2.0s", markers[0]["name"]

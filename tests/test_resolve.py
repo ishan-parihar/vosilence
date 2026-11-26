@@ -628,7 +628,7 @@ class TestMarkerSpread:
                 (i * step, (i + 1) * step) for i in range(20) if i % 2 == 0
             ]
             spread_plan = plan_from_cuts(cuts, 20 * step)
-            markers = markers_from_output_plan(spread_plan, fps=30)
+            markers = markers_from_output_plan(spread_plan)
             add_markers_to_timeline(timeline, markers, fps=30)
 
             placed = sorted(timeline.GetMarkers().keys())

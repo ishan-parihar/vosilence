@@ -358,7 +358,7 @@ class TestResolveCutsTheActiveTimeline:
             ]
         )
         plan = build_plan(intervals)
-        markers = markers_from_output_plan(plan, fps=plan.fps)
+        markers = markers_from_output_plan(plan)
         assert markers, "a plan with cuts should produce markers"
 
         total = sum(

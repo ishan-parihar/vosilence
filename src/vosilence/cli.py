@@ -642,7 +642,7 @@ def cmd_resolve(args: argparse.Namespace) -> int:
         # cumulative length of every earlier cut, and on this recording that
         # put 38 of 422 markers past the end of the shortened timeline, where
         # they were dropped and the run reported failure.
-        markers = markers_from_output_plan(plan, fps=args.fps)
+        markers = markers_from_output_plan(plan)
 
     try:
         result = cut_active_timeline(
@@ -876,7 +876,7 @@ def cmd_cut(args: argparse.Namespace) -> int:
         # output position. Marking it with source frames would drift by the
         # cumulative length of every earlier cut: on this recording the last
         # marker would land 388 seconds out.
-        markers = markers_from_output_plan(cut_plan, fps=cut_plan.fps)
+        markers = markers_from_output_plan(cut_plan)
 
     try:
         result = cut_active_timeline(

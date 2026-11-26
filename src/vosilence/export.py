@@ -69,7 +69,7 @@ def _format_time(seconds: float) -> str:
         return f"{s:06.3f}s"
 
 
-def markers_from_output_plan(cut_plan, fps: int = 30) -> list[dict]:
+def markers_from_output_plan(cut_plan) -> list[dict]:
     """Markers for a timeline built on the *rendered* file.
 
     This is the only marker authority. Two older functions
@@ -81,6 +81,12 @@ def markers_from_output_plan(cut_plan, fps: int = 30) -> list[dict]:
     output time (see `CutPlan.output_offset`), not source time; using source
     time would drift by the cumulative length of every earlier cut and put the
     last marker 388 seconds out on the real recording.
+
+    The frame rate is read off the plan, never taken as an argument. The plan
+    already knows it and it is the plan the timeline was cut from, so an `fps`
+    parameter could only disagree with it: `cmd_detect --resolve` used to pass
+    `args.fps`, so `--fps 24` against a 30fps plan produced 30fps markers and no
+    error. A caller cannot express that any more.
 
     Every marker is Red. There is no keep/cut distinction left in an edited
     file: every remaining frame is kept by definition, so a green marker would
