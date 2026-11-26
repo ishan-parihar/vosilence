@@ -796,10 +796,14 @@ def cmd_render(args: argparse.Namespace) -> int:
             args.output,
             video_preset=args.preset,
             crf=args.crf,
+            audio_codec=args.audio_codec,
         )
     except RenderError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
+
+    for warning in result.warnings:
+        print(f"  Warning: {warning}", file=sys.stderr)
 
     if args.json:
         from vosilence.nextstep import after_render
@@ -1484,6 +1488,17 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=23,
         help="ffmpeg constant rate factor (default: 23, lower is better)",
+    )
+    render_parser.add_argument(
+        "--audio-codec",
+        default="pcm_s16le",
+        metavar="CODEC",
+        help=(
+            "ffmpeg audio encoder (default: pcm_s16le). Resolve on this host "
+            "cannot read AAC audio, so a lossy codec is warned about rather "
+            "than refused -- the warning is only reachable because this flag "
+            "exists."
+        ),
     )
     render_parser.add_argument(
         "--dry-run",

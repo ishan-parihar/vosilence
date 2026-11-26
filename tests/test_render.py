@@ -354,3 +354,43 @@ class TestAudioOnlyEncoding:
         plan = plan_from_cuts([(1.0, 2.0)], 10.0, source_path=str(src), fps=30)
         cmd = _argv_of_render(plan, str(tmp_path / "vo.mov"), monkeypatch)
         assert "-an" in cmd, f"a video-only render must not ask for audio: {cmd}"
+
+
+class TestTheAudioCodecIsReachable:
+    """The PCM guard was a warning nothing could trigger.
+
+    `render_plan` warns when `audio_codec` is lossy, because Resolve on this
+    host cannot read AAC audio, and the parameter was never passed by anything
+    -- so the warning was unreachable and the README described a knob that did
+    not exist. `--audio-codec` now reaches it, and the warning is printed.
+    """
+
+    def test_a_lossy_codec_is_warned_about(self, av_source, tmp_path):
+        from vosilence.render import render_plan
+
+        plan = _plan([(0.0, 2.0)], 4.0, str(av_source))
+        out = tmp_path / "aac.mov"
+        result = render_plan(plan, out, audio_codec="aac")
+        assert any("Resolve" in w for w in result.warnings), (
+            f"no warning for a codec Resolve cannot read: {result.warnings}"
+        )
+
+    def test_pcm_is_not_warned_about(self, av_source, tmp_path):
+        from vosilence.render import render_plan
+
+        plan = _plan([(0.0, 2.0)], 4.0, str(av_source))
+        out = tmp_path / "pcm.mov"
+        result = render_plan(plan, out, audio_codec="pcm_s16le")
+        assert result.warnings == [], result.warnings
+
+    def test_the_cli_flag_reaches_the_render(self, av_source, tmp_path):
+        """The whole point: the flag exists, so the parameter is no longer dead."""
+        import inspect
+
+        import vosilence.cli as cli
+
+        source = inspect.getsource(cli.cmd_render)
+        assert "args.audio_codec" in source, (
+            "cmd_render does not pass --audio-codec, so render_plan's codec "
+            "parameter is unreachable again and the warning with it"
+        )

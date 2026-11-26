@@ -228,27 +228,27 @@ def parse_srt(text: str) -> list[tuple[str, int, int, str]]:
     return segments
 
 
-def fillers_to_cuts(
-    fillers: list[FillerWord], fps: float = 30.0
-) -> list[tuple[float, float]]:
+def fillers_to_cuts(fillers: list[FillerWord]) -> list[tuple[float, float]]:
     """Turn fillers into `(start, end)` second pairs to remove.
 
     Args:
         fillers: Output of `detect_filler_words`.
-        fps: Unused for the arithmetic; accepted so a caller can pass the
-            project rate without a second conversion step. Milliseconds are
-            exact, so no frame rounding happens here.
 
     Returns:
         Cut spans in seconds, sorted and non-overlapping. Overlapping fillers
         (a word that is both a filler and part of a phrase) collapse into one
         span, because cutting the same audio twice is a zero-frame sliver.
     """
-    spans = sorted((f.start_ms / 1000.0, f.end_ms / 1000.0) for f in fillers)
-    merged: list[tuple[float, float]] = []
-    for start, end in spans:
-        if merged and start <= merged[-1][1]:
-            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
-        else:
-            merged.append((start, end))
-    return merged
+    spans = [(f.start_ms / 1000.0, f.end_ms / 1000.0) for f in fillers]
+    # The union is not done here. A filler cut is merged with silence cuts and
+    # topic cuts further down the pipeline, all through `build.merge_cut_ranges`
+    # -- which merges touching spans, so two fillers that merely touch become
+    # one rather than leaving a zero-frame keep. This had its own loop, which
+    # did the same job one epsilon differently, and took an `fps` argument
+    # nothing read.
+    if not spans:
+        return []
+
+    from vosilence.build import merge_cut_ranges
+
+    return merge_cut_ranges(spans)

@@ -124,3 +124,61 @@ def test_one_definition_of_a_timeline_span():
         assert not pattern.search(body), (
             f"{module.__name__} derives the span itself again"
         )
+
+
+class TestNoParameterThatCannotBeUsed:
+    """Signatures that offered a setting nothing could ever set.
+
+    Each of these read as a knob and opened onto nothing. `verify_timeline`'s
+    `expected_markers` was the interesting one: markers are placed *after* the
+    verify runs, so passing it would have compared against zero and failed every
+    cut that passed. A parameter that is wrong in every reachable case is worse
+    than a missing one.
+    """
+
+    def test_verify_does_not_ask_for_markers_that_do_not_exist_yet(self):
+        import inspect
+
+        params = list(inspect.signature(verify_timeline).parameters)
+        assert "expected_markers" not in params, (
+            f"verify_timeline takes {params}; the caller places markers after "
+            "this runs, so an expected count can only be wrong"
+        )
+        # The report still says how many markers it read, which is evidence.
+        report = verify_timeline(
+            FakeTimeline([FakeItem(0, 100), FakeItem(100, 200)], end=200),
+            expected_frames=200,
+            expected_video_clips=2,
+            expected_audio_clips=2,
+        )
+        assert report.markers == 0
+
+    def test_fillers_to_cuts_takes_no_fps(self):
+        """A frame rate cannot change a millisecond timestamp."""
+        import inspect
+
+        from vosilence.filler import fillers_to_cuts
+
+        params = list(inspect.signature(fillers_to_cuts).parameters)
+        assert "fps" not in params, (
+            f"fillers_to_cuts takes {params}; the arithmetic is in milliseconds "
+            "and the frame rate cannot reach it"
+        )
+
+    def test_filler_merging_is_the_same_union_as_everything_else(self):
+        """The fifth copy of a merge loop is the one that drifts."""
+        from vosilence.build import merge_cut_ranges
+        from vosilence.filler import FillerWord, fillers_to_cuts
+
+        words = [
+            FillerWord("um", 1_500, 2_000, "s1"),
+            FillerWord("uh", 2_000, 2_500, "s1"),  # touches the first
+            FillerWord("erm", 9_000, 9_400, "s2"),
+        ]
+        cuts = fillers_to_cuts(words)
+        # Touching fillers become one span rather than leaving a keep between
+        # them that is zero seconds long.
+        assert cuts == [(1.5, 2.5), (9.0, 9.4)], cuts
+        # ...which is exactly what the package's one union produces, so this
+        # cannot drift away from it by an epsilon.
+        assert cuts == merge_cut_ranges([(1.5, 2.0), (2.0, 2.5), (9.0, 9.4)]), cuts

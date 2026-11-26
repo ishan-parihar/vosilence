@@ -48,7 +48,6 @@ class InvariantReport:
     gaps: int = 0
     tail_short: int = 0
     markers: int = 0
-    expected_markers: int = 0
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -97,18 +96,23 @@ def verify_timeline(
     expected_frames: int,
     expected_video_clips: int,
     expected_audio_clips: int = 0,
-    expected_markers: int = 0,
     video_track: int = 1,
     audio_track: int = 1,
 ) -> InvariantReport:
     """Read the timeline back and compare it to what the plan asked for.
+
+    This reads the *content* of the timeline -- span, clip counts, gaps, tail.
+    Markers are verified by the caller, which places them after this runs:
+    `incut.cut_active_timeline` places the clips, calls this, then adds the
+    markers and compares its own count. An `expected_markers` argument here
+    would be read before they exist, so it compared against zero and would have
+    failed every cut that passed. It was never passed, and is now gone.
 
     Args:
         timeline: The live Resolve timeline.
         expected_frames: Span the plan says the timeline should have.
         expected_video_clips: Video items the plan places.
         expected_audio_clips: Audio items the plan places.
-        expected_markers: Markers the plan places.
         video_track: Track the video was placed on.
         audio_track: Track the audio was placed on.
 
@@ -124,7 +128,6 @@ def verify_timeline(
         audio_clips=len(_items(timeline, "audio", audio_track)),
         expected_audio_clips=expected_audio_clips,
         markers=len(timeline.GetMarkers() or {}),
-        expected_markers=expected_markers,
     )
 
     if report.span_frames != expected_frames:
@@ -145,10 +148,6 @@ def verify_timeline(
             f"plan places {expected_audio_clips}"
         )
 
-    if expected_markers and report.markers != expected_markers:
-        report.problems.append(
-            f"{report.markers} markers, plan places {expected_markers}"
-        )
 
     items = _items(timeline, "video", video_track)
     report.gaps = count_gaps(items)
