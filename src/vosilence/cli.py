@@ -365,7 +365,14 @@ def _topic_cuts(
     raw = raw.get("spans", raw) if isinstance(raw, dict) else raw
 
     spans: list[tuple[float, float]] = []
-    for start, end in ((float(s), float(e)) for s, e in raw):
+    for entry in raw:
+        try:
+            start, end = float(entry[0]), float(entry[1])
+        except (TypeError, ValueError, IndexError):
+            raise SystemExit(
+                f"Error: topic span {entry!r} is not [start, end]. "
+                "Each span is a pair of seconds in source time."
+            ) from None
         if start < 0 or end <= start:
             raise SystemExit(
                 f"Error: topic span {start}-{end} is empty or inverted. "
@@ -775,7 +782,7 @@ def cmd_broll(args: argparse.Namespace) -> int:
         return 1
 
     cues: list[BrollCue] = []
-    for i, entry in enumerate(raw):
+    for i, entry in enumerate(raw, start=1):
         try:
             cues.append(
                 BrollCue(
@@ -786,7 +793,13 @@ def cmd_broll(args: argparse.Namespace) -> int:
                 )
             )
         except (KeyError, TypeError, ValueError) as e:
-            print(f"Error: cue {i} in {args.cues} is not usable: {e}", file=sys.stderr)
+            # A bad cue raises NameError here without the index, which prints
+            # a traceback instead of naming the cue. The index is the user's
+            # only handle on which entry to fix.
+            print(
+                f"Error: cue {i} in {args.cues} is not usable: {e}",
+                file=sys.stderr,
+            )
             return 1
 
     try:

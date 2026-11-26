@@ -77,7 +77,7 @@ class TestTheLoaderRefuses:
             ],
             "source_duration": 50.0, "fps": 30,
         }
-        code = main(["cut", _write(tmp_path, good)])
+        main(["cut", _write(tmp_path, good)])
         # Resolve is down in test, so it fails there and not at the loader.
         assert "not a usable plan" not in capsys.readouterr().err
         assert "no frame rate" not in capsys.readouterr().err
