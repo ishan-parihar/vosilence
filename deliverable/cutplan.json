@@ -23,1680 +23,1470 @@
       "end": 5.133958,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 5.133958,
       "end": 8.515520999999998,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 8.515520999999998,
       "end": 23.500458000000002,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 23.500458000000002,
       "end": 24.420541999999998,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 24.420541999999998,
       "end": 37.222812999999995,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 37.222812999999995,
       "end": 39.07035400000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 39.07035400000001,
       "end": 46.908604,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 46.908604,
       "end": 47.767604000000006,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 47.767604000000006,
       "end": 60.065645999999994,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 60.065645999999994,
       "end": 63.91354200000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 63.91354200000001,
       "end": 70.50433299999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 70.50433299999999,
       "end": 71.27710400000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 71.27710400000001,
       "end": 106.68145799999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 106.68145799999999,
       "end": 108.694979,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 108.694979,
       "end": 116.091437,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 116.091437,
       "end": 144.611125,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 144.611125,
       "end": 154.64510400000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 154.64510400000003,
       "end": 167.06431199999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 167.06431199999997,
       "end": 173.53137500000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 173.53137500000003,
       "end": 179.153125,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 179.153125,
       "end": 182.55747900000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 182.55747900000003,
       "end": 188.98847899999998,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 188.98847899999998,
       "end": 350.66952100000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 350.66952100000003,
       "end": 355.40268699999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 355.40268699999996,
       "end": 420.01052100000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 420.01052100000004,
       "end": 420.823083,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 420.823083,
       "end": 458.927708,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 458.927708,
       "end": 459.39260399999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 459.39260399999995,
       "end": 526.9640209999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 526.9640209999999,
       "end": 528.2051040000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 528.2051040000001,
       "end": 553.5058329999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 553.5058329999999,
       "end": 554.1503960000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 554.1503960000001,
       "end": 593.4650629999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 593.4650629999999,
       "end": 595.110667,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 595.110667,
       "end": 754.733354,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 754.733354,
       "end": 755.5993330000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 755.5993330000001,
       "end": 757.8546869999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 757.8546869999999,
       "end": 764.4852710000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 764.4852710000001,
       "end": 775.1671869999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 775.1671869999999,
       "end": 778.3256670000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 778.3256670000001,
       "end": 868.8940829999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 868.8940829999999,
       "end": 870.480125,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 870.480125,
       "end": 972.303104,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 972.303104,
       "end": 973.1592710000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 973.1592710000001,
       "end": 1245.1940419999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1245.1940419999999,
       "end": 1249.117375,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1249.117375,
       "end": 1253.396792,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1253.396792,
       "end": 1262.772208,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1262.772208,
       "end": 1267.382375,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1267.382375,
       "end": 1278.1756460000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1278.1756460000001,
       "end": 1294.7472289999998,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1294.7472289999998,
       "end": 1296.6923960000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1296.6923960000001,
       "end": 1308.521833,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1308.521833,
       "end": 1309.021729,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1309.021729,
       "end": 1312.111708,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1312.111708,
       "end": 1313.639333,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1313.639333,
       "end": 1330.7862499999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1330.7862499999999,
       "end": 1338.520125,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1338.520125,
       "end": 1341.496854,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1341.496854,
       "end": 1342.250187,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1342.250187,
       "end": 1429.479688,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1429.479688,
       "end": 1430.448042,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1430.448042,
       "end": 1441.398271,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1441.398271,
       "end": 1442.7010830000002,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1442.7010830000002,
       "end": 1788.7540829999998,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1788.7540829999998,
       "end": 1789.229583,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1789.229583,
       "end": 1836.006271,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1836.006271,
       "end": 1842.8485420000002,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1842.8485420000002,
       "end": 1850.611958,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1850.611958,
       "end": 1851.615062,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1851.615062,
       "end": 1857.777271,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1857.777271,
       "end": 1858.223271,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1858.223271,
       "end": 1863.2823119999998,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1863.2823119999998,
       "end": 1863.8446250000002,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1863.8446250000002,
       "end": 1867.772937,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1867.772937,
       "end": 1871.818583,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1871.818583,
       "end": 1874.5513329999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1874.5513329999999,
       "end": 1881.128375,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1881.128375,
       "end": 1888.5793119999998,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1888.5793119999998,
       "end": 1889.429208,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1889.429208,
       "end": 1920.3843539999998,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1920.3843539999998,
       "end": 1924.2883960000001,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1924.2883960000001,
       "end": 1998.613917,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1998.613917,
       "end": 1999.7717710000002,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 1999.7717710000002,
       "end": 2007.06025,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2007.06025,
       "end": 2007.648562,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2007.648562,
       "end": 2016.2342919999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2016.2342919999999,
       "end": 2020.478229,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2020.478229,
       "end": 2025.8893329999999,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2025.8893329999999,
       "end": 2026.3184580000002,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2026.3184580000002,
       "end": 2028.632604,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2028.632604,
       "end": 2033.257687,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2033.257687,
       "end": 2072.260521,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2072.260521,
       "end": 2072.8336039999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2072.8336039999995,
       "end": 2081.0966880000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2081.0966880000005,
       "end": 2081.6809789999998,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2081.6809789999998,
       "end": 2084.9043960000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2084.9043960000004,
       "end": 2098.1652919999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2098.1652919999997,
       "end": 2188.5613330000006,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2188.5613330000006,
       "end": 2188.9789169999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2188.9789169999995,
       "end": 2198.0602080000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2198.0602080000003,
       "end": 2198.8170419999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2198.8170419999997,
       "end": 2202.5500830000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2202.5500830000005,
       "end": 2204.5783749999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2204.5783749999996,
       "end": 2207.8971870000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2207.8971870000005,
       "end": 2208.4274579999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2208.4274579999997,
       "end": 2322.3467080000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2322.3467080000005,
       "end": 2323.8857289999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2323.8857289999996,
       "end": 2326.5069370000006,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2326.5069370000006,
       "end": 2329.2326249999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2329.2326249999996,
       "end": 2334.5678330000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2334.5678330000005,
       "end": 2336.2352709999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2336.2352709999996,
       "end": 2397.083062,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2397.083062,
       "end": 2397.5349169999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2397.5349169999995,
       "end": 2450.53675,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2450.53675,
       "end": 2457.802875,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2457.802875,
       "end": 2460.1642500000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2460.1642500000003,
       "end": 2485.275562,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2485.275562,
       "end": 2493.6579580000002,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2493.6579580000002,
       "end": 2494.0842499999994,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2494.0842499999994,
       "end": 2556.816063,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2556.816063,
       "end": 2557.8737289999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2557.8737289999995,
       "end": 2567.9766460000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2567.9766460000005,
       "end": 2568.5497079999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2568.5497079999996,
       "end": 2654.6573540000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2654.6573540000004,
       "end": 2659.4949579999998,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2659.4949579999998,
       "end": 2661.889708,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2661.889708,
       "end": 2663.9998749999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2663.9998749999995,
       "end": 2869.491104,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2869.491104,
       "end": 2872.660208,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2872.660208,
       "end": 2945.1051460000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2945.1051460000003,
       "end": 2945.807896,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 2945.807896,
       "end": 3036.7073330000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3036.7073330000003,
       "end": 3037.403563,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3037.403563,
       "end": 3053.5495210000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3053.5495210000004,
       "end": 3058.7720419999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3058.7720419999996,
       "end": 3063.104521,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3063.104521,
       "end": 3066.6338329999994,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3066.6338329999994,
       "end": 3084.6925420000002,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3084.6925420000002,
       "end": 3086.1420419999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3086.1420419999995,
       "end": 3095.2856670000006,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3095.2856670000006,
       "end": 3098.592687,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3098.592687,
       "end": 3190.3564370000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3190.3564370000004,
       "end": 3206.835687,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3206.835687,
       "end": 3210.2336040000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3210.2336040000005,
       "end": 3212.5570829999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3212.5570829999997,
       "end": 3218.7017080000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3218.7017080000005,
       "end": 3220.0826669999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3220.0826669999997,
       "end": 3382.581375,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3382.581375,
       "end": 3393.7601039999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3393.7601039999995,
       "end": 3403.1589580000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3403.1589580000004,
       "end": 3420.4537499999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3420.4537499999997,
       "end": 3426.9747500000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3426.9747500000003,
       "end": 3427.4026249999997,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3427.4026249999997,
       "end": 3430.4641670000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3430.4641670000005,
       "end": 3439.3859379999994,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3439.3859379999994,
       "end": 3450.0306040000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3450.0306040000005,
       "end": 3451.5269999999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3451.5269999999996,
       "end": 3599.5250210000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3599.5250210000004,
       "end": 3601.157938,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3601.157938,
       "end": 3608.1573540000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3608.1573540000004,
       "end": 3610.950708,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3610.950708,
       "end": 3630.8227290000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3630.8227290000004,
       "end": 3642.8751249999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3642.8751249999996,
       "end": 3647.1559370000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3647.1559370000004,
       "end": 3647.5654579999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3647.5654579999996,
       "end": 3670.4666250000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3670.4666250000005,
       "end": 3677.1102079999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3677.1102079999996,
       "end": 3679.3742920000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3679.3742920000004,
       "end": 3698.068563,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3698.068563,
       "end": 3727.347896,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3727.347896,
       "end": 3727.8973329999994,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3727.8973329999994,
       "end": 3745.273,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3745.273,
       "end": 3747.642333,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3747.642333,
       "end": 3752.943333,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3752.943333,
       "end": 3754.5533749999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3754.5533749999995,
       "end": 3757.017083,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3757.017083,
       "end": 3759.1864169999994,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3759.1864169999994,
       "end": 3770.9126250000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3770.9126250000004,
       "end": 3774.6770619999998,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3774.6770619999998,
       "end": 3777.6141250000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3777.6141250000005,
       "end": 3778.051083,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3778.051083,
       "end": 3781.7907920000002,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3781.7907920000002,
       "end": 3785.3737289999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3785.3737289999995,
       "end": 3788.224313,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3788.224313,
       "end": 3790.0092079999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3790.0092079999995,
       "end": 3814.5823120000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3814.5823120000005,
       "end": 3815.0408959999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3815.0408959999995,
       "end": 3837.977083,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3837.977083,
       "end": 3838.463833,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3838.463833,
       "end": 3842.1223120000004,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3842.1223120000004,
       "end": 3842.5930419999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3842.5930419999995,
       "end": 3862.0497290000003,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3862.0497290000003,
       "end": 3862.8020209999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3862.8020209999995,
       "end": 3931.6172710000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3931.6172710000005,
       "end": 3932.1355419999995,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3932.1355419999995,
       "end": 3949.815312,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3949.815312,
       "end": 3950.277417,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3950.277417,
       "end": 3977.8510000000006,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3977.8510000000006,
       "end": 3978.4706039999996,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3978.4706039999996,
       "end": 3995.5032710000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3995.5032710000005,
       "end": 3997.0908749999994,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 3997.0908749999994,
       "end": 4136.579542,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 4136.579542,
       "end": 4139.569896,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 4139.569896,
       "end": 4300.821958,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 4300.821958,
       "end": 4301.240521,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 4301.240521,
       "end": 4311.8335210000005,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 4311.8335210000005,
       "end": 4314.301082999999,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 4314.301082999999,
       "end": 4332.729896000001,
       "action": "keep",
       "source": "speech",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     },
     {
       "start": 4332.729896000001,
       "end": 4343.67,
       "action": "cut",
       "source": "silence",
-      "reason": "silence",
-      "meta": {}
+      "reason": "silence"
     }
   ],
   "duration": 4343.67,

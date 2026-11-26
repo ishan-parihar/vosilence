@@ -87,3 +87,42 @@ def _append(tmp_path, record):
     path = tmp_path / "history.jsonl"
     append(record, path=path)
     return path
+
+
+class TestTheDestroyedContents:
+    """The pre-clear manifest was computed and thrown away.
+
+    `cut_active_timeline` takes a snapshot immediately before it clears the
+    timeline, because the Resolve API has no undo and a failure after the clear
+    leaves nothing to rebuild from. It was used for the error message and then
+    dropped, so `CutResult.previous_timeline` -- the field that promised to
+    carry it -- was always null on a success and absent on a failure, which is
+    the one case that wanted it.
+    """
+
+    def test_a_successful_run_records_what_it_destroyed(self, tmp_path):
+        record = RunRecord(
+            command="cut",
+            timeline="Main",
+            verified=True,
+            previous_contents=[
+                "    video: /tmp/a.mov [0, 2500)",
+                "    audio: /tmp/a.mov [0, 2500)",
+            ],
+        )
+        stored = read(_append(tmp_path, record))[0]
+
+        assert stored["previous_contents"], (
+            "a successful run wiped the timeline and said nothing about what "
+            "was there; only the failed case needs that, and that is the one "
+            "an operator investigates"
+        )
+        assert "/tmp/a.mov" in stored["previous_contents"][0]
+
+    def test_a_run_that_destroyed_nothing_records_that(self, tmp_path):
+        record = RunRecord(command="cut", verified=True, previous_contents=[])
+        stored = read(_append(tmp_path, record))[0]
+        assert stored["previous_contents"] == [], (
+            "an empty manifest is not the same as a missing field: it says "
+            "the timeline held nothing, which is the timeline just built"
+        )

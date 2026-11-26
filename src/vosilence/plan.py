@@ -75,7 +75,11 @@ class Segment:
         source: what the audio is, as measured.
         reason: why the action was chosen.
         meta: Free-form payload. The STT layer stores word indices here so a
-            cut can be traced back to the transcript that justified it.
+            cut can be traced back to the transcript that justified it. It is
+            not written to the plan artefact while it is empty: that was 210
+            `"meta": {}` objects on every plan for a field nothing read. A
+            caller that fills it gets it back through `from_dict`; a caller
+            that does not gets a plan file without the noise.
     """
 
     start: float
@@ -99,6 +103,13 @@ class Segment:
         d["action"] = self.action.value
         d["source"] = self.source.value
         d["reason"] = self.reason.value
+        # `meta` is the one field nothing in this repo writes. Emitting it empty
+        # put an object per segment in every plan file -- 210 of them -- for a
+        # reader that does not exist yet. It is dropped when empty and kept
+        # when a caller (the STT layer) puts something in it, so the field is
+        # still available without costing every reader a branch.
+        if not self.meta:
+            del d["meta"]
         return d
 
     @classmethod

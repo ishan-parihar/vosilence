@@ -51,7 +51,11 @@ class BrollResult:
     timeline_name: str
     placed: int = 0
     failed: list[str] = field(default_factory=list)
-    track_index: int = 2
+    # The track the b-roll actually landed on. Defaulted because a run that
+    # placed nothing on any track has nothing to report, and a caller reading a
+    # default back must treat it as "unknown" rather than "track 2" -- it is not
+    # the answer to a question that was asked.
+    track_index: int | None = None
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -141,6 +145,7 @@ def place_broll(
         raise CutError("no media pool")
 
     result = BrollResult(timeline_name=timeline.GetName())
+    tracks_used: list[int] = []
 
     # Group cues by track so each track is ensured once.
     by_track: dict[int, list[tuple[BrollCue, int]]] = {}
@@ -214,11 +219,21 @@ def place_broll(
             else:
                 result.placed += 1
 
+        tracks_used.append(track_index)
+
         if before < 0:
             result.warnings.append(
                 f"track {track_index} holds fewer items than were placed; "
                 "something else may have been removed"
             )
+
+    # One track is the case `broll` is used for; more than one means the cues
+    # asked for several, and the single field cannot name them all. It is then
+    # reported as None rather than as the last one visited, which would read as
+    # if every cue had landed there.
+    result.track_index = (
+        tracks_used[0] if len(set(tracks_used)) == 1 else None
+    )
 
     return result
 

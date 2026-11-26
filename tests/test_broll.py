@@ -300,3 +300,40 @@ def test_the_default_still_matches_the_30fps_behaviour(media):
     )
     placed = tl.GetItemListInTrack("video", 2)[0]
     assert placed.GetEnd() - placed.GetStart() == 30
+
+
+
+class TestTheTrackItLandedOn:
+    """`track_index` reported 2 whatever the cues asked for.
+
+    `BrollResult.track_index` defaulted to 2 and was never assigned, so
+    `--track 3` placed on track 3 and the command printed "track 2". The field
+    exists to answer "where is it", so it now names the track the b-roll
+    actually landed on, and it is None when the cues used several.
+    """
+
+    def _place(self, media, tracks):
+        timeline = FakeTimeline(tracks=max(tracks))
+        result = place_broll(
+            [
+                BrollCue(media_path=media, at_source=float(i), track_index=t)
+                for i, t in enumerate(tracks, start=1)
+            ],
+            [100 * i for i in range(1, len(tracks) + 1)],
+            timeline=timeline,
+            media_pool=FakePool(timeline),
+            fps=30.0,
+        )
+        return result
+
+    def test_it_reports_the_track_it_used(self, media):
+        assert self._place(media, [5]).track_index == 5, (
+            "a cue placed on track 5 was reported as some other track"
+        )
+
+    def test_several_tracks_are_not_reported_as_one(self, media):
+        result = self._place(media, [3, 8])
+        assert result.track_index is None, (
+            "cues landed on two tracks but one was named; the caller is told "
+            "nothing is knowable rather than given a number that is wrong"
+        )

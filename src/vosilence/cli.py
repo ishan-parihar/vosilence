@@ -849,6 +849,7 @@ def _record_run(args, result, plan, cut_error=None) -> None:
         command="cut" if not cut_error else "cut (failed)",
         plan_path=str(getattr(args, "plan_file", "") or ""),
         timeline=result.timeline_name if result else "",
+        previous_contents=list(result.previous_contents) if result else [],
         verified=result.verified if result else None,
         span_frames=result.span_frames if result else None,
         expected_frames=result.expected_frames if result else None,
@@ -1023,10 +1024,18 @@ def cmd_broll(args: argparse.Namespace) -> int:
         payload["next"] = after_broll(result.verified)
         print(json.dumps(payload, indent=2))
     else:
+        # `track_index` is None when the cues asked for several tracks, or when
+        # nothing landed. Saying "track None" would be noise; say what is
+        # actually known.
+        where = (
+            f"track {result.track_index}"
+            if result.track_index is not None
+            else "multiple tracks"
+        )
         print(
             f"B-roll on {result.timeline_name}\n"
             f"  {result.placed}/{len(cues)} cue(s) placed, "
-            f"track {result.track_index}\n"
+            f"{where}\n"
             f"  verified: {result.verified}"
         )
         for warning in result.warnings:

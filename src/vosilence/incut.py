@@ -51,7 +51,12 @@ class CutResult:
     expected_frames: int
     markers_added: int = 0
     markers_expected: int = 0
-    previous_timeline: str | None = None
+    # What the timeline held before this run cleared it. A name would be
+    # useless -- there is one timeline and it is the one just cut -- so this
+    # is the manifest: one line per clip, in the shape `verify.py` reads. It
+    # exists so a failure mid-cut leaves something to rebuild from; it is only
+    # populated when the run actually cleared something.
+    previous_contents: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
     @property
@@ -72,7 +77,7 @@ class CutResult:
     def to_dict(self) -> dict:
         return {
             "timeline": self.timeline_name,
-            "previous_timeline": self.previous_timeline,
+            "previous_contents": list(self.previous_contents),
             "segments_placed": self.segments_placed,
             "video_clips": self.video_clips,
             "audio_clips": self.audio_clips,
@@ -408,6 +413,7 @@ def cut_active_timeline(
         audio_clips=audio_clips,
         span_frames=span,
         expected_frames=expected,
+        previous_contents=snapshot,
     )
 
     result.warnings.extend(notes)

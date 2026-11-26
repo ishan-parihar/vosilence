@@ -325,3 +325,44 @@ class TestMergeCutRanges:
         # 100-106 absorbs 103-104, so the filler inside a silence adds no cut.
         assert (100.0, 106.0) in [(s.start, s.end) for s in plan.cuts]
         assert len(plan.cuts) == 3
+
+
+class TestThePlanArtefactCarriesNoEmptyObjects:
+    """`Segment.meta` was serialised whether or not anything filled it.
+
+    The shipped plan has 210 segments and 210 `"meta": {}` objects, for a field
+    nothing in this repo writes -- it is the seam the STT layer will use. A plan
+    file is read by agents and diffed by humans, so bytecount that carries no
+    information is a cost paid on every read.
+    """
+
+    def test_an_empty_meta_is_not_written(self):
+        from vosilence.plan import Action, Reason, Segment, Source
+
+        d = Segment(0.0, 1.0, Action.KEEP, Source.SILENCE, Reason.SILENCE).to_dict()
+        assert "meta" not in d, f"an empty meta was written: {d}"
+
+    def test_a_filled_meta_survives_the_round_trip(self):
+        """The seam still works, or this is a deletion and not a tidying."""
+        from vosilence.plan import Action, Reason, Segment, Source
+
+        seg = Segment(
+            5.0, 6.0, Action.CUT, Source.SPEECH, Reason.FILLER,
+            meta={"words": [12, 13]},
+        )
+        back = Segment.from_dict(seg.to_dict())
+        assert back.meta == {"words": [12, 13]}, back.meta
+        assert "meta" in seg.to_dict()
+
+    def test_the_shipped_plan_has_no_empty_objects(self):
+        """The artefact in `deliverable/` is the one an agent actually reads."""
+        import json
+        from pathlib import Path
+
+        path = Path(__file__).resolve().parent.parent / "deliverable" / "cutplan.json"
+        if not path.exists():
+            pytest.skip("no shipped plan in this checkout")
+        segments = json.loads(path.read_text()).get("segments", [])
+        assert segments, "the shipped plan has no segments"
+        dirty = sum(1 for s in segments if s.get("meta") == {})
+        assert dirty == 0, f"{dirty} segment(s) still carry an empty meta"

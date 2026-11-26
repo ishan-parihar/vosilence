@@ -45,6 +45,12 @@ class RunRecord:
     span_frames: int | None = None
     expected_frames: int | None = None
     warnings: list[str] = field(default_factory=list)
+    # What the timeline held before the run cleared it. Only a failed run has
+    # any use for it, and a failed run is exactly the one whose operator is
+    # looking an hour later, so it is carried on success too rather than
+    # conditionally -- a record that omits it on failure is the record that is
+    # wanted.
+    previous_contents: list[str] = field(default_factory=list)
     when: float = field(default_factory=time.time)
 
     def to_dict(self) -> dict:
@@ -58,6 +64,7 @@ class RunRecord:
             "span_frames": self.span_frames,
             "expected_frames": self.expected_frames,
             "warnings": list(self.warnings),
+            "previous_contents": list(self.previous_contents),
         }
 
 
