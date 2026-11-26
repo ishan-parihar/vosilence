@@ -189,6 +189,35 @@ def _clear_timeline(timeline) -> None:
         timeline.DeleteClips(doomed)
 
 
+def _timeline_snapshot(timeline, track_index: int) -> list[str]:
+    """What is on the timeline right now, as a human-readable manifest.
+
+    Taken immediately before `_clear_timeline` and used only when the run fails
+    afterwards, so it costs nothing on the path that works. The fields are the
+    four `verify.py` already reads, because those are what a rebuild needs:
+    which media, on which track, from which frame to which.
+    """
+    lines: list[str] = []
+    for kind in ("video", "audio"):
+        for item in timeline.GetItemListInTrack(kind, track_index) or []:
+            try:
+                path = media_item_path(item.GetMediaPoolItem()) or "?"
+                start, end = int(item.GetStart()), int(item.GetEnd())
+            except Exception:
+                # A partial read is still worth having: it names the media.
+                lines.append(f"    {kind}: (could not be read in full)")
+                continue
+            lines.append(f"    {kind}: {path} [{start}, {end})")
+    return lines
+
+
+def _format_snapshot(snapshot: list[str]) -> str:
+    """The manifest for an error message, or a plain statement of nothing."""
+    if not snapshot:
+        return "    (the timeline held no clips on the tracks this cut uses)"
+    return "\n".join(snapshot)
+
+
 def cut_active_timeline(
     cut_plan,
     resolve=None,
@@ -330,6 +359,14 @@ def cut_active_timeline(
             "source, or pass replace=True to overwrite this one."
         )
 
+    # The destructive window. Once `_clear_timeline` runs, the previous
+    # contents exist nowhere the tool can reach: not in a file, and not in an
+    # undo history the API exposes. So what was there is recorded first, in the
+    # shape `verify.py` already reads, and handed back on the way out. A
+    # mid-`AppendToTimeline` failure (bridge restarting, a modal dialog, Resolve
+    # being killed) then leaves the operator with something to rebuild from
+    # instead of an empty timeline and a traceback.
+    snapshot = _timeline_snapshot(timeline, track_index)
     _clear_timeline(timeline)
     # Markers are per-cut annotations, so a re-run must not stack a second
     # set on top of the first. Leaving them made a correct re-run report
@@ -341,11 +378,25 @@ def cut_active_timeline(
             f"{name!r} that were not this run's; the operator's own "
             "annotations are indistinguishable from ours on this API"
         )
-    placed = pool.AppendToTimeline(infos)
+    try:
+        placed = pool.AppendToTimeline(infos)
+    except Exception as exc:
+        # Any failure inside the append leaves the timeline cleared and the
+        # previous contents gone, so the snapshot is what makes the failure
+        # recoverable rather than merely loud.
+        raise CutError(
+            f"AppendToTimeline failed on {name!r} ({exc}); the timeline was "
+            "already cleared, so it holds no cut. What it held before this run "
+            "was:\n" + _format_snapshot(snapshot)
+        ) from exc
     if not placed:
         raise CutError(
-            f"AppendToTimeline placed nothing on {name!r}; the timeline is now "
-            "empty and the cut did not happen"
+            f"AppendToTimeline placed nothing on {name!r}: the timeline runs "
+            "to frame "
+            f"{int(timeline.GetEndFrame())} with {_count_track(timeline, 'video', track_index)} "
+            "clip(s) and no cut is on it. The previous contents, before this run "
+            "cleared the timeline, were:\n"
+            + _format_snapshot(snapshot)
         )
 
     span = _timeline_span(timeline)

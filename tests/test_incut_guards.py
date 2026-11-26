@@ -584,6 +584,92 @@ class TestSkippedGuardsAreNotPassedGuards:
         )
         assert "2 pre-existing marker(s)" in about_markers[0], about_markers
 
+    def test_a_failed_append_reports_what_it_destroyed(
+        self, monkeypatch, tmp_path
+    ):
+        """R5: the timeline is already cleared when the append can fail.
+
+        `_clear_timeline` runs first, then `AppendToTimeline`. If that raises --
+        the bridge restarting, a modal dialog, Resolve being killed -- the
+        exception used to propagate with the previous contents named nowhere:
+        not in a file, not in an undo history this API exposes. The snapshot is
+        the minimum an unattended agent needs to put the edit back.
+        """
+        import vosilence.incut as incut
+
+        plan = self._plan_on(tmp_path)
+        media = FakeMediaItem(str(tmp_path / "src.wav"), frames=10_000)
+
+        class Existing:
+            def GetMediaPoolItem(self):
+                return FakeMediaItem("/tmp/edit_from.mov", frames=900)
+
+            def GetStart(self):
+                return 108000
+
+            def GetEnd(self):
+                return 108100
+
+        class ExplodingPool(FakeCutPool):
+            def AppendToTimeline(self, infos):
+                raise OSError("bridge went away")
+
+        tl = FakeTimeline(name="operator-tl", start=108000, end=108060)
+        tl.DeleteClips = lambda items: True
+        tl._set_items([Existing()])
+        monkeypatch.setattr(res, "get_resolve", lambda: _ResolveStandIn())
+        monkeypatch.setattr(res, "get_current_timeline", lambda r: tl)
+        monkeypatch.setattr(res, "get_media_pool", lambda r: ExplodingPool(tl))
+        monkeypatch.setattr(incut, "timeline_fps", lambda t: 30.0)
+        monkeypatch.setattr(incut, "media_item_frames", lambda m: 10_000)
+        monkeypatch.setattr(incut, "_media_item_of", lambda t: media)
+
+        with pytest.raises(Exception) as exc:
+            incut.cut_active_timeline(plan, media_pool_item=media)
+        message = str(exc.value)
+        assert "edit_from.mov" in message, (
+            f"the destroyed edit is not named in the failure: {message}"
+        )
+        assert "108000" in message and "108100" in message, (
+            f"no placement to rebuild from: {message}"
+        )
+
+    def test_a_silent_no_op_append_also_reports_what_it_destroyed(
+        self, monkeypatch, tmp_path
+    ):
+        """The same window, entered by returning nothing instead of raising."""
+        import vosilence.incut as incut
+
+        plan = self._plan_on(tmp_path)
+        media = FakeMediaItem(str(tmp_path / "src.wav"), frames=10_000)
+
+        class Existing:
+            def GetMediaPoolItem(self):
+                return FakeMediaItem("/tmp/edit_from.mov", frames=900)
+
+            def GetStart(self):
+                return 108000
+
+            def GetEnd(self):
+                return 108100
+
+        class EmptyPool(FakeCutPool):
+            def AppendToTimeline(self, infos):
+                return []
+
+        tl = FakeTimeline(name="operator-tl", start=108000, end=108060)
+        tl.DeleteClips = lambda items: True
+        tl._set_items([Existing()])
+        monkeypatch.setattr(res, "get_resolve", lambda: _ResolveStandIn())
+        monkeypatch.setattr(res, "get_current_timeline", lambda r: tl)
+        monkeypatch.setattr(res, "get_media_pool", lambda r: EmptyPool(tl))
+        monkeypatch.setattr(incut, "timeline_fps", lambda t: 30.0)
+        monkeypatch.setattr(incut, "media_item_frames", lambda m: 10_000)
+        monkeypatch.setattr(incut, "_media_item_of", lambda t: media)
+
+        with pytest.raises(Exception, match="edit_from.mov"):
+            incut.cut_active_timeline(plan, media_pool_item=media)
+
     def test_a_clean_cut_carries_no_guard_warnings(self, monkeypatch, tmp_path):
         """The notes are for skips, not noise on every run."""
         import vosilence.incut as incut
