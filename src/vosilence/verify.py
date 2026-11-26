@@ -57,7 +57,18 @@ class InvariantReport:
         return not self.problems
 
 
-def _span(timeline) -> int:
+def timeline_span_frames(timeline) -> int:
+    """Frames the timeline spans, from the object that knows them.
+
+    Resolve reports a timeline as a start frame and an end frame, so a span is
+    the difference. Three modules needed this -- `verify`, `incut` and `doctor`
+    -- and each wrote the expression again, which is how a copy can be edited
+    without the others being told. This is the one definition.
+
+    It returns a frame count rather than a duration in seconds on purpose: the
+    frame count is what the Resolve API gives and what a plan is compared
+    against. Converting here would put a division every caller has to agree on.
+    """
     return int(timeline.GetEndFrame()) - int(timeline.GetStartFrame())
 
 
@@ -106,7 +117,7 @@ def verify_timeline(
     """
     report = InvariantReport(
         timeline_name=timeline.GetName(),
-        span_frames=_span(timeline),
+        span_frames=timeline_span_frames(timeline),
         expected_frames=expected_frames,
         video_clips=len(_items(timeline, "video", video_track)),
         expected_video_clips=expected_video_clips,

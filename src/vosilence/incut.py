@@ -29,6 +29,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from vosilence.verify import timeline_span_frames
+
 VIDEO_MEDIA_TYPE = 1
 AUDIO_MEDIA_TYPE = 2
 
@@ -162,10 +164,6 @@ def expected_span_frames(cut_plan) -> int:
     """
     return sum(end - start for start, end in kept_frame_ranges(cut_plan))
 
-
-
-def _timeline_span(timeline) -> int:
-    return int(timeline.GetEndFrame()) - int(timeline.GetStartFrame())
 
 
 def _count_track(timeline, kind: str, track: int) -> int:
@@ -399,7 +397,7 @@ def cut_active_timeline(
             + _format_snapshot(snapshot)
         )
 
-    span = _timeline_span(timeline)
+    span = timeline_span_frames(timeline)
     video_clips = _count_track(timeline, "video", track_index)
     audio_clips = _count_track(timeline, "audio", track_index)
 

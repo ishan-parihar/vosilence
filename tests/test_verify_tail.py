@@ -95,3 +95,32 @@ class TestTheTailInvariant:
         report = _verify([FakeItem(0, 100), FakeItem(100, 197)])
         with pytest.raises(RuntimeError, match="tail"):
             assert_timeline_matches(report)
+
+
+def test_one_definition_of_a_timeline_span():
+    """Three modules needed the span; one writes it.
+
+    `verify`, `incut` and `doctor` each rederived
+    `GetEndFrame() - GetStartFrame()`. Copies drift, and this one is the frame
+    count a plan is verified against, so a drift here is a wrong `verified`.
+    """
+    import inspect
+    import re
+
+    import vosilence.doctor as doctor
+    import vosilence.incut as incut
+    import vosilence.verify as verify
+
+    assert not hasattr(verify, "_span"), "the private copy came back"
+    assert not hasattr(incut, "_timeline_span"), "the private copy came back"
+    assert inspect.signature(verify.timeline_span_frames).parameters.__len__() == 1
+
+    # Neither consumer may re-derive the arithmetic from the API directly.
+    # Matched on the shape `GetEndFrame()) - int(` rather than a substring, so
+    # a copy pasted with different spacing is still a copy.
+    pattern = re.compile(r"int\(\s*timeline\.GetEndFrame\(\)\s*\)\s*-\s*int\(")
+    for module in (doctor, incut):
+        body = inspect.getsource(module)
+        assert not pattern.search(body), (
+            f"{module.__name__} derives the span itself again"
+        )

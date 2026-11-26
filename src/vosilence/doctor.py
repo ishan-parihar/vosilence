@@ -155,7 +155,7 @@ def check_timeline(plan_path: str | Path | None = None) -> Check:
     """
     from vosilence.incut import CutError, expected_span_frames
     from vosilence.resolve import get_current_timeline, get_resolve
-    from vosilence.verify import verify_timeline
+    from vosilence.verify import timeline_span_frames, verify_timeline
 
     try:
         resolve = get_resolve()
@@ -179,7 +179,7 @@ def check_timeline(plan_path: str | Path | None = None) -> Check:
 
     if plan_path is None:
         items = timeline.GetItemListInTrack("video", 1) or []
-        span = int(timeline.GetEndFrame()) - int(timeline.GetStartFrame())
+        span = timeline_span_frames(timeline)
         return Check(
             "timeline",
             True,
