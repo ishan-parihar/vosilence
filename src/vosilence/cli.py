@@ -797,6 +797,7 @@ def cmd_render(args: argparse.Namespace) -> int:
             video_preset=args.preset,
             crf=args.crf,
             audio_codec=args.audio_codec,
+            audio_bitrate=args.audio_bitrate,
         )
     except RenderError as e:
         print(f"Error: {e}", file=sys.stderr)
@@ -1498,6 +1499,16 @@ def main(argv: list[str] | None = None) -> int:
             "cannot read AAC audio, so a lossy codec is warned about rather "
             "than refused -- the warning is only reachable because this flag "
             "exists."
+        ),
+    )
+    render_parser.add_argument(
+        "--audio-bitrate",
+        default="128k",
+        metavar="RATE",
+        help=(
+            "Audio bitrate, e.g. 192k (default: 128k). Ignored by the lossless "
+            "codecs the default uses, so it only matters with "
+            "--audio-codec set to something lossy."
         ),
     )
     render_parser.add_argument(

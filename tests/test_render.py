@@ -394,3 +394,7 @@ class TestTheAudioCodecIsReachable:
             "cmd_render does not pass --audio-codec, so render_plan's codec "
             "parameter is unreachable again and the warning with it"
         )
+        assert "args.audio_bitrate" in source, (
+            "cmd_render does not pass --audio-bitrate, so that parameter is "
+            "still unpassable and -b:a is stuck at 128k"
+        )
