@@ -38,6 +38,18 @@ def _add_filler_args(parser: argparse.ArgumentParser) -> None:
     transcript opts in.
     """
     parser.add_argument(
+        "--topic-spans",
+        default=None,
+        metavar="JSON",
+        help=(
+            "JSON of [[start, end], ...] keep spans in source seconds: "
+            "everything outside them is cut, marked Reason.OBJECTIVE. This "
+            "is how an agent cuts by topic rather than by silence. "
+            "Inverted or empty spans are refused, not clamped, because a "
+            "swapped pair would keep the opposite of what was asked."
+        ),
+    )
+    parser.add_argument(
         "--filler-transcript",
         default=None,
         metavar="SRT",
@@ -175,7 +187,11 @@ def _build(args, *, verbose: bool = True):
     intervals = refine_intervals(intervals, profile)
 
     filler_cuts = _filler_cuts(args, intervals, profile)
-    if filler_cuts:
+    # Topic spans and filler cuts both cut *speech*, so they share the one
+    # builder that carries a reason other than SILENCE. Routing only on filler
+    # left topic spans falling through to the silent plan, which silently
+    # ignores them.
+    if filler_cuts or getattr(args, "topic_spans", None):
         # A filler cut and a silence cut can overlap: a long pause that
         # contains "um" is both. The union is taken so no span is cut twice,
         # which would produce a zero-frame sliver and a gap in the tiling.
@@ -305,8 +321,18 @@ def _plan_with_filler(args, intervals, filler_cuts):
         for start, end in filler_cuts
     ]
 
+    topic = getattr(args, "topic_spans", None)
+    if topic:
+        spans = _topic_cuts(
+            topic,
+            intervals.duration,
+            [(iv.start, iv.end) for iv in intervals.intervals if iv.is_silent],
+        )
+    else:
+        spans = _merge_cut_spans(silence + filler)
+
     return plan_from_reasons(
-        _merge_cut_spans(silence + filler),
+        spans,
         intervals.duration,
         source_path=args.file,
         fps=args.fps,
@@ -315,6 +341,61 @@ def _plan_with_filler(args, intervals, filler_cuts):
             "filler_transcript": getattr(args, "filler_transcript", None),
             "filler_cuts": len(filler_cuts),
         },
+    )
+
+
+def _topic_cuts(
+    topic_spans_path: str,
+    total: float,
+    durations: list[tuple[float, float]],
+) -> list[tuple[float, float, Reason, Source]]:
+    """Turn keep-spans into the complement cut spans, marked editorial.
+
+    The agent says which spans to KEEP; everything else is cut. This is the
+    inverse of what `plan_from_reasons` takes, and the inversion is where a typo
+    becomes silent corruption: an inverted span `(30, 20)` produces overlapping
+    cuts `[(0,30), (20,50)]` which merge into one, so the topic disappears and
+    the kept region is the opposite of what was asked.
+
+    So spans are validated as keep-spans BEFORE the inversion, and repaired
+    loudly rather than silently: `end <= start` or `start < 0` is refused, only
+    `end > duration` is clamped.
+    """
+    raw = json.loads(Path(topic_spans_path).read_text(encoding="utf-8"))
+    raw = raw.get("spans", raw) if isinstance(raw, dict) else raw
+
+    spans: list[tuple[float, float]] = []
+    for start, end in ((float(s), float(e)) for s, e in raw):
+        if start < 0 or end <= start:
+            raise SystemExit(
+                f"Error: topic span {start}-{end} is empty or inverted. "
+                "A keep span runs forward; swap the ends, or drop it."
+            )
+        if start >= total:
+            raise SystemExit(
+                f"Error: topic span {start}-{end} starts past the "
+                f"{total:.3f}s the recording holds"
+            )
+        spans.append((start, min(end, total)))
+
+    if not spans:
+        raise SystemExit(
+            "Error: --topic-spans is empty, which would cut everything"
+        )
+
+    # Everything outside the kept spans is the cut.
+    silences: list[tuple[float, float]] = []
+    cursor = 0.0
+    for start, end in sorted(spans):
+        if start > cursor:
+            silences.append((cursor, start))
+        cursor = max(cursor, end)
+    if cursor < total - 1e-6:
+        silences.append((cursor, total))
+
+    return _merge_cut_spans(
+        [(s, e, Reason.OBJECTIVE, Source.SPEECH) for s, e in silences]
+        + [(s, e, Reason.SILENCE, Source.SILENCE) for s, e in durations]
     )
 
 
