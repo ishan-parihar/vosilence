@@ -228,7 +228,20 @@ def detect_silence(
     if process.stdout is None:  # pragma: no cover - defensive
         raise RuntimeError("ffmpeg produced no output stream")
     stderr_lines = process.stdout.readlines()
-    process.wait(timeout=600)
+    try:
+        process.wait(timeout=600)
+    except subprocess.TimeoutExpired as e:
+        # TimeoutExpired subclasses SubprocessError, not RuntimeError, so the
+        # CLI's `except RuntimeError` did not catch it and a 120-minute
+        # recording on a slow or network filesystem produced a traceback
+        # instead of a reason. Raising RuntimeError keeps one error vocabulary
+        # for every caller of this module.
+        process.kill()
+        raise RuntimeError(
+            f"ffmpeg did not finish within 600s on {input_path}; a recording "
+            "this long on a slow filesystem can exceed it. Detecting on a "
+            "shorter excerpt, or raising this limit, avoids it."
+        ) from e
     if process.returncode != 0:
         raise RuntimeError(
             f"ffmpeg failed with exit code {process.returncode} on {input_path}"

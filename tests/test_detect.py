@@ -10,6 +10,8 @@ deterministic, fast unit tests.
 """
 
 
+import pytest
+
 from vosilence.detect import (
     Interval,
     Intervals,
@@ -273,3 +275,49 @@ class TestIntegrationWithRefine:
         assert len(refined.silent_intervals) == 0
         # There should be one audible interval covering the whole thing
         assert len(refined.audible_intervals) == 1
+
+
+class TestTheTimeoutIsAReasonNotATraceback:
+    """`TimeoutExpired` is not a `RuntimeError`, so the CLI could not catch it.
+
+    Measured: the CLI's `except RuntimeError` does not see it, and a
+    120-minute recording on a slow or network filesystem produced a full
+    traceback and exit 1 — against the no-traceback contract every caller
+    parses stderr by.
+    """
+
+    def test_timeout_is_not_a_runtime_error(self):
+        """The premise of the finding, asserted rather than assumed."""
+        import subprocess
+
+        assert not issubclass(subprocess.TimeoutExpired, RuntimeError)
+
+    def test_detect_raises_runtime_error_on_a_timeout(self, monkeypatch, tmp_path):
+        """The module must convert it, so every caller has one vocabulary."""
+        import subprocess
+
+        import vosilence.detect as detect
+
+        media = tmp_path / "slow.mov"
+        media.write_bytes(b"\x00" * 16)
+
+        class SlowStdout:
+            def readlines(self):
+                return [""]
+
+        class SlowProcess:
+            returncode = None
+            stdout = SlowStdout()
+
+            def wait(self, timeout=None):
+                raise subprocess.TimeoutExpired(cmd="ffmpeg", timeout=timeout)
+
+            def kill(self):
+                self.returncode = -9
+
+        monkeypatch.setattr(
+            detect.subprocess, "Popen", lambda *a, **k: SlowProcess()
+        )
+
+        with pytest.raises(RuntimeError, match="600s"):
+            detect.detect_silence(str(media))
