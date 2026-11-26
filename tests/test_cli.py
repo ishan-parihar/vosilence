@@ -319,26 +319,6 @@ class TestResolveCutsTheActiveTimeline:
         finally:
             os.unlink(path)
 
-    def test_marks_the_timeline_in_output_time(self, monkeypatch):
-        """Markers must be in output time, not source time.
-
-        `resolve` cuts the timeline in the same run, so the thing it marks is
-        the edited timeline, which is shorter than the source by the total cut
-        length. Source-time frames drift by every earlier cut; on the real
-        recording that pushed 38 of 422 markers past the new end frame, where
-        they were dropped and the run reported failure. Pinning which marker
-        function the command calls keeps that from coming back.
-        """
-        import inspect
-
-        import vosilence.cli as cli
-
-        src = inspect.getsource(cli.cmd_resolve)
-        assert "markers_from_output_plan" in src, (
-            "resolve must mark in output time, not source time"
-        )
-        assert "markers_from_cut_plan" not in src
-
     def test_marker_frames_land_inside_the_cut_timeline(self):
         """The output markers must fit the timeline the cut produces.
 

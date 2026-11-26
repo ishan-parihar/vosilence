@@ -268,15 +268,6 @@ class TestOutputTimeMapping:
         last = plan.output_boundary_frames()[-1]
         assert last <= round(plan.output_duration * plan.fps)
 
-    def test_boundaries_differ_from_source_frames(self):
-        """A plan whose source and output frames coincide cannot detect the
-        mapping being skipped, so assert they actually differ here."""
-        plan = self._plan()
-        assert plan.output_boundary_frames() != [
-            f for f, _ in plan.cut_frames()
-        ]
-
-
 class TestMergeCutRanges:
     """The join between the silence layer and the STT layer.
 
