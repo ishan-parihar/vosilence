@@ -7,6 +7,7 @@ not emit a plan containing a filler cut.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -106,3 +107,84 @@ class TestAFillerPlanKeepsItsReasons:
         assert (start, end) == (1.5, 2.5)
         assert reason is Reason.FILLER, "the audible thing wins the label"
         assert source is Source.SPEECH
+
+
+def _write_transcript(tmp_path, start, end):
+    """A one-cue SRT holding a filler word at the given seconds."""
+    p = Path(tmp_path) / f"filler_{start}_{end}.srt"
+    p.write_text(
+        "1\n"
+        f"{_stamp(start)} --> {_stamp(end)}\n"
+        "um\n",
+        encoding="utf-8",
+    )
+    return str(p)
+
+
+def _stamp(seconds):
+    ms = int(seconds * 1000)
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    sec, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+
+
+class TestProtectionBeatsFiller:
+    """A protected range must stop a filler word as well as a silence.
+
+    `refine_intervals` honours it, and `_filler_cuts` reads the transcript with
+    no knowledge of it, so a filler inside a protected range was cut while the
+    silence either side of it was kept. Measured before this: ranges of 25-35s
+    and fillers at 10s and 30s produced cuts at both, losing the one the
+    operator had explicitly protected.
+    """
+
+    def test_a_filler_inside_a_protected_range_is_kept(self, tmp_path):
+        import argparse
+
+        from vosilence.cli import _filler_cuts
+        from vosilence.config import Profile
+
+        srt = _write_transcript(tmp_path, 4.0, 240.0)
+        args = argparse.Namespace(
+            filler_transcript=srt, filler_words=None
+        )
+        profile = Profile(
+            name="p", min_silence_sec=0.5, padding_sec=0.3,
+            protected_ranges=[(200.0, 300.0)],
+        )
+        cuts = _filler_cuts(args, None, profile)
+        assert not cuts, (
+            f"a filler inside a protected range was cut: {cuts}"
+        )
+
+    def test_a_filler_outside_protection_is_still_cut(self, tmp_path):
+        import argparse
+
+        from vosilence.cli import _filler_cuts
+        from vosilence.config import Profile
+
+        srt = _write_transcript(tmp_path, 4.0, 60.0)
+        args = argparse.Namespace(filler_transcript=srt, filler_words=None)
+        profile = Profile(
+            name="p", min_silence_sec=0.5, padding_sec=0.3,
+            protected_ranges=[(200.0, 300.0)],
+        )
+        assert _filler_cuts(args, None, profile), (
+            "protection must not swallow a filler outside its ranges"
+        )
+
+    def test_a_partial_overlap_is_also_protected(self, tmp_path):
+        """A range that touches half the word still covers it: protect all."""
+        import argparse
+
+        from vosilence.cli import _filler_cuts
+        from vosilence.config import Profile
+
+        srt = _write_transcript(tmp_path, 240.0, 240.3)
+        args = argparse.Namespace(filler_transcript=srt, filler_words=None)
+        profile = Profile(
+            name="p", min_silence_sec=0.5, padding_sec=0.3,
+            protected_ranges=[(240.2, 300.0)],
+        )
+        assert not _filler_cuts(args, None, profile)

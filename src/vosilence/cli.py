@@ -196,7 +196,7 @@ def _build(args, *, verbose: bool = True):
         # contains "um" is both. The union is taken so no span is cut twice,
         # which would produce a zero-frame sliver and a gap in the tiling.
         return (
-            _plan_with_filler(args, intervals, filler_cuts),
+            _plan_with_filler(args, intervals, profile, filler_cuts),
             profile,
             intervals,
         )
@@ -210,6 +210,14 @@ def _build(args, *, verbose: bool = True):
             "threshold_db": threshold,
             "min_silence_sec": min_silence,
             "padding_sec": padding,
+            # Every plan records what protected it, whether or not anything
+            # ended up kept by a protected range this time. A plan is the
+            # record of a decision, and "nothing was protected here" is part
+            # of that decision rather than the absence of one.
+            "protected_ranges": [
+                [start, end]
+                for start, end in (profile.protected_ranges or [])
+            ],
         },
     )
     return plan, profile, intervals
@@ -273,6 +281,20 @@ def _filler_cuts(args, intervals, profile) -> list[tuple[float, float]]:
 
     extra = getattr(args, "filler_words", None) or None
     fillers = detect_filler_words(segments, extra_words=extra)
+
+    # The protected ranges the detection layer honoured must also honour here.
+    # A filler cut found by reading the transcript alone would cut a word the
+    # operator explicitly protected, and nothing downstream re-checks it.
+    protected = getattr(profile, "protected_ranges", None) or []
+    if protected:
+        fillers = [
+            f
+            for f in fillers
+            if not any(
+                f.start_ms / 1000.0 < end and f.end_ms / 1000.0 > start
+                for start, end in protected
+            )
+        ]
     return fillers_to_cuts(fillers)
 
 
@@ -308,7 +330,7 @@ def _merge_cut_spans(
     return merged
 
 
-def _plan_with_filler(args, intervals, filler_cuts):
+def _plan_with_filler(args, intervals, profile, filler_cuts):
     """One plan holding both silence and filler cuts, each with its reason.
 
     `plan_from_cuts` applies a single reason to every cut, which would label a
@@ -346,6 +368,15 @@ def _plan_with_filler(args, intervals, filler_cuts):
         params={
             "filler_transcript": getattr(args, "filler_transcript", None),
             "filler_cuts": len(filler_cuts),
+            # The plan must be reproducible from its own artefact. Without the
+            # protected ranges recorded here, a plan that kept a word inside
+            # 25-35s cannot be explained by re-reading it later.
+            "protected_ranges": [
+                [start, end]
+                for start, end in (
+                    getattr(profile, "protected_ranges", None) or []
+                )
+            ],
         },
     )
 
