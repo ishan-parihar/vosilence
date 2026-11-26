@@ -124,3 +124,60 @@ class TestTheCommand:
         payload = json.loads(capsys.readouterr().out)
         plan_check = next(c for c in payload["checks"] if c["name"] == "plan")
         assert plan_check["ok"] is False
+
+
+class TestThePlanCheckRefusesAHoledPlan:
+    """`check_plan` parsed a plan and called it ok; nothing tiled it.
+
+    A plan whose segments leave a hole reads fine, because `from_dict`
+    deliberately does not validate -- a plan on disk is a record of a decision.
+    But `cut`, `broll` and `render` had already learned to refuse exactly this
+    file, so the one check that would have caught it said it was fine.
+    """
+
+    def _write(self, tmp_path, body):
+        import json
+
+        p = tmp_path / "plan.json"
+        p.write_text(json.dumps(body), encoding="utf-8")
+        return str(p)
+
+    def test_a_holed_plan_is_reported_as_unusable(self, tmp_path):
+        from vosilence.doctor import check_plan
+
+        check = check_plan(self._write(tmp_path, {
+            "segments": [
+                {"start": 0.0, "end": 10.0, "action": "keep",
+                 "source": "silence", "reason": "silence"}
+            ],
+            "source_duration": 60.0, "fps": 30,
+        }))
+        assert not check.ok, check.detail
+        assert "not a usable plan" in check.detail, check.detail
+
+    def test_a_plan_with_no_frame_rate_is_refused(self, tmp_path):
+        from vosilence.doctor import check_plan
+
+        check = check_plan(self._write(tmp_path, {
+            "segments": [
+                {"start": 0.0, "end": 10.0, "action": "keep",
+                 "source": "silence", "reason": "silence"}
+            ],
+            "source_duration": 10.0, "fps": 0,
+        }))
+        assert not check.ok, check.detail
+        assert "frame rate" in check.detail, check.detail
+
+    def test_a_good_plan_still_passes(self, tmp_path):
+        from vosilence.doctor import check_plan
+
+        check = check_plan(self._write(tmp_path, {
+            "segments": [
+                {"start": 0.0, "end": 10.0, "action": "cut",
+                 "source": "silence", "reason": "silence"},
+                {"start": 10.0, "end": 20.0, "action": "keep",
+                 "source": "silence", "reason": "silence"}
+            ],
+            "source_duration": 20.0, "fps": 30,
+        }))
+        assert check.ok, check.detail

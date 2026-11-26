@@ -117,6 +117,28 @@ def check_plan(path: str | Path) -> Check:
             "re-run: vosilence plan <file> -o cutplan.json",
             required=False,
         )
+    # Validate the way `_load_plan` does rather than trusting that parsing
+    # succeeded. `from_dict` deliberately does not check that the segments tile
+    # the source, so a holed plan read fine here and reported ok while `cut`,
+    # `broll` and `render` had already learned to refuse it -- the one check
+    # that would have caught it said it was fine.
+    problems = plan.validate()
+    if problems:
+        return Check(
+            "plan",
+            False,
+            f"{p} is not a usable plan: " + "; ".join(problems[:5]),
+            "re-run: vosilence plan <file> -o cutplan.json",
+            required=False,
+        )
+    if not plan.fps or plan.fps <= 0:
+        return Check(
+            "plan",
+            False,
+            f"{p} has no frame rate, so no frame position in it means anything",
+            "re-run with --fps",
+            required=False,
+        )
     return Check(
         "plan",
         True,
