@@ -221,37 +221,3 @@ def speech_windows(
     if cursor < duration - 1e-6:
         windows.append((cursor, duration))
     return windows
-
-
-def protected_word_spans(
-    words: list[TimedWord],
-    protected_ranges: list[tuple[float, float]],
-    protected_keywords: list[str] | tuple[str, ...] | frozenset[str] | set[str],
-) -> list[tuple[float, float]]:
-    """Spans that must not be cut: ranges, and words naming what must be kept.
-
-    `Profile.protected_keywords` was set in three places and read nowhere, so
-    "protect the prayer by its words" was documentation. This is the reader.
-    A keyword covers the whole span of every word matching it, so a cut that
-    lands anywhere on the word is dropped.
-
-    Matching is case-insensitive and whole-word: "amen" must not match
-    "symptoms", because a substring sweep protects the wrong material.
-    """
-    spans: list[tuple[float, float]] = list(protected_ranges)
-
-    wanted = {
-        k.strip().lower()
-        for k in (protected_keywords or [])
-        if k and k.strip()
-    }
-    if wanted:
-        for word in words:
-            if word.word.strip().lower() in wanted:
-                spans.append((word.start, word.end))
-
-    return [
-        (float(s), float(e))
-        for s, e in spans
-        if e > s
-    ]

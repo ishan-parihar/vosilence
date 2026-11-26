@@ -352,3 +352,19 @@ class TestWordsTranscribe:
         ])
         assert code == 1
         assert "nothing to time" in capsys.readouterr().err
+
+
+def test_no_second_keyword_guard_definition():
+    """One keyword guard, or the two drift apart again.
+
+    `wordtime.protected_word_spans` sat next to `cli._protected_spans` doing the
+    same sweep two ways -- against TimedWords here, against SRT cue text there.
+    Only the SRT one was reachable, so this is the one that stays and the module
+    helper is gone. There is no `TimedWord` in the cue path to sweep.
+    """
+    import vosilence.wordtime as wordtime
+
+    assert not hasattr(wordtime, "protected_word_spans"), (
+        "a second keyword guard was added: cli._protected_spans is the one "
+        "reader of Profile.protected_keywords"
+    )
