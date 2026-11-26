@@ -58,7 +58,7 @@ the amount cut (`cli.py:202-207`). `--topic-spans` is a bigger decision and it
 is the one flag not carried.
 
 Fix: one entry in `_detection_options`, next to the `filler_transcript` one at
-`cli.py:240-243`:
+`cli.py:236-237`:
 
 ```python
 if getattr(args, "topic_spans", None) is not None:
@@ -70,7 +70,7 @@ if getattr(args, "topic_spans", None) is not None:
 **Residual, separately.** The `words` -> `plan` hint is still wrong on the
 *derived* path. `922ee38` made the hint name a media file as `plan`'s positional
 (`src/vosilence/nextstep.py:190`), which is right for `--transcribe`. The derived
-path has no media, so `cli.py:921-923` passes `transcript_path` instead:
+path has no media, so `cli.py:1016-1019` passes `transcript_path` instead:
 
 ```
 $ vosilence words --transcript t.txt --silences sil.json --duration 3 \
@@ -114,9 +114,9 @@ Fix: one more check in `verify_timeline` — `max(item.GetEnd()) == GetEndFrame(
 narrower hole: the guard compares `File Path` and, when Resolve reports one, the
 frame count (`incut.py:438-479`). `media_item_frames` returns `None` when Resolve
 reports nothing, and the whole length check is skipped
-(`incut.py:472-473`: `if frames is not None`). Same for `timeline_fps`
+(`incut.py:473`: `if frames is not None`). Same for `timeline_fps`
 (`incut.py:423-435`), which returns `None` and disables the R4 rate gate
-entirely. Measured both are reachable: the guards are only as strong as two
+entirely (`incut.py:275`). Measured both are reachable: the guards are only as strong as two
 `GetClipProperty` calls and one `GetSetting` that any Resolve build may decline.
 
 `cli.py:332-339` `--replace` is the documented override. The fix is not a new
@@ -170,7 +170,7 @@ if plan_path is not None:
 
 (`src/vosilence/doctor.py:265-269`.)
 
-`cli.py:977-982` accepts `--transcript` unconditionally. Measured:
+`cli.py:1170-1178` accepts `--transcript` unconditionally. Measured:
 `doctor --transcript nope.srt --no-timeline --json` reports only `['ffmpeg',
 'resolve']` and ok=False for *resolve*, saying nothing about a transcript that
 will not parse. The flag is accepted and dropped. This is exactly the failure the
@@ -183,7 +183,7 @@ Fix: hoist `check_transcript` out of the `if`, ~3 lines.
 
 `asr.available()` exists (`src/vosilence/asr.py:40-50`) and has exactly one
 caller, `transcribe_words`' own guard (`asr.py:100`). `doctor` reports ffmpeg and
-Resolve (`doctor.py:263-264`) and stops. On this host `asr.available()` is
+Resolve (`doctor.py:262-263`) and stops. On this host `asr.available()` is
 `False` (measured), so `words --transcribe` fails at execution time with
 "install faster-whisper" — after the agent has already picked the command.
 
@@ -195,14 +195,14 @@ environment-dependent.
 
 ## 8. `resolve --json` prints nothing on stdout
 
-`cmd_resolve` (`cli.py:373-425`) accepts `--json` via `_add_common_args`
+`cmd_resolve` (`cli.py:461-513`) accepts `--json` via `_add_common_args`
 (`cli.py:89-91`) and reads it nowhere. Measured:
 `resolve m.wav --json > /dev/null` gives exit 1 and **0 bytes** on stdout, all
 detail on stderr. An agent that asks for JSON gets an empty document and a
 non-zero exit it cannot diagnose.
 
 The fix is 6 lines: reuse `cmd_cut`'s payload shape
-(`cli.py:584-589`) — `result.to_dict()` plus `after_cut`. The contract says every
+(`cli.py:692-697`) — `result.to_dict()` plus `after_cut`. The contract says every
 `--json` carries a `next` block (`docs/AGENT_INTERFACE.md:11`); `resolve` is the
 only command that breaks it.
 
@@ -220,7 +220,7 @@ through the `cmd_cut` payload path.
 ```
 
 Every other frame in this module goes through `plan.fps` (see `frames_for_cues`,
-`broll.py:239-255`, which correctly uses `round(output_seconds * fps)`). Only
+`broll.py:218-255`, which correctly uses `round(output_seconds * fps)`). Only
 the clip's *own length* is hard-coded. Measured on a 24fps plan: a 1.0s cue
 places 30 frames = 1.25s of b-roll, and `place_broll` re-reads the track and
 verifies 30 frames, so it reports success with the wrong duration. Nothing
@@ -233,8 +233,8 @@ Fix: `int(cue.duration * plan_fps)`, passing fps in `place_broll` from the plan.
 
 `render_plan` picks encoders at `render.py:339-351`. When the source has audio
 but no video, `out_labels` is `["[aout]"]` (`build_filter_graph`, `render.py:192-197`),
-so the `len(out_labels) > 1` branch is skipped, `-an` is added, and
-**`-c:a pcm_s16le` is never on the command line**. ffmpeg then picks its own
+so the `len(out_labels) > 1` branch (`render.py:337-338`) is skipped, `-an` is
+added (`render.py:351`), and **`-c:a pcm_s16le` is never on the command line**. ffmpeg then picks its own
 default: AAC. Measured:
 
 ```
@@ -249,13 +249,13 @@ warning that would have caught it (`render.py:319-325`) only fires when the
 caller *chose* a lossy codec — pcm_s16le was chosen here and lost anyway.
 
 Fix: always pass `-c:a <audio_codec>` when an audio stream is present, not only
-when there are two output labels. 2 lines.
+when there are two output labels (`render.py:347-351`). 2 lines.
 
 ## 11. Video-only input fails with a meaningless exit code
 
 `detect_silence` runs `ffmpeg -vn -af silencedetect ... -f null -`
 (`detect.py:212-220`). With no audio stream ffmpeg exits 234 with "Output file
-does not contain any stream", and `detect.py:232-235` reports
+does not contain any stream", and `detect.py:233-236` reports
 `Error: ffmpeg failed with exit code 234 on v.mov` — no mention of the actual
 cause, and no remedy. `render.py` already solves this exact problem with
 `_stream_kinds` (`render.py:89-121`). The same 6 lines at the top of
@@ -272,8 +272,8 @@ the CLI prints a full `TimeoutExpired` traceback and exits 1. This is the
 is not a defensive `# pragma: no cover` path — a 120-minute recording with a slow
 or network filesystem can take 600s.
 
-Fix: `except subprocess.TimeoutExpired` beside the existing clauses, message
-naming the timeout and the file. 3 lines.
+Fix: `except subprocess.TimeoutExpired` beside the existing clause at
+`cli.py:183-185`, message naming the timeout and the file. 3 lines.
 
 ## 13. An unwritable output path prints a traceback on three commands
 
@@ -283,10 +283,10 @@ print a traceback. Measured, each with a full `Traceback` on stderr:
 
 | command | leaking line |
 |---|---|
-| `plan F -o /root/nope/p.json` | `cli.py:436` |
+| `plan F -o /root/nope/p.json` | `cli.py:524` (`open`), `cli.py:525` (`dump`) |
 | `render P -o /root/nope/o.mov` | `render.py:313` (`out.parent.mkdir`) |
-| `words ... --out /root/w.json` | `cli.py:894`, `cli.py:1000` |
-| `broll P --cues cdir` (a directory) | `cli.py:659` (`IsADirectoryError`) |
+| `words ... --out /root/w.json` | `cli.py:900`, `cli.py:1003` |
+| `broll P --cues cdir` (a directory) | `cli.py:768` (`IsADirectoryError`) |
 
 The write paths only handle `FileNotFoundError`/`JSONDecodeError`. Fix: wrap each
 `Path.write_text`/`open` in `except OSError` and report `Error: cannot write X: e`
@@ -314,7 +314,7 @@ There is also no CLI surface for either: `detect --help` and `plan --help` match
 zero `protected` flags. Protection is reachable only by writing a
 `vosilence.yaml` (`config.py:65-109`) — which works (verified: a profile with
 `protected_ranges: [[0,5]]` keeps 0-5) — and the ranges are not recorded in the
-plan (`params` at `cli.py:193-197` carries threshold/min-silence/padding only),
+plan (`params` at `cli.py:196-201` carries threshold/min-silence/padding only),
 so a protected plan is not reproducible from its own artefact.
 
 Smallest fix, and I would take it in this order: record `protected_ranges` and
