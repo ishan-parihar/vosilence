@@ -9,6 +9,7 @@ a suggested `plan` argv without `--json` made step 2 go quiet, and a suggested
 `broll` argv naming a cues file that did not exist stopped the chain dead.
 """
 
+import argparse
 import json
 import subprocess
 import sys
@@ -218,4 +219,76 @@ class TestResolveJsonIsNotSilent:
         assert "next" not in payload, (
             "no plan file exists after a fresh detect, so a next step naming "
             "one hands the agent an argv that fails"
+        )
+
+
+class TestDetectResolveDetectsOnce:
+    """`detect --resolve` ran ffmpeg twice for one command.
+
+    `cmd_detect` built the plan to print it, then called `cmd_resolve`, which
+    built it again to cut it. Detection is a full `silencedetect` pass over the
+    recording -- about 2.3s a minute on this host -- so the 72-minute sample
+    paid an extra three minutes for a plan it had already computed. The visible
+    symptom was the duplicated "Detecting silence in:" block.
+    """
+
+    def _args(self, wav):
+        return argparse.Namespace(
+            file=str(wav), json=True, fps=30, plan="", no_markers=False,
+            replace=False, topic_spans=None, filler_transcript=None,
+            filler_words=None, threshold=None, min_silence=None, padding=None,
+            profile="speech", config=None,
+        )
+
+    def test_one_detection_per_invocation(self, tmp_path, monkeypatch, capsys):
+        import vosilence.cli as cli
+        import vosilence.export as export
+        import vosilence.incut as incut
+        from vosilence.build import plan_from_cuts
+        from vosilence.incut import CutResult
+
+        wav = tmp_path / "a.wav"
+        wav.write_bytes(b"\x00" * 16)
+
+        result = CutResult(
+            timeline_name="T",
+            segments_placed=1,
+            video_clips=2,
+            audio_clips=2,
+            span_frames=60,
+            expected_frames=60,
+            markers_added=1,
+            markers_expected=1,
+        )
+        plan = plan_from_cuts([(0.0, 1.0)], 2.0, fps=30)
+
+        builds: list[object] = []
+        monkeypatch.setattr(
+            cli, "_build",
+            lambda a, **k: (builds.append(object) or (plan, None, None)),
+        )
+        monkeypatch.setattr(
+            incut, "cut_active_timeline", lambda *a, **k: result
+        )
+        monkeypatch.setattr(
+            export, "markers_from_output_plan", lambda *a, **k: []
+        )
+
+        args = self._args(wav)
+        # `detect --resolve`, which is the only path that built twice.
+        args.resolve = True
+        assert cli.cmd_detect(args) == 0
+
+        assert len(builds) == 1, (
+            f"detection ran {len(builds)} times for one command; the plan "
+            "cmd_detect computed is the one cmd_resolve must cut from"
+        )
+
+        # The banner belongs to the run that detected. `detect --resolve`
+        # shares one detection, and `_build` prints it, so it appears exactly
+        # once -- the duplicated block was the visible half of the same defect.
+        progress = capsys.readouterr().err
+        assert progress.count("Detecting silence") <= 1, (
+            f"the detection banner appeared {progress.count('Detecting silence')} "
+            "times: {progress!r}"
         )
