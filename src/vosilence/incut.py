@@ -334,7 +334,13 @@ def cut_active_timeline(
     # Markers are per-cut annotations, so a re-run must not stack a second
     # set on top of the first. Leaving them made a correct re-run report
     # failure: 0 of 105 markers "landed" because they were already there.
-    clear_markers(timeline)
+    removed_markers = clear_markers(timeline)
+    if removed_markers:
+        notes.append(
+            f"removed {removed_markers} pre-existing marker(s) from "
+            f"{name!r} that were not this run's; the operator's own "
+            "annotations are indistinguishable from ours on this API"
+        )
     placed = pool.AppendToTimeline(infos)
     if not placed:
         raise CutError(

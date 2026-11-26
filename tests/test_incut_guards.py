@@ -104,6 +104,10 @@ class FakeTimeline:
     def GetMarkers(self):
         return dict(self._markers)
 
+    def DeleteMarkerAtFrame(self, frame):
+        """Delete one, as Resolve does; absent here means nothing is removed."""
+        return self._markers.pop(frame, None) is not None
+
     def GetMediaPoolItem(self):
         return None
 
@@ -545,6 +549,40 @@ class TestSkippedGuardsAreNotPassedGuards:
             f"an unreadable media length reached the cut as a clean run: "
             f"{result.warnings}"
         )
+
+    def test_operator_markers_are_reported_before_disappearing(
+        self, monkeypatch, tmp_path
+    ):
+        """R3 clears markers for idempotence, and cannot tell ours from theirs.
+
+        The operator's annotations and the tool's live in the same dict on this
+        API, so a cut on a timeline someone annotated destroys their work and
+        the run reports success. `clear_markers` already counts what it removed;
+        the number was being thrown away.
+        """
+        import vosilence.incut as incut
+
+        plan = self._plan_on(tmp_path)
+        media = FakeMediaItem(str(tmp_path / "src.wav"), frames=10_000)
+        tl = FakeTimeline(name="operator-tl", start=108000, end=108060)
+        tl.DeleteClips = lambda items: True
+        tl._markers = {100.0: {"color": "red"}, 200.0: {"color": "blue"}}
+
+        monkeypatch.setattr(res, "get_resolve", lambda: _ResolveStandIn())
+        monkeypatch.setattr(res, "get_current_timeline", lambda r: tl)
+        monkeypatch.setattr(res, "get_media_pool", lambda r: FakeCutPool(tl))
+        monkeypatch.setattr(incut, "timeline_fps", lambda t: 30.0)
+        monkeypatch.setattr(incut, "media_item_frames", lambda m: 10_000)
+        monkeypatch.setattr(incut, "_media_item_of", lambda t: media)
+
+        result = incut.cut_active_timeline(plan, media_pool_item=media)
+        about_markers = [
+            w for w in result.warnings if "pre-existing marker" in w
+        ]
+        assert about_markers, (
+            f"two operator markers were removed with no warning: {result.warnings}"
+        )
+        assert "2 pre-existing marker(s)" in about_markers[0], about_markers
 
     def test_a_clean_cut_carries_no_guard_warnings(self, monkeypatch, tmp_path):
         """The notes are for skips, not noise on every run."""
