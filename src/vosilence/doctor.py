@@ -242,6 +242,38 @@ def check_transcript(path: str | Path | None) -> Check:
     return Check("transcript", True, f"{p}: {len(segments)} cue(s)", required=False)
 
 
+def check_asr() -> Check:
+    """Whether measured word timings are available at all.
+
+    `words --transcribe` needs faster-whisper to import and ffmpeg on PATH.
+    Without it the command fails at runtime with a RuntimeError, so an agent
+    finds out only by running it. The check is optional: derived timings work
+    everywhere, and a host without faster-whisper is limited, not broken.
+    """
+    from vosilence import asr
+
+    if asr.available():
+        return Check(
+            "asr", True, "faster-whisper imports and ffmpeg is on PATH",
+            required=False,
+        )
+    # Name the one that is actually missing, because the remedy differs.
+    try:
+        import faster_whisper  # noqa: F401
+
+        missing = "ffmpeg"
+    except ImportError:
+        missing = "faster-whisper"
+    return Check(
+        "asr",
+        False,
+        f"{missing} unavailable: only derived word timings work",
+        "pip install faster-whisper" if missing == "faster-whisper"
+        else "install ffmpeg (pacman -S ffmpeg on Arch)",
+        required=False,
+    )
+
+
 def run(
     plan_path: str | Path | None = None,
     transcript: str | Path | None = None,
@@ -262,6 +294,7 @@ def run(
     report = Report()
     report.checks.append(check_ffmpeg())
     report.checks.append(check_resolve())
+    report.checks.append(check_asr())
     if plan_path is not None:
         report.checks.append(check_plan(plan_path))
         report.checks.append(check_transcript(transcript))

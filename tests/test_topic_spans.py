@@ -80,6 +80,52 @@ class TestTheFlagExists:
         assert args.topic_spans is None
 
 
+class TestTheNextStepCarriesIt:
+    """`next.argv` must reproduce the topic cut it describes.
+
+    `_detection_options` answered "which flags did the caller use", and a topic
+    span was not one of them, so it was left out. Following the argv re-planned
+    the same file without it: a topic cut silently reverted to a silence-only
+    plan, every exit code 0, and nothing in the output said it happened.
+    """
+
+    def test_the_next_step_keeps_the_topic_spans(self):
+        import argparse
+
+        from vosilence.cli import _add_filler_args, _detection_options
+
+        parser = argparse.ArgumentParser()
+        _add_filler_args(parser)
+        args = parser.parse_args(["--topic-spans", "topics.json"])
+        opts = _detection_options(args)
+        assert "--topic-spans" in opts and "topics.json" in opts, (
+            f"the next step drops the topic span and re-plans: {opts}"
+        )
+
+    def test_it_is_omitted_when_absent(self):
+        import argparse
+
+        from vosilence.cli import _add_filler_args, _detection_options
+
+        parser = argparse.ArgumentParser()
+        _add_filler_args(parser)
+        assert _detection_options(parser.parse_args([])) == []
+
+    def test_it_travels_with_the_other_flags(self):
+        """Adding it must not displace the flags already carried."""
+        import argparse
+
+        from vosilence.cli import _add_filler_args, _detection_options
+
+        parser = argparse.ArgumentParser()
+        _add_filler_args(parser)
+        opts = _detection_options(parser.parse_args([
+            "--topic-spans", "t.json", "--filler-transcript", "t.srt",
+        ]))
+        assert "--filler-transcript" in opts, opts
+        assert "--topic-spans" in opts, opts
+
+
 class TestTheInversion:
     def test_the_named_spans_survive_and_the_rest_is_cut(self, write):
         """Keep 30-50 of a 100s recording: those 20s survive, 70s is cut."""

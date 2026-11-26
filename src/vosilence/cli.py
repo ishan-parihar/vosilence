@@ -235,6 +235,11 @@ def _detection_options(args) -> list[str]:
         opts += ["--profile", str(args.profile)]
     if getattr(args, "filler_transcript", None):
         opts += ["--filler-transcript", str(args.filler_transcript)]
+    # A topic span is not a detection setting, but dropping it is worse than a
+    # mislabelled field: following this argv re-plans without it, so a topic cut
+    # silently reverts to silences and every exit code is 0.
+    if getattr(args, "topic_spans", None):
+        opts += ["--topic-spans", str(args.topic_spans)]
     for word in getattr(args, "filler_words", None) or []:
         opts += ["--filler-word", word]
     return opts
@@ -992,6 +997,11 @@ def cmd_words(args: argparse.Namespace) -> int:
         "speech_windows": len(speech),
         "duration": args.duration,
         "anchored": bool(anchors_path),
+        # An agent reading this file cannot tell the two derived branches
+        # apart without reading 'anchored' against 'speech_windows' and
+        # inferring. Name the method once, here, so the accuracy claim below
+        # is checkable rather than inferred.
+        "method": "anchored" if anchors_path else "derived",
         "accuracy": (
             "0.1-0.3s within a chunk; anchored per chunk so drift does not "
             "accumulate"
