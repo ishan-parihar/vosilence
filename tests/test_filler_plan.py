@@ -6,6 +6,7 @@ any of them. `build_plan` takes no filler argument, so `vosilence plan` could
 not emit a plan containing a filler cut.
 """
 
+import argparse
 import json
 from pathlib import Path
 
@@ -188,3 +189,174 @@ class TestProtectionBeatsFiller:
             protected_ranges=[(240.2, 300.0)],
         )
         assert not _filler_cuts(args, None, profile)
+
+
+class TestProtectionByKeyword:
+    """`protected_keywords` was set in three places and read in none.
+
+    So "protect the prayer by its words" was not implementable: the field was
+    documentation. Word-level SRT already carries what a keyword sweep needs,
+    and it arrives with `--filler-transcript`, which is exactly when protection
+    matters.
+    """
+
+    def _cfg(self, tmp_path):
+        p = tmp_path / "c.yaml"
+        p.write_text(
+            "profiles:\n"
+            "  p:\n"
+            "    min_silence_sec: 0.5\n"
+            "    padding_sec: 0.3\n"
+            "    protected_keywords:\n"
+            "      - um\n",
+            encoding="utf-8",
+        )
+        return str(p)
+
+    def test_a_keyword_cue_is_not_cut(self, tmp_path):
+        from vosilence.cli import _protected_spans
+        from vosilence.config import get_profile
+
+        srt = _write_srt(tmp_path, [(1.0, 1.3, "um"),
+                                    (3.0, 3.5, "hello")])
+        profile = get_profile("p", config_path=self._cfg(tmp_path))
+        spans = _protected_spans(
+            argparse.Namespace(filler_transcript=srt), profile
+        )
+        assert (1.0, 1.3) in spans, spans
+        assert 3.0 not in [s for s, _ in spans], (
+            f"an unrelated cue was protected too: {spans}"
+        )
+
+    def test_a_substring_does_not_match(self, tmp_path):
+        """'amen' must not protect 'symptoms': a wrong guard is worse than none."""
+        from vosilence.cli import _protected_spans
+        from vosilence.config import get_profile
+
+        srt = _write_srt(tmp_path, [(10.0, 10.4, "symphony")])
+        profile = get_profile("p", config_path=self._cfg(tmp_path))
+        spans = _protected_spans(
+            argparse.Namespace(filler_transcript=srt), profile
+        )
+        assert spans == [], spans
+
+    def test_it_is_case_insensitive(self, tmp_path):
+        from vosilence.cli import _protected_spans
+        from vosilence.config import get_profile
+
+        srt = _write_srt(tmp_path, [(5.0, 5.5, "Um.")])
+        profile = get_profile("p", config_path=self._cfg(tmp_path))
+        assert _protected_spans(
+            argparse.Namespace(filler_transcript=srt), profile
+        ) == [(5.0, 5.5)]
+
+    def test_no_transcript_means_no_keyword_guard(self, tmp_path):
+        """No sweep is possible, and a partial guard is worse than none."""
+        from vosilence.cli import _protected_spans
+        from vosilence.config import get_profile
+
+        profile = get_profile("p", config_path=self._cfg(tmp_path))
+        assert _protected_spans(argparse.Namespace(filler_transcript=None), profile) == []
+
+    def test_a_keyword_cue_reaches_the_plan_unkept(self, tmp_path):
+        """End to end, not just the sweep: `_build` must call it and honour it.
+
+        The plan is the artefact the other commands read, so a keyword guard
+        that stops one level short of it protects nothing.
+        """
+        from vosilence.cli import _build
+
+        wav = _tiny_wav(tmp_path)
+        # The 'um' is where a filler cut would land, so protecting it is the
+        # only thing that changes the outcome.
+        srt = _write_srt(tmp_path, [(1.0, 1.3, "um")])
+        args = argparse.Namespace(
+            file=wav,
+            profile="p",
+            config=self._cfg(tmp_path),
+            threshold=None,
+            min_silence=None,
+            padding=None,
+            filler_transcript=srt,
+            filler_words=None,
+            topic_spans=None,
+            fps=30,
+        )
+        plan, _profile, _intervals = _build(args, verbose=False)
+        cut = [s for s in plan.segments if s.action == "cut"]
+        assert not any(abs(s.start - 1.0) < 1e-6 for s in cut), (
+            f"the protected 'um' at 1.0s was cut anyway: {cut}"
+        )
+
+    def test_that_cue_is_cut_without_the_guard(self, tmp_path):
+        """The control: the same run with no keyword must cut it.
+
+        Without this the previous test passes either way, because a 'um' inside
+        a 1.0-2.0 pause is not necessarily a candidate still.
+        """
+        from vosilence.cli import _filler_cuts
+        from vosilence.config import Profile
+
+        srt = _write_srt(tmp_path, [(1.0, 1.3, "um")])
+        args = argparse.Namespace(filler_transcript=srt, filler_words=None)
+        plain = Profile(name="plain", min_silence_sec=0.5, padding_sec=0.3)
+        assert _filler_cuts(args, None, plain, None) == [(1.0, 1.3)]
+
+    def test_the_field_has_a_reader(self):
+        """The regression guard: something must consume the config field."""
+        import subprocess
+
+        out = subprocess.run(
+            ["git", "grep", "-l", "protected_keywords"],
+            capture_output=True, text=True,
+        ).stdout.split()
+        readers = [f for f in out if "config.py" not in f]
+        assert readers, (
+            "protected_keywords has no reader outside its own definition"
+        )
+
+
+def _tiny_wav(tmp_path):
+    """A short PCM WAV with one pause, so there is a cut to protect."""
+    import math
+    import struct
+    import wave
+
+    path = tmp_path / "tiny.wav"
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(8000)
+        for level, seconds in ((True, 1.0), (False, 1.0), (True, 1.0)):
+            n = int(seconds * 8000)
+            if level:
+                frames = b"".join(
+                    struct.pack(
+                        "<h",
+                        int(12000 * math.sin(2 * math.pi * 500 * i / 8000)),
+                    )
+                    for i in range(n)
+                )
+            else:
+                frames = b"\x00\x00" * n
+            f.writeframes(frames)
+    return str(path)
+
+
+def _write_srt(tmp_path, cues):
+    def stamp(seconds):
+        ms = int(seconds * 1000)
+        h, ms = divmod(ms, 3_600_000)
+        m, ms = divmod(ms, 60_000)
+        sec, ms = divmod(ms, 1000)
+        return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+
+    p = tmp_path / "words.srt"
+    p.write_text(
+        "".join(
+            f"{i}\n{stamp(a)} --> {stamp(b)}\n{text}\n\n"
+            for i, (a, b, text) in enumerate(cues, start=1)
+        ),
+        encoding="utf-8",
+    )
+    return str(p)

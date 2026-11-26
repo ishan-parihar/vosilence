@@ -186,7 +186,20 @@ def _build(args, *, verbose: bool = True):
 
     intervals = refine_intervals(intervals, profile)
 
-    filler_cuts = _filler_cuts(args, intervals, profile)
+    # Protect by range and by keyword, the two things `Profile` claims. The
+    # ranges were honoured inside refine; the keywords had no reader at all,
+    # so "protect the prayer by its words" was a comment. Word timings come
+    # from the transcript when one was given, which is the same input the
+    # keyword sweep needs.
+    spans_to_protect = _protected_spans(args, profile)
+
+    filler_cuts = _filler_cuts(args, intervals, profile, spans_to_protect)
+
+    # The keyword guard has to reach the silence cuts too, or protecting the
+    # prayer by its words still loses the pause between its phrases. The
+    # detection layer only knew about ranges.
+    if spans_to_protect:
+        intervals = _unprotect(intervals, spans_to_protect)
     # Topic spans and filler cuts both cut *speech*, so they share the one
     # builder that carries a reason other than SILENCE. Routing only on filler
     # left topic spans falling through to the silent plan, which silently
@@ -253,7 +266,67 @@ def _detection_options(args) -> list[str]:
     return opts
 
 
-def _filler_cuts(args, intervals, profile) -> list[tuple[float, float]]:
+def _protected_spans(args, profile) -> list[tuple[float, float]]:
+    """Ranges and keyword-covered spans that a cut must not cross.
+
+    `protected_keywords` was set in three places and read in none, so the guard
+    the field claims was never built. The transcript already carries the cue
+    timings a keyword sweep needs, and it is only present when the caller passed
+    one -- so no keyword guard without it, rather than a partial one.
+    """
+    ranges = list(getattr(profile, "protected_ranges", None) or [])
+    keywords = list(getattr(profile, "protected_keywords", None) or [])
+    if not keywords or not getattr(args, "filler_transcript", None):
+        return [(float(a), float(b)) for a, b in ranges]
+
+    from vosilence.filler import parse_srt
+
+    wanted = {k.strip().lower() for k in keywords if k and k.strip()}
+    spans: list[tuple[float, float]] = list(ranges)
+    try:
+        text = Path(args.filler_transcript).read_text(encoding="utf-8")
+    except OSError:
+        return spans
+    try:
+        segments = parse_srt(text)
+    except ValueError:
+        return spans
+
+    for _sid, start_ms, end_ms, cue_text in segments:
+        # Whole words only: "amen" must not match "symptoms", because a
+        # substring sweep protects the wrong material.
+        said = {w.strip(".,!?;:").lower() for w in cue_text.split()}
+        if said & wanted:
+            spans.append((start_ms / 1000.0, end_ms / 1000.0))
+    return [(float(a), float(b)) for a, b in spans if b > a]
+
+
+def _unprotect(intervals, protected):
+    """Convert any silent span overlapping a protected one back to audible.
+
+    The same rule `refine._apply_protection` applies to ranges, applied to the
+    keyword-derived spans as well. A keyword that protected only its own cue
+    would leave the pause between the phrases of the same prayer cut.
+    """
+    from vosilence.detect import Interval, Intervals
+
+    out = []
+    for iv in intervals.intervals:
+        covered = any(
+            iv.start < end and iv.end > start for start, end in protected
+        )
+        if iv.is_silent and covered:
+            out.append(
+                Interval(iv.start, iv.end, is_silent=False, reason=iv.reason)
+            )
+        else:
+            out.append(iv)
+    return Intervals(out) if out else intervals
+
+
+def _filler_cuts(
+    args, intervals, profile, protected=None
+) -> list[tuple[float, float]]:
     """Filler spans from `--filler-transcript`, or [] when not asked for.
 
     Returns second pairs. The transcript is word-level SRT when the caller has
@@ -285,7 +358,8 @@ def _filler_cuts(args, intervals, profile) -> list[tuple[float, float]]:
     # The protected ranges the detection layer honoured must also honour here.
     # A filler cut found by reading the transcript alone would cut a word the
     # operator explicitly protected, and nothing downstream re-checks it.
-    protected = getattr(profile, "protected_ranges", None) or []
+    if protected is None:
+        protected = getattr(profile, "protected_ranges", None) or []
     if protected:
         fillers = [
             f
