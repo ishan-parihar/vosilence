@@ -318,6 +318,65 @@ class TestTheTimeoutIsAReasonNotATraceback:
         monkeypatch.setattr(
             detect.subprocess, "Popen", lambda *a, **k: SlowProcess()
         )
+        # The stream probe runs first and would answer for a real file; the
+        # timeout path is what this test is about.
+        monkeypatch.setattr(detect, "_audio_stream_kinds", lambda p: {"audio"})
 
         with pytest.raises(RuntimeError, match="600s"):
             detect.detect_silence(str(media))
+
+
+class TestAVideoOnlyFileIsRefusedWithTheCause:
+    """Finding 11: exit code 234 and "Output file does not contain any stream".
+
+    That message names ffmpeg's confusion rather than the cause. Silence is an
+    audio property, so a file with no audio stream has no silence to detect,
+    and that is what the operator needs to be told.
+    """
+
+    def test_a_video_only_file_says_it_has_no_audio(self, tmp_path, monkeypatch):
+        import vosilence.detect as detect
+
+        video = tmp_path / "v.mov"
+        video.write_bytes(b"\x00" * 16)
+        monkeypatch.setattr(
+            detect, "_audio_stream_kinds", lambda p: {"video"}
+        )
+
+        with pytest.raises(ValueError, match="no audio stream"):
+            detect.detect_silence(str(video))
+
+    def test_an_unreadable_probe_does_not_block_detection(
+        self, tmp_path, monkeypatch
+    ):
+        """A courtesy check must not stop a detection that would have worked."""
+        import vosilence.detect as detect
+
+        audio = tmp_path / "a.wav"
+        audio.write_bytes(b"\x00" * 16)
+
+        class FakeStdout:
+            def readlines(self):
+                return ["silence_start: 1.0\n", "silence_end: 2.0\n"]
+
+        class FakeProcess:
+            returncode = 0
+            stdout = FakeStdout()
+
+            def wait(self, timeout=None):
+                return 0
+
+        monkeypatch.setattr(detect, "_audio_stream_kinds", lambda p: {"?"})
+        monkeypatch.setattr(
+            detect.subprocess, "Popen", lambda *a, **k: FakeProcess()
+        )
+        intervals = detect.detect_silence(str(audio))
+        assert intervals.duration >= 0
+
+    def test_a_probe_that_errors_is_not_a_refusal(self, tmp_path):
+        """The probe returns "unknown", not "no audio", when it cannot tell."""
+        from vosilence.detect import _audio_stream_kinds
+
+        missing = tmp_path / "does-not-exist.mov"
+        # A file that does not exist: ffprobe errors, so the answer is unknown.
+        assert _audio_stream_kinds(missing) != set()

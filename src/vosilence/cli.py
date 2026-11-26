@@ -181,6 +181,10 @@ def _build(args, *, verbose: bool = True):
         )
     except FileNotFoundError as e:
         raise SystemExit(f"Error: {e}") from e
+    except ValueError as e:
+        # A file with no audio stream says so as a ValueError, which is the
+        # same shape the plan builder uses for an unorderable cut.
+        raise SystemExit(f"Error: {e}") from e
     except RuntimeError as e:
         raise SystemExit(f"Error: {e}") from e
 

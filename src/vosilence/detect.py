@@ -5,7 +5,9 @@ Wraps ffmpeg's silencedetect filter to produce a list of Interval objects
 edge-stretching to produce clean cut ranges.
 """
 
+import json
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -187,6 +189,43 @@ class Intervals:
         return build_plan(self).to_dict()
 
 
+def _audio_stream_kinds(path: Path) -> set[str]:
+    """The stream kinds a media file has, from ffprobe.
+
+    `render._stream_kinds` solves the same problem for the encode side: a filter
+    graph that names a stream the source lacks is rejected wholesale. Here the
+    ask is the narrower "does it have audio at all".
+
+    Deliberately permissive on failure: an unreadable probe returns an empty
+    set only when the file is genuinely empty, and a probe that errors must not
+    stop a detection that would otherwise have worked. The stream check is a
+    courtesy, not a gate.
+    """
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return {"?"}
+    try:
+        proc = subprocess.run(
+            [
+                ffprobe, "-v", "error",
+                "-show_entries", "stream=codec_type",
+                "-of", "json", str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {"?"}
+    if proc.returncode != 0:
+        return {"?"}
+    try:
+        data = json.loads(proc.stdout)
+        return {s.get("codec_type") for s in data.get("streams", [])}
+    except (json.JSONDecodeError, AttributeError, TypeError):
+        return {"?"}
+
+
 def detect_silence(
     input_file: str | Path,
     silence_level: float = -35.0,
@@ -205,6 +244,19 @@ def detect_silence(
     input_path = Path(input_file)
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_file}")
+
+    # Silence is an audio property, so refuse a file with no audio stream before
+    # spending ffmpeg on it. Without this the failure is exit code 234 and
+    # "Output file does not contain any stream", which names ffmpeg's confusion
+    # rather than the cause or the remedy. The probe returns "?" when it could
+    # not tell, and "?" is not a refusal: only a positive answer is acted on.
+    kinds = _audio_stream_kinds(input_path)
+    if kinds != {"?"} and "audio" not in kinds:
+        raise ValueError(
+            f"{input_file} has no audio stream, so there is no silence to "
+            "detect. vosilence cuts silence from recordings, not shot "
+            "boundaries from video."
+        )
 
     # Stream ffmpeg stderr line by line. For a 72-minute file this keeps
     # memory flat instead of buffering hundreds of KB of silence markers.
