@@ -386,25 +386,41 @@ def _merge_cut_spans(
     are unioned and the audible label wins: "this was a filler word" is more
     use to a reviewer scrubbing the timeline than "this was quiet".
 
+    The geometry is not done here. `build.merge_cut_ranges` is the one union in
+    this package -- it already merges touching spans, which is what a zero-frame
+    keep between two adjacent cuts would otherwise leave -- and this adds the
+    reason bookkeeping on top of its answer. Two unions meant two chances to
+    disagree about a boundary, which is exactly what happened: this one used
+    `start < merged[-1][1] - 1e-6` and left touching cuts apart.
+
     Args:
         spans: `(start, end, reason, source)` tuples, any order.
 
     Returns:
         Sorted, non-overlapping spans.
     """
+    from vosilence.build import merge_cut_ranges
+
+    if not spans:
+        return []
+
+    ordered = sorted(spans)
     merged: list[tuple[float, float, Reason, Source]] = []
-    for start, end, reason, source in sorted(spans):
-        if merged and start < merged[-1][1] - 1e-6:
-            prev_start, prev_end, prev_reason, prev_source = merged[-1]
-            wins_filler = reason is Reason.FILLER or prev_reason is Reason.FILLER
-            merged[-1] = (
-                prev_start,
-                max(prev_end, end),
-                Reason.FILLER if wins_filler else prev_reason,
-                Source.SPEECH if wins_filler else prev_source,
-            )
+    for start, end in merge_cut_ranges(
+        [(s, e) for s, e, _, _ in ordered]
+    ):
+        # Every span whose start falls inside this union bucket belongs to it:
+        # a span starting before the bucket would have widened it. So this
+        # needs no epsilon -- the bucket boundaries are the spans' own starts.
+        bucket = [
+            (reason, source)
+            for span_start, _, reason, source in ordered
+            if start <= span_start < end
+        ]
+        if any(reason is Reason.FILLER for reason, _ in bucket):
+            merged.append((start, end, Reason.FILLER, Source.SPEECH))
         else:
-            merged.append((start, end, reason, source))
+            merged.append((start, end, *bucket[0]))
     return merged
 
 

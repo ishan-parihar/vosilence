@@ -169,3 +169,48 @@ def test_filler_and_objective_both_exempt_from_padding():
         refined = refine.refine_intervals(ivs, PROFILE)
         kept = [(iv.start, iv.end) for iv in refined.intervals if iv.reason == reason]
         assert kept == [(1.0, 1.4)], f"{reason} was altered: {kept}"
+
+
+def test_touching_cuts_merge_into_one():
+    """Two cuts that touch must become one, not leave a zero-length keep.
+
+    A keep between two cuts that touch is zero frames long, and ffmpeg cannot
+    trim a zero-length segment. This is also where the package's two unions
+    disagreed: `build.merge_cut_ranges` merged touching spans and
+    `cli._merge_cut_spans` did not, so the same boundary could land as a hole
+    depending on which path built the plan.
+    """
+    from vosilence.cli import _merge_cut_spans
+    from vosilence.plan import Reason, Source
+
+    merged = _merge_cut_spans([
+        (1.0, 2.0, Reason.SILENCE, Source.SILENCE),
+        (2.0, 3.0, Reason.SILENCE, Source.SILENCE),
+    ])
+    assert [(s, e) for s, e, _, _ in merged] == [(1.0, 3.0)], merged
+
+
+def test_the_two_unions_agree_on_touching_spans():
+    """One definition of a union, or they drift again."""
+    from vosilence.build import merge_cut_ranges
+    from vosilence.cli import _merge_cut_spans
+    from vosilence.plan import Reason, Source
+
+    cases = [
+        [(1.0, 2.0), (2.0, 3.0)],
+        [(1.0, 4.0), (3.0, 6.0)],
+        [(1.0, 2.0), (5.0, 6.0)],
+        [(1.0, 10.0), (3.0, 4.0)],
+        [(9.0, 10.0), (1.0, 2.0)],
+    ]
+    for spans in cases:
+        from_build = merge_cut_ranges(spans)
+        from_cli = [
+            (s, e) for s, e, _, _ in
+            _merge_cut_spans([
+                (a, b, Reason.SILENCE, Source.SILENCE) for a, b in spans
+            ])
+        ]
+        assert from_cli == from_build, (
+            f"the two unions disagree on {spans}: {from_build} vs {from_cli}"
+        )
