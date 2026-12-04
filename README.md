@@ -219,3 +219,4 @@ MIT
 - [Outline](docs/OUTLINE.md) — how the parts fit together, in pipeline order
 - [Intent](docs/INTENT.md) — project goals, acceptance claims, decision boundaries
 - [Runbook](docs/RUNBOOK.md) — exact commands and environment traps
+- [Agent interface](docs/AGENT_INTERFACE.md) — the whole CLI surface for agents, in one place
