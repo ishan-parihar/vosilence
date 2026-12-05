@@ -3,9 +3,9 @@
 | task | command | traps |
 |---|---|---|
 | install the tool | `pip install -e .` | system Python may need `--break-system-packages` on Arch |
-| refresh generated zones | `./scripts/genome emit` | stale until re-run: a zone shows old counts after entity writes, and hand-editing one is E006 |
-| run the linter | `./scripts/genome lint` | must be green before `genome close` |
-| check project state | `./scripts/genome wake` | shows current state, resume point, operator asks |
+| refresh generated zones | `genome emit` | stale until re-run: a zone shows old counts after entity writes, and hand-editing one is E006 |
+| run the linter | `genome lint` | must be green before `genome close` |
+| check project state | `genome wake` | shows current state, resume point, operator asks |
 | run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->412<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
 | is Resolve reachable? | `vosilence check` | exit 0 = connected, 1 = not; Resolve must be running with scripting on Local |
 | detect silence, print plan | `vosilence detect "<file>" --min-silence 1.0` | ffmpeg must be on PATH; ~2.3s on a 72-min file |
