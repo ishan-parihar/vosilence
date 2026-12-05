@@ -1,3 +1,8 @@
+---
+verified: "ef7c9b93a6390d8067101e41c428cf95a4ea97f4"
+covers: "src/**,scripts/**"
+---
+
 # Architecture
 
 The current design model, not a claim that the code conforms to it. Where
