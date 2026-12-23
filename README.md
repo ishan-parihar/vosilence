@@ -51,7 +51,20 @@ media than the plan was computed from.
 
 `--min-silence` and `--fps` apply as they do to `detect`.
 
-### Render a file (when a file is the deliverable)
+### Unsilence a file in one command (no Resolve)
+
+```bash
+vosilence unsilence "recording_dr.mov"        # detect, cut, render, verify
+vosilence unsilence "recording.mp3"          # audio-only works too
+```
+
+Writes `<name>-unsilenced` next to the input (`.mov` unless the input is
+already `.mov`/`.mp4`/`.mkv`; override with `-o`). `--plan-out plan.json`
+keeps the cut plan for a later re-render, `--dry-run` shows the filter graph
+without encoding. This is `plan` + `render` as one command; use the two-step
+form when you want to inspect the plan before anything is written.
+
+### Render a plan to a file (when a file is the deliverable)
 
 ```bash
 vosilence plan "recording_dr.mov" --json
@@ -202,7 +215,7 @@ pip install -e ".[dev]"
 python3 -m pytest tests/ -q
 ```
 
-<!-- derived:tests -->412<!-- --> tests. The suite includes live DaVinci Resolve tests that drive a real
+<!-- derived:tests -->417<!-- --> tests. The suite includes live DaVinci Resolve tests that drive a real
 Resolve Studio instance; they skip themselves when Resolve is not reachable, so
 the suite stays green on a machine without it. Run them on a machine with
 Resolve before trusting a change to `vosilence/resolve.py` or

@@ -15,6 +15,11 @@ reconstruct the pipeline from memory.
 detect -> plan -> cut -> (render | broll)
 ```
 
+When the deliverable is a file rather than a timeline, `unsilence FILE`
+collapses detect+plan+render into one command; it emits the same `rendered`
+`next` block `render` does. Use `plan` + `render` separately only when the cut
+decision must be inspected before anything is written.
+
 ```json
 {"next": {"step": "detected",
           "commands": [{"argv": ["vosilence","plan","recording.mov","-o","cutplan.json","--json"],
@@ -33,6 +38,7 @@ vocabulary, so a caller that has seen one output has seen them all:
 | `plan FILE --json` | Writes the cut plan, the single authority on what is cut | No |
 | `cut PLAN --json` | Edits the active timeline, then re-reads it to verify | Yes |
 | `render PLAN -o OUT --json` | Renders to a file (the escape hatch) | No |
+| `unsilence FILE -o OUT --json` | Detect + plan + render in one step; the file deliverable without a plan file | No |
 | `broll PLAN --cues CUES --json` | Overlays b-roll on a higher track | Yes |
 | `words --transcript T --silences S --duration D --json` | Word timings | No |
 | `check --json` / `doctor --json` | Is Resolve reachable / what is wrong | No |

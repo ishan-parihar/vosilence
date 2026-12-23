@@ -459,3 +459,55 @@ class TestNoTracebackOnUnwritableOutput:
         plan = plan_from_cuts([], 10.0, source_path=str(src), fps=30)
         path.write_text(json.dumps(plan.to_dict()), encoding="utf-8")
         return str(path)
+
+
+class TestUnsilence:
+    """`unsilence` is detect+plan+render in one command, Resolve nowhere.
+
+    The assertions that matter: it writes a verified file by default (the
+    derived `<stem>-unsilenced` path), honours `-o`, and its dry run writes
+    nothing. A regression that dropped detection or skipped verification
+    would still exit 0, so the file itself is probed.
+    """
+
+    def test_renders_a_verified_file_next_to_the_input(self, capsys, tmp_path):
+        src = _tiny_wav(tmp_path)
+        code = main(["unsilence", src, "--min-silence", "0.5"])
+        out = capsys.readouterr().out
+        expected = Path(src).with_name("tiny-unsilenced.mov")
+        assert code == 0
+        assert expected.exists()
+        assert "verified: True" in out
+
+    def test_output_flag_redirects_the_render(self, capsys, tmp_path):
+        src = _tiny_wav(tmp_path)
+        out_path = tmp_path / "elsewhere.mp4"
+        code = main(["unsilence", src, "--min-silence", "0.5",
+                     "-o", str(out_path)])
+        assert code == 0
+        assert out_path.exists()
+
+    def test_dry_run_writes_nothing(self, capsys, tmp_path):
+        src = _tiny_wav(tmp_path)
+        code = main(["unsilence", src, "--min-silence", "0.5", "--dry-run"])
+        out = capsys.readouterr().out
+        assert code == 0
+        assert "would render" in out
+        assert not (tmp_path / "tiny-unsilenced.mov").exists()
+
+    def test_plan_out_writes_the_plan(self, capsys, tmp_path):
+        src = _tiny_wav(tmp_path)
+        plan_path = tmp_path / "plan.json"
+        code = main(["unsilence", src, "--min-silence", "0.5",
+                     "--plan-out", str(plan_path)])
+        assert code == 0
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        assert plan["source_path"] == src
+
+    def test_unwritable_output_reports_reason_not_traceback(self, capsys, tmp_path):
+        code = main(["unsilence", _tiny_wav(tmp_path), "--min-silence", "0.5",
+                     "-o", "/root/definitely/not/writable.mov"])
+        err = capsys.readouterr().err
+        assert code != 0
+        assert "Traceback" not in err, err
+        assert "cannot write" in err, err

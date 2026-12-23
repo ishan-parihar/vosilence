@@ -219,3 +219,40 @@ measured its own fixture's cut fraction; two doctor tests asserted Resolve was
 unavailable. All pinned or corrected.
 
 281 passed, 1 skipped, Resolve up. ruff clean. New: `tests/test_agent_chain.py`.
+
+## 2026-12-23 — `unsilence`: detect+plan+render as one command
+
+Operator asked for a quick CLI path to unsilence any video/audio file without
+DaVinci. The pieces already existed (`plan` writes the cut plan, `render`
+encodes and verifies it); what was missing was the one-step door.
+
+Added `vosilence unsilence <file>`: runs the shared `_build` detection path,
+optionally writes the plan (`--plan-out`), renders via `render_plan`, and
+reports through the same `_report_render` `render` now uses (encode args were
+extracted to `_add_encode_args` so the two commands cannot drift). Default
+output is `<stem>-unsilenced` next to the input — `.mov` unless the input is
+already `.mov`/`.mp4`/`.mkv`; audio-only input lands in `.mov` with pcm_s16le,
+which `build_filter_graph` already handles. `--dry-run` prints the plan
+summary and filter graph without encoding.
+
+413 passed, 4 skipped. ruff clean. Verified live on the Dec 20 LO1 .mov
+(57.8 min, h264+pcm): detection ~40s, render in progress at close.
+
+## 2026-12-23 (cont.) — render correctness: micro-cuts and frame-grid snapping
+
+Found uncommitted in the tree from an earlier session; verified and committed
+with the `unsilence` work. Two fixes, both measured on the Dec 6 LO1 render:
+
+- `refine._drop_micro_cuts`: padding can leave silence remnants a few ms long
+  (18 on the Dec 6 plan, down to 1ms). Below `_MIN_CUT_SEC` (0.07s, ~2 frames
+  at 30fps) they are folded back into kept audio — a concat join costs more
+  boundary rounding than the cut removes, and the splice can click. Only
+  reason-less detected silence is eligible; filler/objective cuts survive.
+- `render.build_filter_graph`: every trim boundary is snapped to the frame
+  grid identically for video and audio. Video trim quantises to frames while
+  atrim is sample-exact, so un-snapped spans differed by up to a frame per
+  segment and concat padded the shorter stream — ~4ms of digital silence per
+  join, ~1s over 216 joins. Keeps shorter than half a frame after snapping
+  are dropped rather than rendered empty.
+- `test_resolve.py`: dropped a redundant `fps=30` arg (the plan's own fps is
+  the authority now that the `or 30` fallback is gone).

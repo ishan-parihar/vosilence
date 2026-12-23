@@ -3,6 +3,7 @@
 Usage:
     vosilence detect <file> [options]     Detect silence and print cut plan
     vosilence resolve <file> [options]    Detect silence and send to DaVinci Resolve
+    vosilence unsilence <file> [options]  Detect, plan and render a file (no Resolve)
     vosilence check                        Check if DaVinci Resolve is available
 
 Options:
@@ -69,6 +70,47 @@ def _add_filler_args(parser: argparse.ArgumentParser) -> None:
             "Extra word to treat as a filler. Repeatable. The built-in list "
             "covers unambiguous disfluencies; context-dependent words like "
             "'so' and 'like' are opt-in."
+        ),
+    )
+
+
+def _add_encode_args(parser: argparse.ArgumentParser) -> None:
+    """Add the ffmpeg encode options shared by `render` and `unsilence`.
+
+    One definition, two subcommands: the encode flags decide what the file
+    sounds like, and a drift between the two commands would make the same
+    plan render differently depending on which door it came through.
+    """
+    parser.add_argument(
+        "--preset",
+        default="veryfast",
+        help="ffmpeg video preset (default: veryfast)",
+    )
+    parser.add_argument(
+        "--crf",
+        type=int,
+        default=23,
+        help="ffmpeg constant rate factor (default: 23, lower is better)",
+    )
+    parser.add_argument(
+        "--audio-codec",
+        default="pcm_s16le",
+        metavar="CODEC",
+        help=(
+            "ffmpeg audio encoder (default: pcm_s16le). Resolve on this host "
+            "cannot read AAC audio, so a lossy codec is warned about rather "
+            "than refused -- the warning is only reachable because this flag "
+            "exists."
+        ),
+    )
+    parser.add_argument(
+        "--audio-bitrate",
+        default="128k",
+        metavar="RATE",
+        help=(
+            "Audio bitrate, e.g. 192k (default: 128k). Ignored by the lossless "
+            "codecs the default uses, so it only matters with "
+            "--audio-codec set to something lossy."
         ),
     )
 
@@ -803,6 +845,28 @@ def cmd_render(args: argparse.Namespace) -> int:
         print(f"Error: {e}", file=sys.stderr)
         return 1
 
+    return _report_render(result, args)
+
+
+_VIDEO_CONTAINERS = {".mov", ".mp4", ".mkv"}
+
+
+def _default_output_path(source: str) -> str:
+    """Derive the `unsilence` output path from the input.
+
+    `<stem>-unsilenced<ext>`: video containers keep their suffix because the
+    encoder choices are already right for them; anything else -- mp3, m4a,
+    wav, an unknown extension -- lands in `.mov`, which carries the default
+    pcm_s16le audio for every player without a muxer negotiation.
+    """
+    p = Path(source)
+    suffix = p.suffix.lower()
+    out_suffix = suffix if suffix in _VIDEO_CONTAINERS else ".mov"
+    return str(p.with_name(f"{p.stem}-unsilenced{out_suffix}"))
+
+
+def _report_render(result, args: argparse.Namespace) -> int:
+    """Print or emit a RenderResult the way both render commands agree on."""
     for warning in result.warnings:
         print(f"  Warning: {warning}", file=sys.stderr)
 
@@ -824,6 +888,55 @@ def cmd_render(args: argparse.Namespace) -> int:
             f"  verified: {result.verified}"
         )
     return 0
+
+
+def cmd_unsilence(args: argparse.Namespace) -> int:
+    """Detect silence and render the unsilenced file in one step.
+
+    The file-shaped path with Resolve nowhere in it: detect, plan, render,
+    verify -- the same pipeline `plan` + `render` run as two commands, for
+    when the deliverable is a file rather than a timeline. Works on video
+    and on audio-only input; `render_plan` builds the graph from the
+    streams the source actually has.
+    """
+    from vosilence.render import RenderError, build_filter_graph, render_plan
+
+    plan, _profile, _intervals = _build(args)
+
+    if getattr(args, "plan_out", None):
+        _write_json(args.plan_out, plan.to_dict())
+        print(f"  plan written to {args.plan_out}", file=sys.stderr)
+
+    output = args.output or _default_output_path(args.file)
+
+    if args.dry_run:
+        try:
+            graph, _labels = build_filter_graph(plan)
+        except RenderError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        _plan_summary(plan)
+        print(f"would render {len(plan.keeps)} segment(s) -> {output}")
+        print(f"plan says output is {plan.output_duration:.2f}s")
+        print("filter graph:")
+        for part in graph.split(";"):
+            print(f"  {part}")
+        return 0
+
+    try:
+        result = render_plan(
+            plan,
+            output,
+            video_preset=args.preset,
+            crf=args.crf,
+            audio_codec=args.audio_codec,
+            audio_bitrate=args.audio_bitrate,
+        )
+    except RenderError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    return _report_render(result, args)
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -1479,38 +1592,7 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="Override the source media path recorded in the plan",
     )
-    render_parser.add_argument(
-        "--preset",
-        default="veryfast",
-        help="ffmpeg video preset (default: veryfast)",
-    )
-    render_parser.add_argument(
-        "--crf",
-        type=int,
-        default=23,
-        help="ffmpeg constant rate factor (default: 23, lower is better)",
-    )
-    render_parser.add_argument(
-        "--audio-codec",
-        default="pcm_s16le",
-        metavar="CODEC",
-        help=(
-            "ffmpeg audio encoder (default: pcm_s16le). Resolve on this host "
-            "cannot read AAC audio, so a lossy codec is warned about rather "
-            "than refused -- the warning is only reachable because this flag "
-            "exists."
-        ),
-    )
-    render_parser.add_argument(
-        "--audio-bitrate",
-        default="128k",
-        metavar="RATE",
-        help=(
-            "Audio bitrate, e.g. 192k (default: 128k). Ignored by the lossless "
-            "codecs the default uses, so it only matters with "
-            "--audio-codec set to something lossy."
-        ),
-    )
+    _add_encode_args(render_parser)
     render_parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -1542,6 +1624,36 @@ def main(argv: list[str] | None = None) -> int:
     )
     _add_cut_options(cut_parser)
 
+    unsilence_parser = subparsers.add_parser(
+        "unsilence",
+        help="Detect silence and render an unsilenced file in one step "
+        "(no Resolve)",
+    )
+    _add_common_args(unsilence_parser)
+    _add_filler_args(unsilence_parser)
+    unsilence_parser.add_argument(
+        "--output",
+        "-o",
+        default=None,
+        metavar="PATH",
+        help=(
+            "Output media file (default: <name>-unsilenced next to the "
+            "input, .mov unless the input is already .mov/.mp4/.mkv)"
+        ),
+    )
+    unsilence_parser.add_argument(
+        "--plan-out",
+        default=None,
+        metavar="PATH",
+        help="Also write the cut plan JSON to PATH for later re-render",
+    )
+    _add_encode_args(unsilence_parser)
+    unsilence_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the plan summary and filter graph, render nothing",
+    )
+
     args = parser.parse_args(argv)
 
     try:
@@ -1555,6 +1667,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_render(args)
         elif args.command == "cut":
             return cmd_cut(args)
+        elif args.command == "unsilence":
+            return cmd_unsilence(args)
         elif args.command == "broll":
             return cmd_broll(args)
         elif args.command == "words":

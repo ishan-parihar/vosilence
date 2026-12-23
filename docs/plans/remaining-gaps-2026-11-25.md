@@ -103,7 +103,7 @@ against the code on 2026-11-26.
 
 | doc | said | now |
 |---|---|---|
-| `RUNBOOK.md` | 193 tests, typed | `<!-- derived:tests -->412<!-- -->`, emitted by `doc_counts.py` |
+| `RUNBOOK.md` | 193 tests, typed | `<!-- derived:tests -->417<!-- -->`, emitted by `doc_counts.py` |
 | `RUNBOOK.md` | no `cut`/`plan`/`render` rows | all three documented |
 | `RUNBOOK.md` | "creates a vosilence_auto timeline" | `resolve` cuts the active timeline in place, since `133e99a` |
 | `RUNBOOK.md` | "No multi-track support" | "No multi-track ***ingest***", with b-roll's V2 as the stated exception |

@@ -76,14 +76,14 @@ rather than in the table a reader meets first.)
 
 | Surface | Declaration | Proof |
 |---|---|---|
-| CLI | `detect` / `resolve` / `plan` / `cut` / `render` / `broll` / `words` / `doctor` / `check` | `tests/test_cli.py`, `tests/test_broll_cli.py`, `tests/test_doctor.py`, `tests/test_wordtime.py` |
+| CLI | `detect` / `resolve` / `plan` / `cut` / `render` / `unsilence` / `broll` / `words` / `doctor` / `check` | `tests/test_cli.py`, `tests/test_broll_cli.py`, `tests/test_doctor.py`, `tests/test_wordtime.py` |
 | Library | `from vosilence import detect, refine, export, plan, build, incut, verify, filler, broll` | `tests/test_config.py::test_the_documented_library_surface_imports` |
 | Live invariant | every cut re-reads the timeline before reporting success | `tests/test_incut_guards.py`, `vosilence/verify.py` |
 | Agent can chain unaided | every `--json` carries a `next` block of runnable `argv` | `tests/test_nextstep.py` |
 
 ## Command surface
 
-The CLI exposes <!-- derived:commands -->9<!-- --> subcommands. (This section said "three"
+The CLI exposes <!-- derived:commands -->10<!-- --> subcommands. (This section said "three"
 until 2026-11-25; the doc had not been updated when `plan`, `render` and `cut`
 landed.) 
 
@@ -92,6 +92,9 @@ landed.)
 - `vosilence plan <file>` — write the cut plan to JSON and touch nothing else.
 - `vosilence render <plan>` — render a plan to a media file with ffmpeg. This is
   the file-deliverable escape hatch, **not** the product: the in-place cut is.
+- `vosilence unsilence <file>` — detect, plan and render in one command, no
+  Resolve anywhere. The same file path as `plan` + `render`, for when the
+  deliverable is a file rather than a timeline; works on audio-only input.
 - `vosilence cut <plan>` — cut the active Resolve timeline in place from a plan.
 - `vosilence resolve <file>` — detect, then cut the active timeline in one command.
 - `vosilence check` — report whether Resolve is reachable, exit 0/1
@@ -102,9 +105,11 @@ landed.)
 - `vosilence doctor [--plan P] [--transcript S]` — check ffmpeg, Resolve, the
   plan, the active timeline and the transcript, each with a remedy.
 
-Shared flags on detect and resolve: `--threshold` (dB, default -35), `--min-silence`
-(seconds, default 0.5), `--padding` (seconds, default 0.3), `--profile`
-(speech|interview, default speech), `--json`, `--config`, `--fps` (default 30).
+Shared flags on detect, resolve, plan and unsilence: `--threshold` (dB, default
+-35), `--min-silence` (seconds, default 0.5), `--padding` (seconds, default 0.3),
+`--profile` (speech|interview, default speech), `--json`, `--config`, `--fps`
+(default 30). `render` and `unsilence` share the encode flags (`--preset`,
+`--crf`, `--audio-codec`, `--audio-bitrate`) through one definition.
 
 `cut` and `resolve` share `--no-markers` and `--replace`; `cut` also takes `--json`
 because it reads a plan file rather than detecting.

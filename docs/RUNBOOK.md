@@ -6,7 +6,7 @@
 | refresh generated zones | `genome emit` | stale until re-run: a zone shows old counts after entity writes, and hand-editing one is E006 |
 | run the linter | `genome lint` | must be green before `genome close` |
 | check project state | `genome wake` | shows current state, resume point, operator asks |
-| run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->412<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
+| run the full test suite | `python3 -m pytest tests/ -q` | <!-- derived:tests -->417<!-- --> tests; live Resolve tests skip themselves if Resolve is down |
 | is Resolve reachable? | `vosilence check` | exit 0 = connected, 1 = not; Resolve must be running with scripting on Local |
 | detect silence, print plan | `vosilence detect "<file>" --min-silence 1.0` | ffmpeg must be on PATH; ~2.3s on a 72-min file |
 | detect and emit JSON | `vosilence detect "<file>" --json` | stdout is JSON; the progress lines go to stderr |
@@ -15,6 +15,7 @@
 | write the plan without touching Resolve | `vosilence plan "<file>" -o cutplan.json` | the input to `cut`/`render`; safe to run any time |
 | cut the active timeline from a plan | `vosilence cut cutplan.json` | cuts the timeline the operator is looking at, in place, and verifies the result |
 | render a plan to a file | `vosilence render cutplan.json -o cut.mov` | ffmpeg path; PCM audio in a MOV, because Resolve here cannot read AAC |
+| unsilence a file in one step | `vosilence unsilence "<file>"` | detect+plan+render, no Resolve; writes `<name>-unsilenced` next to the input; video and audio-only both work |
 | use the interview profile | `vosilence detect "<file>" --profile interview` | reserved and inactive: refuses with exit 1 by design |
 
 ## Verified run (2026-11-23, Resolve Studio 21.0.4.5)
