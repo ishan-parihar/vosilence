@@ -166,7 +166,7 @@ class TestMarkerPlacement:
                 (span_seconds - 0.2, span_seconds - 0.1),
             ]
             markers = markers_from_output_plan(
-                plan_from_cuts(cuts, span_seconds), fps=30
+                plan_from_cuts(cuts, span_seconds)
             )
             assert len(markers) == 3, (
                 f"fixture produced {len(markers)} markers, expected 3"

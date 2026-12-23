@@ -35,12 +35,61 @@ def refine_intervals(
     # Apply padding: expand audible intervals by padding_sec on each side
     refined = _apply_padding(intervals, profile.padding_sec)
 
+    # Padding can leave a silence remnant a few milliseconds long: a 0.55s
+    # silence shrunk by 0.3s on each side keeps 0.05s of "cut". At 30fps that
+    # is ~2 frames — the render splices the neighbouring keeps together for
+    # no removed time, and the splice itself can click. The Dec 6 LO1 plan
+    # carried 18 such cuts, down to 1ms. They are not cuts; fold them back
+    # into the kept audio.
+    refined = _drop_micro_cuts(refined)
+
     # Apply protection ranges: merge silent intervals that overlap with
     # protected ranges back into audible
     if profile.protected_ranges:
         refined = _apply_protection(refined, profile.protected_ranges)
 
     return refined
+
+
+# Shortest silence worth a concat join. Two frames at 30fps; anything below
+# removes less time than the join itself costs in boundary rounding.
+_MIN_CUT_SEC = 0.07
+
+
+def _drop_micro_cuts(intervals: Intervals) -> Intervals:
+    """Fold silent intervals shorter than _MIN_CUT_SEC back into kept audio.
+
+    Only ordinary detected silence is eligible: a span another layer marked
+    for removal (a filler word, an objective cut) is intentionally short and
+    must survive. Flipping the interval to audible keeps the tiling guarantee
+    — nothing is dropped, the audio is simply kept.
+    """
+    if not intervals.intervals:
+        return intervals
+
+    out: list[Interval] = []
+    changed = False
+    for iv in intervals.intervals:
+        if (
+            iv.is_silent
+            and iv.reason is None
+            and iv.duration < _MIN_CUT_SEC
+        ):
+            out.append(Interval(iv.start, iv.end, is_silent=False))
+            changed = True
+        else:
+            out.append(iv)
+
+    if not changed:
+        return intervals
+
+    merged = [out[0]]
+    for iv in out[1:]:
+        if merged[-1].is_silent == iv.is_silent:
+            merged[-1].end = iv.end
+        else:
+            merged.append(iv)
+    return Intervals(merged)
 
 
 def _filter_short_silences(

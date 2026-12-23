@@ -160,24 +160,54 @@ def build_filter_graph(plan: CutPlan) -> tuple[str, list[str]]:
             "there is nothing to render"
         )
 
-    parts: list[str] = []
-    labels: list[str] = []
-    for i, seg in enumerate(keeps):
+    # Snap every trim boundary to the frame grid, identically for both
+    # streams. Video trim quantises to whole frames while atrim is
+    # sample-exact, so the same seconds still give the two streams segment
+    # durations that differ by up to a frame — and concat pads the shorter
+    # stream to match. On the Dec 6 LO1 render that injected ~4ms of digital
+    # silence per join (18 of the joins were sub-frame micro-cuts anyway) and
+    # ran the file ~1s long over 216 joins. On the grid the durations are
+    # identical — at 30fps/48kHz a frame is exactly 1600 samples — so there
+    # is nothing for concat to pad.
+    fps = float(plan.fps or 30)
+
+    def _frame_time(t: float) -> float:
+        return round(t * fps) / fps
+
+    spans: list[tuple[float, float]] = []
+    for seg in keeps:
         # A tiny epsilon on the end keeps the last frame of each segment;
         # without it, boundary rounding drops a frame per cut.
         end = min(seg.end, plan.source_duration)
+        qs = _frame_time(seg.start)
+        qe = _frame_time(end)
+        # A keep shorter than half a frame on both sides collapses to
+        # nothing after snapping; rendering it would give concat an empty
+        # segment.
+        if qe > qs:
+            spans.append((qs, qe))
+
+    if not spans:
+        raise RenderError(
+            "every kept segment is shorter than one frame after snapping "
+            "to the frame grid, so there is nothing to render"
+        )
+
+    parts: list[str] = []
+    labels: list[str] = []
+    for i, (qs, qe) in enumerate(spans):
         # An audio-only source has no [0:v], and asking for one is a hard ffmpeg
         # failure ("Stream specifier ':v' ... matches no streams"). The graph has
         # to be built from what the file actually contains.
         if has_video:
             parts.append(
-                f"[0:v]trim=start={seg.start:.6f}:end={end:.6f},"
+                f"[0:v]trim=start={qs:.6f}:end={qe:.6f},"
                 f"setpts=PTS-STARTPTS[v{i}]"
             )
             labels.append(f"[v{i}]")
         if has_audio:
             parts.append(
-                f"[0:a]atrim=start={seg.start:.6f}:end={end:.6f},"
+                f"[0:a]atrim=start={qs:.6f}:end={qe:.6f},"
                 f"asetpts=PTS-STARTPTS[a{i}]"
             )
             # One concat input per segment: [v{i}][a{i}] when both exist, and a
@@ -191,7 +221,7 @@ def build_filter_graph(plan: CutPlan) -> tuple[str, list[str]]:
     concat_inputs = "".join(labels)
     out_labels = (["[vout]"] if has_video else []) + (["[aout]"] if has_audio else [])
     parts.append(
-        f"{concat_inputs}concat=n={len(keeps)}"
+        f"{concat_inputs}concat=n={len(spans)}"
         f":v={1 if has_video else 0}:a={1 if has_audio else 0}"
         f"{''.join(out_labels)}"
     )
